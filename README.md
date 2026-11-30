@@ -380,3 +380,4 @@ Le script télécharge cubiomes (commit `e61f905`, sa dernière version), appliq
 | v105 | Textures du sol au zoom enlevées (zoom maximum revenu comme avant) ; bouton « Récif de corail » dans Afficher sur la carte > Biomes : entoure en rouge les océans chauds, où pousse le corail |
 | v106 | Récif de corail : seulement les morceaux d'océan chaud où le jeu fait vraiment pousser du corail (même calcul que le jeu : un bruit fixe, le même dans tous les mondes, au-dessus de 0 dans le chunk) |
 | v107 | Nettoyage : code jamais utilisé enlevé (6 constantes), une règle CSS morte, et 68 traductions de textes qui n'existent plus |
+| v108 | Carte : le niveau de netteté 16 × 16 blocs reste actif jusqu'à 20 000 blocs à l'écran (avant : 8 600), et le 64 × 64 jusqu'à 60 000 (avant : 34 500) |

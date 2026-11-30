@@ -3005,6 +3005,7 @@ $('crack').onclick = () => { if (crack && crack.running) { stopSeeds(); crack.ru
 // for nearest to the middle first, from a few map engines working side by side (MAPQ), and kept, so going back is instant.
 // Coarser tiles stay underneath while the finer ones arrive, so zooming never shows black.
 const SCALES = [4, 16, 64, 256], TILE = 128;
+const SCALE_SPAN = { 4: 2150, 16: 20000, 64: 60000 };   // the most blocks across the screen for each detail level
 const maps = {};
 // the map engines: idle ones take the next tile of the map on screen
 const MAPQ = { workers: [], free: [], ready: 0, main: false };
@@ -3044,7 +3045,7 @@ function MapView(o) {
     if (!MAPQ.ready && !MAPQ.main) { MAPQ.main = true; MAPQ.free.push(-1); }   // no map engine ready yet: the main one helps
     const v = M.view, x0 = v.ox, z0 = v.oy, x1 = v.ox + cv.width / v.s, z1 = v.oy + cv.height / v.s;
     const span = Math.max(x1 - x0, z1 - z0), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
-    const S = SCALES.find(q => span * 1.3 / q <= 700) || 256, dim = o.dim ? o.dim() : 0;
+    const S = SCALES.find(q => span <= SCALE_SPAN[q]) || 256, dim = o.dim ? o.dim() : 0;
     const keys = o.keys(S, span), sig = keys.join(',') + '|' + JSON.stringify(o.ver()) + '|' + dim, ver = o.ver();
     const jobs = [];
     const plan = (sc, pad, first) => {   // the tiles of this scale over the screen (and a margin), nearest to the middle first
