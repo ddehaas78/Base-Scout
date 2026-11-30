@@ -5218,7 +5218,7 @@ const MAP_BIOME_IDS = {
   plains: [1, 129], meadow: [177], cherry: [185], flower: [132], forest: [4], birch: [27, 155], dark: [29], pale: [186],
   taiga: [5, 32, 160], jungle: [21, 23], bamboo: [168], savanna: [35, 36, 163], desert: [2], badlands: [37, 38, 165],
   swamp: [6], mangrove: [184], mushroom: [14], snowy: [12, 30], icespikes: [140], peaks: [180, 181, 182],
-  slopes: [178, 179], windswept: [3, 131, 34], ocean: [0, 24, 10, 44, 45, 46, 47, 48, 49, 50], warmocean: [44, 47], coralreef: [44],
+  slopes: [178, 179], windswept: [3, 131, 34], ocean: [0, 24, 10, 44, 45, 46, 47, 48, 49, 50], warmocean: [44, 47],
   river: [7, 11], beach: [16, 26], dappled: [187],
   dripstone: [174], lush: [175], deepdark: [183], sulfur: [188],
   sunflower: [129], snowytaiga: [30], oldbirch: [155], oldpine: [32], oldspruce: [160], sparsejungle: [23], savplateau: [36], wsavanna: [163], woodbad: [38], eroded: [165], grove: [178], jagged: [180], frozenpeaks: [181], stonypeaks: [182], wforest: [34], gravelly: [131], stonyshore: [25], snowybeach: [26], frozenriver: [11], deepocean: [24, 48, 49, 50], lukewarm: [45, 48], coldocean: [46, 49], frozenocean: [10, 50],
@@ -5269,22 +5269,49 @@ function biomeTiles(M) {
   return { k, tiles, idAt };
 }
 // the outline: every cell edge between a picked biome and anything else, in red, thick enough to see from far
+// coral reefs: the game grows them (feature warm_ocean_vegetation) only in warm ocean chunks where a fixed noise is above 0:
+// count = ceil(noise(chunk x / 400, chunk z / 400) × 20). That noise (Biome.BIOME_INFO_NOISE: simplex, seed 2345) is the same in
+// every world, so the reefs' places only depend on where the warm oceans are.
+const CORAL_NOISE = (() => {
+  const r = new LootRand(2345n); r.nextDouble(); r.nextDouble(); r.nextDouble();   // its offsets (not used in 2D)
+  const p = Array.from({ length: 256 }, (_, i) => i);
+  for (let i = 0; i < 256; i++) { const j = r.nextInt(256 - i), t = p[i]; p[i] = p[i + j]; p[i + j] = t; }
+  const P = i => p[i & 255], GR = [[1, 1], [-1, 1], [1, -1], [-1, -1], [1, 0], [-1, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [0, 1], [0, -1]];
+  const F2 = 0.5 * (Math.sqrt(3) - 1), G2 = (3 - Math.sqrt(3)) / 6;
+  const corner = (g, x, y) => { let e = 0.5 - x * x - y * y; if (e < 0) return 0; e *= e; return e * e * (GR[g][0] * x + GR[g][1] * y); };
+  return (x, y) => {   // SimplexNoise.getValue(x, y)
+    const d = (x + y) * F2, i = Math.floor(x + d), j = Math.floor(y + d), e = (i + j) * G2, h = x - (i - e), k = y - (j - e);
+    const [l, m] = h > k ? [1, 0] : [0, 1];
+    const n = h - l + G2, o = k - m + G2, q = h - 1 + 2 * G2, r2 = k - 1 + 2 * G2, s0 = i & 255, t = j & 255;
+    return 70 * (corner(P(s0 + P(t)) % 12, h, k) + corner(P(s0 + l + P(t + m)) % 12, n, o) + corner(P(s0 + 1 + P(t + 1)) % 12, q, r2));
+  };
+})();
+const CORAL_CHUNK = new Map();
+const coralChunk = (cx, cz) => {   // corals in this chunk (if it is warm ocean)?
+  const key = cx + ',' + cz; let v = CORAL_CHUNK.get(key);
+  if (v === undefined) { if (CORAL_CHUNK.size > 200000) CORAL_CHUNK.clear(); v = Math.ceil(CORAL_NOISE(cx * 16 / 400, cz * 16 / 400) * 20) > 0; CORAL_CHUNK.set(key, v); }
+  return v;
+};
 function drawBiomeOutlines(M) {
   if (!shownBiomes.size || xDim === 1 || !M.layers.length) return;
-  const want = new Set([...shownBiomes].filter(k => mapBiomes().some(b => b.key === k)).flatMap(k => MAP_BIOME_IDS[k] || []));
-  if (!want.size) return;
+  const keys = [...shownBiomes].filter(k => mapBiomes().some(b => b.key === k)), coral = keys.includes('coralreef');
+  const ids = new Set(keys.flatMap(k => MAP_BIOME_IDS[k] || []));
+  if (!ids.size && !coral) return;
   const T = biomeTiles(M); if (!T) return;
   const { k, tiles } = T;
   const idAt = T.idAt;
+  // a cell is picked for its biome, or (coral reef) for being warm ocean in a chunk where corals grow: its middle's chunk
+  const isWant = (v, cx, cz) => ids.has(v) || (coral && v === 44 && coralChunk(Math.floor((cx * k + k / 2) / 16), Math.floor((cz * k + k / 2) / 16)));
   const { ctx } = M, d = drawScale(), fill = new Path2D(), edge = new Path2D();
   for (const L of tiles) {
     const H = L.grid.length / L.W;
     for (let j = 0; j < H; j++) for (let i = 0; i < L.W; i++) {
-      if (!want.has(L.grid[j * L.W + i])) continue;
-      const cx = L.cx0 + i, cz = L.cz0 + j, [x0, y0] = M.scr(cx * k, cz * k), [x1, y1] = M.scr((cx + 1) * k, (cz + 1) * k);
+      const cx = L.cx0 + i, cz = L.cz0 + j;
+      if (!isWant(L.grid[j * L.W + i], cx, cz)) continue;
+      const [x0, y0] = M.scr(cx * k, cz * k), [x1, y1] = M.scr((cx + 1) * k, (cz + 1) * k);
       if (x1 < 0 || y1 < 0 || x0 > M.cv.width || y0 > M.cv.height) continue;
       fill.rect(x0, y0, x1 - x0, y1 - y0);
-      const out = (a, b) => { const v = idAt(a, b); return v !== null && !want.has(v); };
+      const out = (a, b) => { const v = idAt(a, b); return v !== null && !isWant(v, a, b); };
       if (out(cx, cz - 1)) { edge.moveTo(x0, y0); edge.lineTo(x1, y0); }
       if (out(cx, cz + 1)) { edge.moveTo(x0, y1); edge.lineTo(x1, y1); }
       if (out(cx - 1, cz)) { edge.moveTo(x0, y0); edge.lineTo(x0, y1); }
