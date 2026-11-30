@@ -117,7 +117,7 @@ function MapView(o) {
     clearTimeout(viewT); viewT = setTimeout(() => M.request(), 60);
   };
   M.zoomAt = (sx, sy, f) => {
-    const ns = Math.max(Math.max(cv.width, cv.height) / (typeof o.maxSpan === 'function' ? o.maxSpan() : o.maxSpan), Math.min(32, M.view.s * f)), [wx, wz] = M.toWorld(sx, sy);
+    const ns = Math.max(Math.max(cv.width, cv.height) / (typeof o.maxSpan === 'function' ? o.maxSpan() : o.maxSpan), Math.min(12, M.view.s * f)), [wx, wz] = M.toWorld(sx, sy);
     M.view.s = ns; M.view.ox = wx - sx / ns; M.view.oy = wz - sy / ns; M.changed();
   };
   // pan, pinch, wheel, click, hover

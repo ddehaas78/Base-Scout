@@ -480,4 +480,5 @@ UI = {
 "Marks every structure of the route as done (again to undo)": ["Marque toutes les structures de la route comme faites (encore une fois pour annuler)", "Marca todas las estructuras de la ruta como hechas (otra vez para deshacer)", "Markiert alle Bauwerke der Route als erledigt (nochmal zum Zurücknehmen)", "Segna tutte le strutture del percorso come fatte (di nuovo per annullare)", "Marca todas as estruturas da rota como feitas (de novo para desfazer)", "Oznacza wszystkie struktury trasy jako zrobione (ponownie, by cofnąć)", "Markeert alle bouwwerken van de route als klaar (nogmaals om terug te draaien)"],
 "Route done": ["Route faite", "Ruta hecha", "Route erledigt", "Percorso fatto", "Rota feita", "Trasa zrobiona", "Route klaar"],
 "Route: no longer done": ["Route : plus faite", "Ruta: ya no hecha", "Route: nicht mehr erledigt", "Percorso: non più fatto", "Rota: não mais feita", "Trasa: już nie zrobiona", "Route: niet meer klaar"],
+"Coral reef": ["Récif de corail", "Arrecife de coral", "Korallenriff", "Barriera corallina", "Recife de coral", "Rafa koralowa", "Koraalrif"],
 }

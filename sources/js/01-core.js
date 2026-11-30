@@ -72,7 +72,9 @@ const curVer = () => verOf(VER);
 // first version where a structure or biome exists (the rest exist in every version listed)
 const SINCE = { lib: '26.1', ancient: '1.19', trial: '1.21', trail: '1.20', camp: '26.3', mangrove: '1.19', cherry: '1.20', pale: '1.21.4', dappled: '26.3', sulfur: '26.2', deepdark: '1.19' };
 const inVer = (key, label = VER) => !SINCE[key] || vAge(label) >= vAge(SINCE[key]);
-const meta = it => it.kind === 'structure' ? ALL_STRUCTS.find(s => s.key === it.key) : BIOMES.concat(NETHER_BIOMES).find(b => b.key === it.key);
+// shown on the Seed map only (Show on map > Biomes): coral reefs grow in warm oceans, not the deep ones
+const MAP_EXTRA_BIOMES = [{ key: 'coralreef', name: 'Coral reef', swatch: 44, color: '#ff6f91', after: 'warmocean' }];
+const meta = it => it.kind === 'structure' ? ALL_STRUCTS.find(s => s.key === it.key) : BIOMES.concat(NETHER_BIOMES, MAP_EXTRA_BIOMES).find(b => b.key === it.key);
 const isNetherKey = k => NETHER_STRUCTS.some(s => s.key === k) || NETHER_BIOMES.some(b => b.key === k);
 let findDim = 0;
 const placedStore = { '0': [], '-1': [] };
@@ -110,7 +112,7 @@ function renderBiomeSizes() {
 }
 function chipHTML(it) {
   const m = meta(it);
-  const icon = it.kind === 'structure' ? `<img class="ico" alt="" src="${ICONS[it.key] ? ICONS[it.key].url : ''}">` : `<span class="swatch" style="background:${rgb(m.swatch)}"></span>`;
+  const icon = it.kind === 'structure' ? `<img class="ico" alt="" src="${ICONS[it.key] ? ICONS[it.key].url : ''}">` : `<span class="swatch" style="background:${m.color || rgb(m.swatch)}"></span>`;
   const tag = it.kind === 'biome' && it.size ? `<span class="bsz" title="At least ${it.size} blocks across">${sizeTag(it.size)}</span>` : '';
   return `${icon}<span class="t">${m.name}</span>${tag}`;
 }
