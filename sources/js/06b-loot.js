@@ -5,7 +5,6 @@
 // there against the game; the numbers per version are the same as theirs.
 const M64 = (1n << 64n) - 1n, M48 = (1n << 48n) - 1n;
 const lmix = x => { x = ((x ^ (x >> 30n)) * 0xbf58476d1ce4e5b9n) & M64; x = ((x ^ (x >> 27n)) * 0x94d049bb133111ebn) & M64; return x ^ (x >> 31n); };
-const lrot = (x, r) => ((x << BigInt(r)) | (x >> BigInt(64 - r))) & M64;
 class LootXoro {   // the world generator's random numbers (Xoroshiro128++, used the way Java's WorldgenRandom does), on 32-bit halves for speed
   constructor(seed) {
     const l = (BigInt.asUintN(64, seed) ^ 0x6a09e667f3bcc909n) & M64, lo = lmix(l), hi = lmix((l + 0x9e3779b97f4a7c15n) & M64);

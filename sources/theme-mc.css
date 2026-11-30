@@ -233,7 +233,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 }
 
 /* every job: picker, villager type, and trade cells (what you give → what you get, then the item and its details) */
-#upVarL[hidden], #upCheck[hidden] { display: none !important; }
+#upVarL[hidden] { display: none !important; }
 .joffer { display: inline-flex; align-items: center; gap: 6px; }
 .joffer .jt { display: inline-flex; align-items: center; gap: 2px; color: #e0e0e0; }
 .joffer .jt b { font-weight: normal; color: #fff; margin-left: 2px; }

@@ -17,7 +17,6 @@ Object.assign(LOOT_SALT, {
 });
 const LOOT_MORE = {};
 // a piece box from a corner and a size, turned like the game turns single-piece structures (pivot at the corner)
-const turnBox = (x, z, sx, sz, rot) => { const c = [[0, 0], [-(sz - 1), 0], [-(sx - 1), -(sz - 1)], [0, -(sx - 1)]][rot], w = rot % 2 ? sz : sx, d = rot % 2 ? sx : sz; return { b0: [x + c[0], 0, z + c[1]], b1: [x + c[0] + w - 1, 0, z + c[1] + d - 1] }; };
 // seeds for chests placed by "data markers" (shipwreck, end city): in each chunk, one number per chest is used first, then each chest's seed
 function markerSeeds(ws, chests, salt, pre) {
   const byChunk = new Map();

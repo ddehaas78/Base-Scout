@@ -49,7 +49,6 @@ const SH = [[[-1, -1, 0], [5, 5, 7], 40, 0, 0], [[-1, -1, 0], [9, 5, 11], 5, 5, 
   [[-4, -1, 0], [11, 7, 11], 10, 6, 0], [[-1, -7, 0], [5, 11, 8], 5, 5, 0], [[-1, -7, 0], [5, 11, 5], 5, 5, 0], [[-4, -3, 0], [10, 9, 11], 5, 4, 0],
   [[-1, -1, 0], [5, 5, 7], 5, 4, 0], [[-4, -1, 0], [14, 11, 15], 10, 2, 5], [[-4, -1, 0], [11, 8, 16], 20, 1, 6], [[-1, -1, 0], [5, 5, 4], -1, -1, -1]];
 const [SH_STRAIGHT, SH_PRISON, SH_LEFT, SH_RIGHT, SH_ROOM, SH_SSTAIRS, SH_STAIRS, SH_FIVE, SH_CHEST, SH_LIBRARY, SH_PORTAL, SH_FILLER] = SH.keys();
-const SH_NAMES = ['Corridor', 'Prison cells', 'Turn', 'Turn', 'Room', 'Stairs', 'Stairs', 'Crossing', 'Chest corridor', 'Library', 'End portal room', 'Corridor'];
 function orientBox(pos, off, size, f) {
   const b0 = pos.slice(), b1 = pos.slice();
   b0[1] += off[1]; b1[1] += off[1] + size[1] - 1;
@@ -404,7 +403,6 @@ function endCityChests(ws, list, salt) {
   return out;
 }
 
-const turn4 = (rot, a, b) => [[a, b], [-b, a], [-a, -b], [b, -a]][rot];
 
 // a structure's plan, or null when this version is not covered
 function lootStructure(key, ws, x, z, ver, biome, built) {   // built: a camp already put together (js/06d-jigsaw.js)

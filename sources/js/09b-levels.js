@@ -6,7 +6,6 @@
 // The random parts of a trade (book, enchantments, dyes, potion, stew effect) use the same sequence, in that order.
 // Data: js/09a-jobdata.js (26.x). Librarian is checked in game; the other jobs follow the same rules, not checked yet.
 const JOB_ORDER = Object.keys(JOB_DATA);   // most used first
-const JOB_LEVEL_NAMES = ['', 'Novice', 'Apprentice', 'Journeyman', 'Expert', 'Master'];
 const JOB_VARIANT_NAMES = { plains: 'Plains', desert: 'Desert', jungle: 'Jungle', savanna: 'Savanna', snow: 'Snowy', swamp: 'Swamp', taiga: 'Taiga' };
 const DYE_RGB = [0xF9FFFE, 0xF9801D, 0xC74EBD, 0x3AB3DA, 0xFED83D, 0x80C71F, 0xF38BAA, 0x474F52, 0x9D9D97, 0x169C9C, 0x8932B8, 0x3C44AA, 0x835432, 0x5E7C16, 0xB02E26, 0x1D1D21];
 const jobUsesVariant = job => Object.values(JOB_DATA[job].levels).some(l => l.pool.some(t => t[7]));
@@ -123,7 +122,6 @@ function posSet(seed, job, lv, pos) {
   const m = upPosMap(); m[seed] = m[seed] || {}; m[seed][job + '/' + lv] = Math.max(0, pos | 0);
   try { localStorage.setItem('basescout.jobs.pos', JSON.stringify(m)); } catch {}
 }
-const upGetPos = seed => posGet(seed, upJob, upLevel), upSetPos = (seed, v) => posSet(seed, upJob, upLevel, v);
 
 // ---- how an offer looks ----
 const jItem = i => JOB_ITEMS[i];
