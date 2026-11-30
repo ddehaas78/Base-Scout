@@ -23,6 +23,7 @@ const xMap = MapView({
   keys: (S, span) => dimKeys().filter(k => shownKeys.has(k) && spanOK(k, span)).sort(),
   overlay: M => {
     const { ctx, cv } = M, d = drawScale(), v = M.view;
+    if (typeof drawBiomeGround === 'function') drawBiomeGround(M);   // zoomed in: the biomes' own ground textures
     if (typeof drawBiomeOutlines === 'function') drawBiomeOutlines(M);   // Show on map > Biomes (js/06f-biomeshow.js)
     $('xempty').hidden = !!M.layers.length;
     if (!$('xhov').textContent) setText($('xhov'), 'Point at the map to read its coordinates');

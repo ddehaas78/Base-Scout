@@ -376,3 +376,4 @@ Le script télécharge cubiomes (commit `e61f905`, sa dernière version), appliq
 | v101 | Vue 3D : on peut tourner la tête même quand la souris est sur un numéro de conteneur (un clic sans bouger choisit toujours le conteneur) ; correction : choisir un conteneur depuis la 3D ne marchait plus |
 | v102 | Vue 3D : numéros des conteneurs plus gros (plus faciles à cliquer pour voir leur contenu) |
 | v103 | Vue 3D : clic gauche et clic droit inversés (gauche : regarder autour sur place ; droit : tourner autour du centre de la structure) |
+| v104 | Route de la Seed map : bouton « Done » à côté de « Best order » pour marquer toutes ses structures comme faites (encore une fois pour annuler) ; zoom plus proche (jusqu'à 32 pixels par bloc) et, de près, chaque bloc dessiné avec la texture du sol de son biome (herbe à la couleur du biome, sable, neige, eau…) ; contour des biomes en rouge, visible même très dézoomé |

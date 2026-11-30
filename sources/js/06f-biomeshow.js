@@ -33,19 +33,31 @@ function renderShowTab() {
 }
 $('showS').onclick = () => { showTab = 'structure'; renderShowTab(); };
 $('showB').onclick = () => { showTab = 'biome'; renderShowTab(); };
-// the outline: on the finest map tiles on screen, every cell edge between a picked biome and anything else
+// the map tiles to read the biomes from: the finest scale that covers (nearly) the whole screen, so that even far out
+// the outline is there everywhere, not only where finer tiles happen to be loaded
+function biomeTiles(M) {
+  const [ax, az] = M.toWorld(0, 0), [bx, bz] = M.toWorld(M.cv.width, M.cv.height), area = (bx - ax) * (bz - az);
+  const seen = M.layers.filter(L => L.bx1 > ax && L.bx0 < bx && L.bz1 > az && L.bz0 < bz);
+  if (!seen.length) return null;
+  const cover = new Map();
+  for (const L of seen) cover.set(L.scale, (cover.get(L.scale) || 0) + (Math.min(L.bx1, bx) - Math.max(L.bx0, ax)) * (Math.min(L.bz1, bz) - Math.max(L.bz0, az)));
+  const scales = [...cover.keys()].sort((a, b) => a - b);
+  const k = scales.find(s => cover.get(s) >= area * 0.9) ?? scales.reduce((a, b) => (cover.get(b) > cover.get(a) ? b : a));
+  const tiles = seen.filter(L => L.scale === k);
+  const idAt = (cx, cz) => {   // a cell of this scale, in whichever tile has it (null: not loaded)
+    for (const L of tiles) { const i = cx - L.cx0, j = cz - L.cz0; if (i >= 0 && j >= 0 && i < L.W && j < L.grid.length / L.W) return L.grid[j * L.W + i]; }
+    return null;
+  };
+  return { k, tiles, idAt };
+}
+// the outline: every cell edge between a picked biome and anything else, in red, thick enough to see from far
 function drawBiomeOutlines(M) {
   if (!shownBiomes.size || xDim === 1 || !M.layers.length) return;
   const want = new Set([...shownBiomes].filter(k => mapBiomes().some(b => b.key === k)).flatMap(k => MAP_BIOME_IDS[k] || []));
   if (!want.size) return;
-  const [ax, az] = M.toWorld(0, 0), [bx, bz] = M.toWorld(M.cv.width, M.cv.height);
-  const seen = M.layers.filter(L => L.bx1 > ax && L.bx0 < bx && L.bz1 > az && L.bz0 < bz);
-  if (!seen.length) return;
-  const k = Math.min(...seen.map(L => L.scale)), tiles = seen.filter(L => L.scale === k);
-  const idAt = (cx, cz) => {   // a cell of this scale, in whichever tile has it (null: not loaded, so no edge drawn)
-    for (const L of tiles) { const i = cx - L.cx0, j = cz - L.cz0; if (i >= 0 && j >= 0 && i < L.W && j < L.grid.length / L.W) return L.grid[j * L.W + i]; }
-    return null;
-  };
+  const T = biomeTiles(M); if (!T) return;
+  const { k, tiles } = T;
+  const idAt = T.idAt;
   const { ctx } = M, d = drawScale(), fill = new Path2D(), edge = new Path2D();
   for (const L of tiles) {
     const H = L.grid.length / L.W;
@@ -62,9 +74,47 @@ function drawBiomeOutlines(M) {
     }
   }
   ctx.save();
-  ctx.fillStyle = 'rgba(255,255,85,.16)'; ctx.fill(fill);
-  ctx.lineJoin = 'round'; ctx.lineWidth = 3.5 * d; ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.stroke(edge);
-  ctx.lineWidth = 1.8 * d; ctx.strokeStyle = '#ffff55'; ctx.stroke(edge);
+  ctx.fillStyle = 'rgba(255,40,40,.18)'; ctx.fill(fill);
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.lineWidth = 4.5 * d; ctx.strokeStyle = 'rgba(0,0,0,.8)'; ctx.stroke(edge);
+  ctx.lineWidth = 2.5 * d; ctx.strokeStyle = '#ff2a2a'; ctx.stroke(edge);
+  ctx.restore();
+}
+// zoomed in close: each block drawn with its biome's ground (grass in the biome's own green, sand, snow, water...)
+const GRASS_OF = c => 'block/grass_block_top|' + c, WATER_OF = c => 'block/water_still|' + c;
+const BIOME_GROUND = {
+  plains: GRASS_OF('91bd59'), sunflower: GRASS_OF('91bd59'), meadow: GRASS_OF('83bb6d'), flower: GRASS_OF('79c05a'), cherry: GRASS_OF('b6db61'), forest: GRASS_OF('79c05a'), birch: GRASS_OF('88bb67'),
+  dark: GRASS_OF('507a32'), pale: GRASS_OF('778272'), dappled: GRASS_OF('79c05a'), taiga: GRASS_OF('86b783'), oldpine: GRASS_OF('86b87f'), oldspruce: GRASS_OF('86b87f'), oldbirch: GRASS_OF('88bb67'),
+  jungle: GRASS_OF('59c93c'), sparsejungle: GRASS_OF('64c73f'), bamboo: GRASS_OF('59c93c'), savanna: GRASS_OF('bfb755'), savplateau: GRASS_OF('bfb755'), wsavanna: GRASS_OF('bfb755'),
+  swamp: GRASS_OF('6a7039'), windswept: GRASS_OF('8ab689'), wforest: GRASS_OF('8ab689'), gravelly: 'block/gravel', mangrove: 'block/mud', mushroom: 'block/mycelium_top',
+  desert: 'block/sand', beach: 'block/sand', badlands: 'block/red_sand', woodbad: 'block/red_sand', eroded: 'block/red_sand',
+  snowy: 'block/snow', snowytaiga: 'block/snow', icespikes: 'block/packed_ice', grove: 'block/snow', slopes: 'block/snow', jagged: 'block/snow',
+  frozenpeaks: 'block/packed_ice', stonypeaks: 'block/stone', peaks: 'block/snow', stonyshore: 'block/stone', snowybeach: 'block/snow',
+  ocean: WATER_OF('3f76e4'), deepocean: WATER_OF('3a5fc4'), warmocean: WATER_OF('43d5ee'), lukewarm: WATER_OF('45adf2'), coldocean: WATER_OF('3d57d6'), frozenocean: 'block/ice',
+  river: WATER_OF('3f76e4'), frozenriver: 'block/ice',
+  nwastes: 'block/netherrack', soulsand: 'block/soul_sand', crimson: 'block/crimson_nylium', warped: 'block/warped_nylium', basalt: 'block/basalt_top',
+};
+const GROUND_OF = new Map();   // biome id → texture (the more precise groups win: listed after)
+for (const [g, t] of Object.entries(BIOME_GROUND)) for (const id of MAP_BIOME_IDS[g] || []) GROUND_OF.set(id, t);
+for (const g of ['sunflower', 'snowytaiga', 'oldbirch', 'oldpine', 'oldspruce', 'sparsejungle', 'savplateau', 'wsavanna', 'woodbad', 'eroded', 'grove', 'jagged', 'frozenpeaks', 'stonypeaks', 'wforest', 'gravelly', 'stonyshore', 'snowybeach', 'frozenriver', 'deepocean', 'lukewarm', 'coldocean', 'frozenocean', 'warmocean'])
+  for (const id of MAP_BIOME_IDS[g] || []) GROUND_OF.set(id, BIOME_GROUND[g]);
+[9, 40, 41, 42, 43].forEach(id => GROUND_OF.set(id, 'block/end_stone'));   // the End
+const GROUND_IMG = new Map();   // texture → canvas, once loaded (js/06h-topview.js loads and paints them)
+const GROUND_ZOOM = 6;   // screen pixels a block: from there on, textures
+function drawBiomeGround(M) {
+  if (M.view.s < GROUND_ZOOM || !M.layers.length || typeof topTexture !== 'function') return;
+  const T = biomeTiles(M); if (!T) return;
+  const { k, idAt } = T, { ctx } = M, s = M.view.s;
+  const [ax, az] = M.toWorld(0, 0), [bx, bz] = M.toWorld(M.cv.width, M.cv.height);
+  ctx.save(); ctx.imageSmoothingEnabled = false;
+  let waiting = false;
+  for (let z = Math.floor(az); z < bz; z++) for (let x = Math.floor(ax); x < bx; x++) {
+    const id = idAt(Math.floor(x / k), Math.floor(z / k)); if (id == null) continue;
+    const t = GROUND_OF.get(id); if (!t) continue;
+    let im = GROUND_IMG.get(t);
+    if (im === undefined) { GROUND_IMG.set(t, null); topTexture(t).then(c => { GROUND_IMG.set(t, c || false); M.draw(); }); }
+    if (!im) { waiting = true; continue; }
+    const [px, py] = M.scr(x, z); ctx.drawImage(im, Math.floor(px), Math.floor(py), Math.ceil(s), Math.ceil(s));
+  }
   ctx.restore();
 }
 renderShowTab();

@@ -13,6 +13,14 @@ function setDone(key, q, on) {
   try { localStorage.setItem('basescout.done', JSON.stringify(DONE)); } catch {}
   renderDone(); xMap.draw(); findMap.draw();
 }
+function setDoneMany(items, on) {   // [[key, q], ...] at once: one save, one redraw
+  const s = doneSeed(); if (s === null) return;
+  const m = DONE[s] || (DONE[s] = {});
+  for (const [key, q] of items) { const id = doneId(key, q); if (on) m[id] = 1; else delete m[id]; }
+  if (!Object.keys(m).length) delete DONE[s];
+  try { localStorage.setItem('basescout.done', JSON.stringify(DONE)); } catch {}
+  renderDone(); xMap.draw(); findMap.draw();
+}
 // the line under "Show on map": hide them, and how many there are for this seed
 function renderDone() {
   const s = doneSeed(), n = s !== null && DONE[s] ? Object.keys(DONE[s]).length : 0;

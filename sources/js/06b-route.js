@@ -53,6 +53,7 @@ function makeRoute(cfg) {
     el('Sec').hidden = !R.on && !list.length;
     el('Hint').hidden = list.length > 1;
     el('Best').disabled = list.length < 4; el('Copy').disabled = !list.length; el('Clear').disabled = !list.length;
+    if (el('Done')) { const st = list.filter(p => p.key); el('Done').disabled = !st.length; el('Done').setAttribute('aria-pressed', st.length > 0 && st.every(p => isDone(p.key, p))); }
     const icon = p => p.key && ICONS[p.key] ? `<img class="ico" alt="" src="${ICONS[p.key].url}">` : '<span class="rdot"></span>';
     el('List').innerHTML = list.map((p, i) => `<div class="rstop" data-i="${i}" title="Show it on the map">
         <span class="rn">${i + 1}</span>${icon(p)}<span class="rname">${escH(p.name)}</span>
@@ -77,6 +78,12 @@ function makeRoute(cfg) {
     list.splice(0, list.length, ...routeBestOrder(list)); save(); R.render(); M.draw();
     const saved = before - routeLen(list);
     toast(saved > 1 ? `Shorter by ${fmt(saved)} blocks` : 'Already the shortest order');
+  };
+  if (el('Done')) el('Done').onclick = () => {   // every structure of the route done at once (all done already: undone)
+    const st = R.stops().filter(p => p.key); if (!st.length) return;
+    const on = !st.every(p => isDone(p.key, p));
+    setDoneMany(st.map(p => [p.key, p]), on); R.render();
+    toast(on ? 'Route done' : 'Route: no longer done');
   };
   el('Copy').onclick = () => {
     const list = R.stops();
