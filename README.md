@@ -1,406 +1,409 @@
 # Base Scout
 
-Un site (un seul fichier HTML, sans serveur) pour **Minecraft Java** avec 3 onglets :
+A website (a single HTML file, no server) for **Minecraft Java** with these tabs:
 
-1. **Seed map** : la carte du seed, comme Chunkbase, pour l'Overworld, le Nether et l'End ;
-2. **Spot finder** (avant « Find a base ») : trouve le meilleur endroit, pour une base ou autre chose, sur un seed, selon les structures et les biomes que tu veux autour ;
-3. **Villager** : prédit les offres des villageois de tous les métiers (Java 26.1 et plus) : les rerolls du niveau Novice (par exemple dans combien de rerolls un bibliothécaire propose Mending) (les montées de niveau ne sont plus prédites : sur un serveur, d'autres joueurs font monter des villageois et la liste devient trop aléatoire).
+1. **Seed map**: the seed's map, like Chunkbase, for the Overworld, the Nether and the End;
+2. **Spot finder** (formerly "Find a base"): finds the best spot, for a base or anything else, on a seed, based on the structures and biomes you want around it;
+3. **Villager**: predicts villager offers for every profession (Java 26.1 and later): the Novice-level rerolls (for example, in how many rerolls a librarian offers Mending) (level-ups are no longer predicted: on a server, other players level up villagers and the list becomes too random);
+4. **Materials**: drop a schematic and get the list of everything you need to build it, with tick boxes and a 3D view.
 
-Tout tourne dans le navigateur. La génération du monde vient de **cubiomes** (la bibliothèque C utilisée par les outils de seeds), compilée en WebAssembly et intégrée dans le fichier, avec des corrections pour les versions après 1.21.4 (voir **Versions**).
+Everything runs in the browser. World generation comes from **cubiomes** (the C library used by seed tools), compiled to WebAssembly and built into the file, with fixes for versions after 1.21.4 (see **Versions**).
 
 ---
 
-## Fichiers
+## Files
 
-| Fichier | À quoi il sert |
+| File | What it's for |
 |---|---|
-| `index.html` | Le site complet. On l'ouvre directement dans Chrome ou Edge (double-clic), ou en ligne avec GitHub Pages. Environ 770 Ko. |
-| `seeds.txt` | La liste des seeds enregistrés. Le site le lit et l'écrit (voir **Saved seeds**). |
-| `sources/` | Les sources, pour modifier le site (voir **Modifier le site**). Pas besoin pour l'utiliser. |
-| `.gitignore` | Pour GitHub : `seeds.txt` (tes seeds) n'est pas envoyé, ni les fichiers téléchargés ou temporaires (cubiomes, fichiers de langue du jeu, `__pycache__`). |
-| `.gitattributes` | Pour Git : garde les fins de ligne Unix (LF) dans tous les fichiers texte et ne touche jamais à `finder.wasm`. |
+| `index.html` | The whole site. Open it directly in Chrome or Edge (double-click), or online with GitHub Pages. About 770 KB. |
+| `seeds.txt` | The list of saved seeds. The site reads and writes it (see **Saved seeds**). |
+| `sources/` | The sources, to change the site (see **Changing the site**). Not needed to use it. |
+| `.gitignore` | For GitHub: `seeds.txt` (your seeds) is not uploaded, nor downloaded or temporary files (cubiomes, the game's language files, `__pycache__`). |
+| `.gitattributes` | For Git: keeps Unix line endings (LF) in every text file and never touches `finder.wasm`. |
 
-Mets `index.html` et `seeds.txt` dans le même dossier.
+Put `index.html` and `seeds.txt` in the same folder.
 
-**Sur GitHub** : le dépôt peut être mis tel quel, `index.html` est à la racine, donc GitHub Pages l'ouvre directement. `seeds.txt` est dans `.gitignore` et reste sur ton ordinateur : en ligne, « Saved seeds » te demande de choisir ton `seeds.txt` local (Chrome / Edge).
+**On GitHub**: the repository can be published as is; `index.html` is at the root, so GitHub Pages opens it directly. `seeds.txt` is in `.gitignore` and stays on your computer: online, "Saved seeds" asks you to pick your local `seeds.txt` (Chrome / Edge).
 
 ---
 
 ## Versions
 
-En haut à gauche, **Java version** : toutes les versions de **1.18 à 26.3** (26.3 par défaut). La recherche, les cartes et la liste des structures et biomes suivent la version choisie. Ce qui n'existe pas encore dans une version (par exemple les trial chambers avant 1.21, le Dappled Forest avant 26.3) disparaît des listes. Si un cercle en contient, l'élément est barré et laissé de côté pendant la recherche.
+Top left, **Java version**: every version from **1.18 to 26.3** (26.3 by default). The search, the maps and the list of structures and biomes follow the chosen version. Anything that doesn't exist yet in a version (for example trial chambers before 1.21, the Dappled Forest before 26.3) disappears from the lists. If a ring contains one, the item is struck through and left out of the search.
 
-Les changements de génération ont été vérifiés dans les fichiers de données du jeu, version par version :
+Generation changes were checked in the game's data files, version by version:
 
-| Version | Ce qui change |
+| Version | What changes |
 |---|---|
-| 1.18 à 1.21.4 | La génération de cubiomes, telle quelle. |
-| 1.20 à 1.21.8 | Correction : les strongholds ne sont **pas** attirés par les cherry groves (bug MC-278965 ; cubiomes le faisait). Quelques strongholds sont ~16 blocs ailleurs que sur Chunkbase. |
-| 1.21.5 | Les manoirs peuvent apparaître dans les pale gardens. |
-| 1.21.9 | Les strongholds sont attirés par les cherry groves. |
-| 26.1 | Aucun changement de génération. |
-| 26.2 | Nouveau biome souterrain **Sulfur Caves** (compte pour les strongholds, trial chambers, mineshafts, ruined portals). |
-| 26.3 | Nouveau biome **Dappled Forest** (remplace les plaines dans les zones froides, très sèches, à « weirdness » positive) et nouvelle structure **Abandoned Camp**. |
+| 1.18 to 1.21.4 | cubiomes' generation, as is. |
+| 1.20 to 1.21.8 | Fix: strongholds are **not** attracted to cherry groves (bug MC-278965; cubiomes did it). A few strongholds are ~16 blocks away from where Chunkbase puts them. |
+| 1.21.5 | Mansions can spawn in pale gardens. |
+| 1.21.9 | Strongholds are attracted to cherry groves. |
+| 26.1 | No generation change. |
+| 26.2 | New underground biome **Sulfur Caves** (counts for strongholds, trial chambers, mineshafts, ruined portals). |
+| 26.3 | New biome **Dappled Forest** (replaces plains in cold, very dry areas with positive "weirdness") and new structure **Abandoned Camp**. |
 
-26.3 calcule son terrain en précision réduite (float) : les bords de biomes peuvent bouger d'un bloc environ. Vérifier un endroit en jeu avant de construire.
-
----
-
-## En haut de la page
-
-- **Java version** : voir plus haut.
-- **Java seed** : le seed du monde (nombre ou texte, converti comme le fait Java : un nombre trop grand pour Java est traité comme du texte).
-- **Saved seeds** : la liste des seeds enregistrés (voir plus bas).
-- Les 3 onglets sont à côté du titre.
+26.3 computes its terrain at reduced precision (float): biome edges can move by about one block. Check a spot in game before building.
 
 ---
 
-## Onglet « Spot finder »
+## Top of the page
 
-### Le principe
-On construit ce qu'on veut autour de la base avec **3 cercles** de 500, 1000 et 1500 blocs de diamètre. Les 3 tailles se changent sur une seule ligne sous les cercles.
+- **Java version**: see above.
+- **Java seed**: the world's seed (a number or text, converted the way Java does it: a number too big for Java is treated as text).
+- **Saved seeds**: the list of saved seeds (see below).
+- The tabs are next to the title.
 
-- On **glisse** une structure ou un biome depuis **Add things** (onglets *Structures* / *Biomes*) dans un cercle. Sur téléphone : toucher un élément, puis un cercle.
-- On peut mettre **plusieurs fois la même structure** (le chip affiche ×2, ×3…).
-- Pour retirer quelque chose, on le **glisse hors** des cercles.
+---
+
+## "Spot finder" tab
+
+### The idea
+You build what you want around the base with **3 rings** of 500, 1000 and 1500 blocks across. The 3 sizes are changed on a single line under the rings.
+
+- **Drag** a structure or a biome from **Add things** (*Structures* / *Biomes* tabs) into a ring. On a phone: tap an item, then a ring.
+- You can add **the same structure several times** (the chip shows ×2, ×3…).
+- To remove something, **drag it out** of the rings.
 
 ### Structures
-- **Principales** : village, trial chambers, ancient city, stronghold, ocean monument, woodland mansion, pillager outpost, desert pyramid, witch hut.
-- **Plus petites** (sous « Smaller structures ») : buried treasure, ruined portal, shipwreck, trail ruins, jungle temple, igloo, ocean ruins, mineshaft, desert well, fossil, amethyst geode, abandoned camp (26.3).
-- **Nether** : forteresse, les 4 types de bastions, ruined portal du Nether.
+- **Main**: village, trial chambers, ancient city, stronghold, ocean monument, woodland mansion, pillager outpost, desert pyramid, witch hut.
+- **Smaller** (under "Smaller structures"): buried treasure, ruined portal, shipwreck, trail ruins, jungle temple, igloo, ocean ruins, mineshaft, desert well, fossil, amethyst geode, abandoned camp (26.3).
+- **Nether**: fortress, the 4 bastion types, Nether ruined portal.
 
-Desert wells, geodes et fossiles sont les endroits où le jeu *essaie* de les placer : une grotte, de l'eau ou le mauvais sol peut encore les empêcher. Les coordonnées du buried treasure sont exactes (le coffre).
+Desert wells, geodes and fossils are the spots where the game *tries* to place them: a cave, water or the wrong ground can still prevent them. Buried treasure coordinates are exact (the chest).
 
 ### Dimension, Start from
-- **Overworld / Nether** : chaque dimension garde ses propres cercles.
-- **Start from** : `0, 0`, le **spawn du monde**, ou **Custom X / Z**. La recherche part de ce point en spirale. Les résultats sont triés du plus proche au plus loin de ce point. Avec des coordonnées perso, un **point rouge « Start »** les montre sur la carte.
-- En Overworld, la base est toujours sur la terre ferme (jamais dans l'eau).
+- **Overworld / Nether**: each dimension keeps its own rings.
+- **Start from**: `0, 0`, the **world spawn**, or **Custom X / Z**. The search spirals out from that point. Results are sorted from nearest to farthest from it. With custom coordinates, a **red "Start" dot** shows them on the map.
+- In the Overworld, the base is always on dry land (never in water).
 
 ### Biome size
-Les biomes de grottes (Dripstone caves, Lush caves, Deep dark, Sulfur caves) sont cherchés sous terre, à 4 profondeurs (y 16, −8, −32, −56) ; la carte montre toujours la surface.
+Cave biomes (Dripstone caves, Lush caves, Deep dark, Sulfur caves) are searched underground, at 4 depths (y 16, −8, −32, −56); the map always shows the surface.
 
-Dès qu'un biome est dans un cercle, on choisit la taille minimale de sa zone : Any, Small (64+), Medium (128+), Large (256+), Huge (512+).
+As soon as a biome is in a ring, you pick the minimum size of its area: Any, Small (64+), Medium (128+), Large (256+), Huge (512+).
 
-### Barre d'état
-À droite des réglages : état (Searching / Paused / Stopped), distance parcourue, point de départ, surface, nombre de résultats exacts et proches, spawn.
+### Status bar
+Right of the settings: state (Searching / Paused / Stopped), distance covered, starting point, area, number of exact and close results, spawn.
 
-### Résultats
-- **Exact matches** : tout est dans le bon cercle. **Close matches** : quelque chose déborde un peu (jusqu'à 1,6× le rayon), en orange.
-- **200 résultats** au maximum par liste (« 200+ »). La recherche s'arrête toute seule après une zone, puis **Search further** continue.
-- Chaque résultat : coordonnées, biome, distance, chaque élément avec sa distance et sa direction. Un clic le montre sur la carte (les coordonnées sont aussi dans la barre **Picked**). La colonne des résultats est étroite pour laisser la place à la carte.
+### Results
+- **Exact matches**: everything is in the right ring. **Close matches**: something spills over a little (up to 1.6× the radius), in orange.
+- **200 results** at most per list ("200+"). The search stops by itself after an area, then **Search further** continues.
+- Each result: coordinates, biome, distance, each item with its distance and direction. A click shows it on the map (the coordinates are also in the **Picked** bar). The results column is narrow to leave room for the map.
 
-### La carte à côté des résultats
-- Les structures demandées sont en grand, sur un **fond sombre avec un bord de la couleur de leur cercle** (vert, bleu, violet). Les autres sont en petit. Les petites structures n'apparaissent que si on les a demandées.
-- Zoom (molette, pincement, + / −), **XZ**, barres **Picked** et **Cursor** comme sur la Seed map.
+### The map next to the results
+- The requested structures are large, on a **dark background with a border in their ring's colour** (green, blue, purple). The others are small. Small structures only show if you asked for them.
+- Zoom (wheel, pinch, + / −), **XZ**, **Picked** and **Cursor** bars as on the Seed map.
 
-### Find seeds (chercher un seed, comme le Seed Finder de Chunkbase)
-En haut à gauche, **Look in** : **This seed** (la recherche normale dans le seed choisi) ou **Find seeds**.
+### Find seeds (search for a seed, like Chunkbase's Seed Finder)
+Top left, **Look in**: **This seed** (the normal search in the chosen seed) or **Find seeds**.
 
-- Avec **Find seeds**, le site cherche des seeds qui ont les structures de la case **Fixed spots** aux coordonnées données (voir plus bas). Même version et même dimension que pour This seed.
-- La barre d'état montre les seeds testés, la vitesse, le nombre trouvé (avec « · 1 in 37 » = un seed sur 37 convient), le temps estimé jusqu'au **prochain seed** (il monte tant que rien de nouveau ne sort : c'est que c'est plus rare que prévu) et le nombre de **cœurs** utilisés (jusqu'à 4, selon le processeur).
-- Chaque seed trouvé : **Copy** (copie le seed), **☆ / ★** (le garde dans la liste **Starred**), **Use** (le met dans la case Java seed). Un clic montre la carte de ce seed.
-- **200 seeds** au maximum par liste ; **Search** recommence une nouvelle liste (les seeds étoilés restent).
-- Les résultats de This seed sont gardés quand on passe d'un mode à l'autre.
-- **Fixed spots** : en mode Find seeds, il n'y a plus de cercles (ni Start from) : on glisse une structure dans la case Fixed spots (ou on la touche puis on touche la case), on tape son **X** et son **Z**, on choisit **within** 16, 50, 100 ou 250 blocs et, si on veut, les **biomes** où elle peut être : on glisse des biomes de l'onglet Biomes dans sa case « in » (ou on touche le biome puis la structure) ; elle doit être dans l'un d'eux, un clic sur un biome de la case l'enlève (case vide = « any biome » ; les biomes de grottes sont cherchés sous la structure, aux 4 profondeurs). Seuls les seeds qui ont toutes ces structures à ces endroits sont gardés. Sur la carte, chaque endroit fixé est un cercle rouge en pointillés ; sur les cartes des seeds, chaque structure fixée montre son biome. Les cercles restent pour This seed.
-- Comment c'est rapide (l'idée de SeedCrackerX) : l'endroit où une structure peut apparaître ne dépend que des **48 bits du bas** du seed (le « structure seed »). Le site teste d'abord des millions de structure seeds avec le seul calcul de placement, puis, pour ceux qui collent, essaie quelques valeurs des **16 bits du haut** (ils décident des biomes, donc si la structure apparaît vraiment). « Seeds tested » compte alors les structure seeds ; chacun vaut 65 536 seeds.
-- **Biome spots** : un biome lâché dans la case (pas sur une structure) devient « ce biome est ici » avec son X / Z. Il compte pour Find seeds et pour Crack.
-- **within « same chunk »** : la structure doit commencer dans le chunk tapé (pour Crack).
+- With **Find seeds**, the site looks for seeds that have the structures from the **Fixed spots** box at the given coordinates (see below). Same version and dimension as for This seed.
+- The status bar shows the seeds tested, the speed, the number found (with "· 1 in 37" = one seed in 37 fits), the estimated time to the **next seed** (it goes up while nothing new comes out: it means it's rarer than expected) and the number of **cores** used (up to 4, depending on the processor).
+- Each seed found: **Copy** (copies the seed), **☆ / ★** (keeps it in the **Starred** list), **Use** (puts it in the Java seed box). A click shows that seed's map.
+- **200 seeds** at most per list; **Search** starts a new list (starred seeds stay).
+- This seed's results are kept when switching modes.
+- **Fixed spots**: in Find seeds mode there are no more rings (nor Start from): drag a structure into the Fixed spots box (or tap it then tap the box), type its **X** and **Z**, choose **within** 16, 50, 100 or 250 blocks and, if you want, the **biomes** it can be in: drag biomes from the Biomes tab into its "in" box (or tap the biome then the structure); it must be in one of them, and a click on a biome in the box removes it (empty box = "any biome"; cave biomes are searched under the structure, at the 4 depths). Only seeds that have all these structures at these spots are kept. On the map, each fixed spot is a dashed red circle; on the seeds' maps, each fixed structure shows its biome. The rings stay for This seed.
+- Why it's fast (SeedCrackerX's idea): where a structure can spawn depends only on the seed's **lower 48 bits** (the "structure seed"). The site first tests millions of structure seeds with the placement calculation alone, then, for those that fit, tries a few values of the **upper 16 bits** (they decide the biomes, so whether the structure really spawns). "Seeds tested" then counts structure seeds; each one is worth 65,536 seeds.
+- **Biome spots**: a biome dropped in the box (not on a structure) becomes "this biome is here" with its X / Z. It counts for Find seeds and for Crack.
+- **within "same chunk"**: the structure must start in the typed chunk (for Crack).
 
-### Crack the exact seed (retrouver le seed d'un monde, méthode SeedCrackerX)
-Sous Fixed spots, le bouton **Crack the exact seed** retrouve LE seed d'un monde qui existe, à partir de structures vues dedans.
-1. Mets **une quinzaine de structures**, dans des régions différentes : temples du désert et de la jungle, cabanes de sorcière, igloos, avant-postes, épaves, monuments. Tiens-toi au **milieu** de chaque structure (sur le pont, au milieu de la longueur pour une épave), lis X / Z avec F3 et tape-les. **within** : « same chunk » pour temples, cabanes, igloos, avant-postes et monuments, **16** pour les épaves et le reste (le bouton « set within for cracking » sous Crack le fait pour toutes). Pas besoin de remplir la case « in » des structures : le site vérifie lui-même qu'elles peuvent être dans leur biome.
-2. Ajoute **3 à 5 biome spots** : lis le biome avec F3 à quelques endroits, glisse ce biome dans la case et tape le X / Z.
-3. Clique sur **Crack the exact seed**. La ligne sous le bouton dit s'il y a assez de structures.
+### Crack the exact seed (find a world's seed, SeedCrackerX method)
+Under Fixed spots, the **Crack the exact seed** button finds THE seed of an existing world from structures seen in it.
+1. Add **about fifteen structures**, in different regions: desert and jungle temples, witch huts, igloos, outposts, shipwrecks, monuments. Stand in the **middle** of each structure (on the deck, halfway along for a shipwreck), read X / Z with F3 and type them. **within**: "same chunk" for temples, huts, igloos, outposts and monuments, **16** for shipwrecks and the rest (the "set within for cracking" button under Crack does it for all of them). No need to fill the structures' "in" box: the site checks by itself that they can be in their biome.
+2. Add **3 to 5 biome spots**: read the biome with F3 at a few places, drag that biome into the box and type the X / Z.
+3. Click **Crack the exact seed**. The line under the button says whether there are enough structures.
 
-Comment ça marche : (1) les 20 bits du bas du seed se trouvent d'abord, car les positions dans une région de 24 ou 20 chunks ne dépendent pour leurs derniers bits que de ces 20 bits (« liftable bits ») ; (2) les 28 bits suivants sont testés en entier (≈ 270 millions, quelques secondes) pour avoir le structure seed (48 bits) ; (3) les 16 bits du haut ne changent que les biomes : les 65 536 seeds possibles sont gardés seulement si chaque biome spot et chaque structure (dans son biome) collent. SeedCrackerX utilise le « hashed seed » du serveur pour cette dernière étape ; le site ne peut pas le lire, d'où les biome spots. Testé : 16 structures + 6 biome spots → le bon seed, et lui seul, en environ 8 s ; 14 épaves (within 16) + 2 monuments + 5 biome spots → le bon seed aussi, en quelques minutes.
-Respecte les règles du serveur : certains interdisent de cracker le seed.
-- Attention : certains endroits ne peuvent jamais avoir une structure donnée (entre deux régions, par exemple pour les trial chambers). Si rien ne sort, essaie un « within » plus grand ou des coordonnées un peu différentes.
-- Plus il y a de choses dans les cercles, plus c'est lent : les structures rares ou les petits cercles peuvent demander beaucoup de seeds.
-
----
-
-## Onglet « Seed map »
-
-- **Dimension** : Overworld / Nether / End. Overworld ↔ Nether garde le même endroit (Nether = Overworld ÷ 8).
-- **Show on map** : les structures à afficher, avec les petites sous « Smaller structures » (cachées au départ). Overworld, Nether (forteresse, 4 types de bastions avec un anneau de couleur, ruined portal) et End (end ship avec élytres, cités sans bateau, les 20 portails de l'île principale et où ils mènent, portails des îles extérieures).
-- Les structures s'affichent à moins de ~20 000 blocs de large. Il faut zoomer plus pour les plus nombreuses : geodes (3 000), fossiles et mineshafts (6 000), buried treasure (8 000). Quand la carte est chargée, les petites structures sont dessinées en petit, sous les principales.
-- En haut du panneau : **Go to** et **Picked point** (coordonnées, notes selon la structure : type de bastion, profondeur d'un fossile, etc.), **Find spots here**. Bouton **XZ** sur la carte.
-- **Itinéraire** : le petit carré sous **XZ** active le mode itinéraire. Chaque clic sur une structure (ou n'importe où) ajoute une étape, un clic sur une étape la retire. Les étapes sont reliées par une ligne jaune, numérotées, avec la longueur de chaque trajet. À gauche, la section **Route** donne les coordonnées de chaque étape, la distance depuis la précédente et le total ; **Best order** garde la première étape et trouve le chemin le plus court par les autres, **Copy** copie la liste, **Clear** l'efface, un clic sur une étape centre la carte dessus. Un itinéraire par dimension, gardé par seed dans le navigateur. Le même bouton existe sur la carte de **Spot finder** (la liste s'affiche alors sur la carte, en haut à gauche ; un itinéraire par seed et dimension).
-- En bas de la carte, deux barres toujours visibles : `Picked X, Z : -520, 936 | -65, 117` et `Cursor …`. Coordonnées de l'Overworld en blanc, du Nether en rouge.
-- **Structures faites** : clic droit sur une icône (ou bouton « Mark as done » dans la fenêtre des coffres) pour la marquer comme faite : icône assombrie avec une coche verte. « Hide done » (sous « Show on map ») les cache. Gardé par seed, dans ce navigateur.
-- **Plan et coffres** : temple du désert, buried treasure, pillager outpost, bastion (tous les coffres, avec leur hauteur), cité antique, end city (avec ou sans navire), stronghold, mineshaft, temple de la jungle (coffres et distributeurs), igloo (sous-sol), épave, portail en ruine (Overworld et Nether, coffre « près du portail »), forteresse du Nether et campement abandonné (26.3, coffres à leur X et Z exacts ; le plan dit quel modèle de tente et de campement il utilise, et un petit coffre sur l'icône de la carte marque ceux qui ont un coffre secret). **Double-clic** sur la structure (sur la Seed map ou sur la carte à côté des résultats du Spot finder), ou bouton **Chests** dans Picked point de la Seed map. Une fenêtre montre le plan vu du dessus (vraies textures pour le temple du désert ; pour les autres, chaque pièce de la structure avec la texture du jeu — pierre taillée, bibliothèques, cadre du portail, planches et rails, purpur… — nord en haut, avec légende ; zoom à la molette ou avec + / −, déplacement en glissant), les coffres numérotés, et le contenu de chaque coffre rangé comme dans le jeu (grille 9 × 3), avec les livres enchantés (la souris sur un objet donne son nom et ses détails). Contenu calculé à partir de Java 1.21.6 (end city : 1.21.6 aussi, sans l'armure de cheval en cuivre arrivée en 1.21.9). La graine de chaque coffre et le contenu suivent xpple/cubiomes (MIT) ; stronghold et mineshaft sont vérifiés avec ses données de test, les pièces de l'end city avec cubiomes. Limites : pour le bastion, seuls les coffres de la partie de départ sont montrés (pas la salle au trésor) ; une grotte, de l'eau ou le vide peut enlever ou changer des coffres de stronghold et de mineshaft ; l'emplacement des objets dans le coffre n'est **pas encore vérifié en jeu**.
+How it works: (1) the seed's lower 20 bits are found first, because positions in a region of 24 or 20 chunks only depend on these 20 bits for their last bits ("liftable bits"); (2) the next 28 bits are tested in full (≈ 270 million, a few seconds) to get the structure seed (48 bits); (3) the upper 16 bits only change biomes: the 65,536 possible seeds are kept only if every biome spot and every structure (in its biome) fit. SeedCrackerX uses the server's "hashed seed" for this last step; the site can't read it, hence the biome spots. Tested: 16 structures + 6 biome spots → the right seed, and only it, in about 8 s; 14 shipwrecks (within 16) + 2 monuments + 5 biome spots → the right seed too, in a few minutes.
+Respect the server's rules: some forbid cracking the seed.
+- Note: some spots can never hold a given structure (between two regions, for example for trial chambers). If nothing comes out, try a bigger "within" or slightly different coordinates.
+- The more you put in the rings, the slower it gets: rare structures or small rings can need a lot of seeds.
 
 ---
 
-## Onglet « Villager » (Java 26.1 et plus)
+## "Seed map" tab
 
-En 26.1 et plus, les offres des villageois viennent de suites fixes, déterminées par le seed : **une suite par métier et par niveau**, partagée par tous les villageois de ce métier dans le monde. Chaque fois qu'un villageois reçoit les offres d'un niveau, n'importe où, la suite de ce niveau avance de 1. Le niveau Novice du bibliothécaire est vérifié avec les vecteurs de test de villageroll.com et les données du jeu 26.1 à 26.3 ; les autres métiers suivent les mêmes règles mais **ne sont pas encore vérifiés en jeu** (le site le signale en orange).
-
-- **Villager** (en haut à gauche) : le métier, du plus utilisé au moins utilisé (Bibliothécaire, Fermier, Clerc, Armurier, Forgeron d'outils, Forgeron d'armes, Archer, Cartographe, Pêcheur, Maçon, Berger, Boucher, Tanneur). Pour le Cartographe et le Pêcheur, le type de villageois (plaines, désert…), car certaines offres en dépendent. Tout l'onglet suit ce choix.
-- **Where are you in the list?** (rerolls du niveau Novice)
-  - *I know my roll number* : on tape le numéro (0 sur un monde neuf).
-  - *Find my position* : on entre les offres vues sur plusieurs rolls à la suite (slot 1 = offre du haut, prix optionnel). 3 rolls ou plus, c'est mieux.
-- **Your librarian / Your villager** : ce qu'il devrait montrer maintenant et au prochain reroll. Boutons **I rerolled, that's what came out** (+1), **Something else came out** (retrouver la position), **Undo**.
-- **Wanted books** (bibliothécaire) : Mending par défaut. On ajoute d'autres livres avec un niveau minimum et un prix maximum. Une carte par livre : dans combien de rerolls, roll, prix, slot, et le moins cher des 300 prochains.
-- **Tableau** des rolls à venir : pour le bibliothécaire, livre, prix et autre offre, livres voulus en surbrillance, filtres *Books only* / *Wanted books only* / *Books on the left* ; pour les autres métiers, les 2 offres (ce qu'on donne → ce qu'on reçoit), avec les enchantements, couleurs du cuir, effets des flèches et des ragoûts.
-- « Rerolls » compte le prochain reroll comme 1. Un roll = casser et reposer le bloc de métier, puis ouvrir le menu.
-- Ne pas commercer avant d'avoir la bonne offre : après un échange, les offres sont figées. Sur un serveur, les autres joueurs font avancer les mêmes suites. Le prix en jeu peut varier (réductions, demande). Expérience *Trade Rebalance* désactivée, pas Bedrock.
+- **Dimension**: Overworld / Nether / End. Overworld ↔ Nether keeps the same place (Nether = Overworld ÷ 8).
+- **Show on map**: the structures to show, with the small ones under "Smaller structures" (hidden at first). Overworld, Nether (fortress, 4 bastion types with a coloured ring, ruined portal) and End (end ship with elytra, cities without a ship, the main island's 20 gateways and where they lead, outer islands' gateways).
+- Structures show when the map is less than ~20,000 blocks across. The most numerous need more zoom: geodes (3,000), fossils and mineshafts (6,000), buried treasure (8,000). Once the map is loaded, small structures are drawn small, under the main ones.
+- Top of the panel: **Go to** and **Picked point** (coordinates, notes depending on the structure: bastion type, a fossil's depth, etc.), **Find spots here**. **XZ** button on the map.
+- **Route**: the small square under **XZ** turns route mode on. Each click on a structure (or anywhere) adds a stop; a click on a stop removes it. Stops are joined by a yellow line, numbered, with each leg's length. On the left, the **Route** section gives each stop's coordinates, the distance from the previous one and the total; **Best order** keeps the first stop and finds the shortest path through the others, **Copy** copies the list, **Clear** clears it, and a click on a stop centres the map on it. One route per dimension, kept per seed in the browser. The same button exists on the **Spot finder** map (the list then shows on the map, top left; one route per seed and dimension).
+- At the bottom of the map, two always-visible bars: `Picked X, Z : -520, 936 | -65, 117` and `Cursor …`. Overworld coordinates in white, Nether in red.
+- **Done structures**: right-click an icon (or the "Mark as done" button in the chests window) to mark it as done: darkened icon with a green tick. "Hide done" (under "Show on map") hides them. Kept per seed, in this browser.
+- **Plan and chests**: desert temple, buried treasure, pillager outpost, bastion (every chest, with its height), ancient city, end city (with or without a ship), stronghold, mineshaft, jungle temple (chests and dispensers), igloo (basement), shipwreck, ruined portal (Overworld and Nether, "near the portal" chest), Nether fortress and abandoned camp (26.3, chests at their exact X and Z; the plan says which tent and camp model it uses, and a small chest on the map icon marks those with a secret chest). **Double-click** the structure (on the Seed map or on the map next to the Spot finder results), or the **Chests** button in the Seed map's Picked point. A window shows the plan seen from above (real textures for the desert temple; for the others, each piece of the structure with the game's texture — stone bricks, bookshelves, portal frame, planks and rails, purpur… — north up, with a legend; zoom with the wheel or + / −, move by dragging), the numbered chests, and each chest's contents laid out as in the game (9 × 3 grid), with enchanted books (hovering an item gives its name and details). Contents computed from Java 1.21.6 (end city: 1.21.6 too, without the copper horse armour added in 1.21.9). Each chest's seed and contents follow xpple/cubiomes (MIT); stronghold and mineshaft are checked against its test data, end city pieces against cubiomes. Limits: for the bastion, only the starting part's chests are shown (not the treasure room); a cave, water or void can remove or change stronghold and mineshaft chests; where items sit in the chest is **not yet checked in game**.
 
 ---
 
-## Onglet « Materials »
+## "Villager" tab (Java 26.1 and later)
 
-Dépose un schematic (ou clique pour en choisir un) : `.litematic` (Litematica), `.schem` (WorldEdit / Sponge 1 à 3), `.nbt` (bloc structure du jeu) ou ancien `.schematic` (MCEdit / Schematica, numéros de blocs d'avant 1.13).
+In 26.1 and later, villager offers come from fixed sequences determined by the seed: **one sequence per profession and per level**, shared by every villager of that profession in the world. Each time a villager gets a level's offers, anywhere, that level's sequence moves on by 1. The librarian's Novice level is checked against villageroll.com's test vectors and the game data from 26.1 to 26.3; the other professions follow the same rules but are **not yet checked in game** (the site flags it in orange).
 
-- La liste donne **tout ce qu'il faut récupérer**, en objets : une porte pour ses deux moitiés, un lit pour ses deux parties, deux dalles pour une dalle double, une torche pour une torche murale, des graines pour le blé, un pot et une fleur pour un pot fleuri, le nombre de bougies ou de cornichons de mer posés ensemble… L'eau, la lave, l'air, le feu et les portails ne comptent pas.
-- Chaque ligne : icône en 3D comme dans l'inventaire du jeu, nom du jeu dans la langue du site, nombre, et en dessous en stacks / shulkers.
-- **Case à cocher** pour ce que tu as déjà ; barre de progression « 3 / 11 récupérés ». « Hide what I have » cache ce qui est coché, **Search** filtre (en français aussi), **Copy what's left** copie la liste de ce qui manque.
-- La liste et les coches restent dans ce navigateur (le dernier schematic ouvert).
-- **3D view** (bouton à gauche, sous Tick all, sur toute la ligne) : le schematic en 3D au-dessus de la liste, avec les vrais modèles du jeu. Clic gauche glissé : regarder autour ; clic droit glissé : tourner autour du milieu du build, toujours le même point (sans saut, même après avoir avancé avec Z) ; molette : avancer / reculer ; après un clic dans la vue, garde **Z** appuyé (W en QWERTY) pour avancer là où tu regardes (pareil dans la vue 3D des structures).
-  - **Layer** : n'affiche que jusqu'à cette couche ; **This layer only** : cette couche seule, pour construire couche par couche.
-  - Vue ouverte, **un clic sur un objet de la liste** (pas sur sa case) entoure ses blocs en jaune (400 au plus) et donne leur nombre, sur la couche ou en tout ; **Only the picked block** cache le reste.
-  - Le fichier déposé est gardé dans ce navigateur (IndexedDB `basescout-schematic`) pour que la 3D marche encore après un rechargement.
-
-## Icônes
-
-Les icônes de structures sont les **vraies textures d'objets Minecraft** (cloche pour les villages, œil de l'Ender pour les strongholds, etc.), **chargées depuis Internet** à l'ouverture (copie publique des fichiers du jeu 1.21.4, sur jsdelivr ou GitHub). Les bastions ont un contour doré ; le ruined portal du Nether et les portails de l'End ont un petit carré de couleur. Sans Internet, les icônes dessinées à la main restent.
+- **Villager** (top left): the profession, from most to least used (Librarian, Farmer, Cleric, Armorer, Toolsmith, Weaponsmith, Fletcher, Cartographer, Fisherman, Mason, Shepherd, Butcher, Leatherworker). For the Cartographer and the Fisherman, the villager type (plains, desert…), because some offers depend on it. The whole tab follows this choice.
+- **Where are you in the list?** (Novice-level rerolls)
+  - *I know my roll number*: type the number (0 on a new world).
+  - *Find my position*: enter the offers seen on several rolls in a row (slot 1 = top offer, price optional). 3 rolls or more is better.
+- **Your librarian / Your villager**: what it should show now and at the next reroll. Buttons **I rerolled, that's what came out** (+1), **Something else came out** (find the position again), **Undo**.
+- **Wanted books** (librarian): Mending by default. Add other books with a minimum level and a maximum price. One card per book: in how many rerolls, roll, price, slot, and the cheapest of the next 300.
+- **Table** of upcoming rolls: for the librarian, book, price and other offer, wanted books highlighted, filters *Books only* / *Wanted books only* / *Books on the left*; for other professions, the 2 offers (what you give → what you get), with enchantments, leather colours, arrow and stew effects.
+- "Rerolls" counts the next reroll as 1. A roll = break and replace the job block, then open the menu.
+- Don't trade before you have the right offer: after a trade, offers are locked. On a server, other players move the same sequences forward. The in-game price can vary (discounts, demand). *Trade Rebalance* experiment off, not Bedrock.
 
 ---
 
-## Ce qui est gardé quand on rafraîchit
+## "Materials" tab
 
-Dans le navigateur : le mode (This seed / Find seeds) avec les seeds trouvés et étoilés, le seed, la version, l'onglet, les cercles (Overworld et Nether) et leurs tailles, Start from avec X / Z, les résultats et celui choisi (une recherche en cours revient en pause ; **Search further** la continue), la Seed map (endroit, zoom, dimension, point choisi, structures affichées, XZ), et pour Villager le métier, le type de villageois, le niveau affiché à droite, les positions par seed (rerolls et montées de niveau, pour chaque métier), les livres voulus, la langue et les filtres. Au rechargement, aucune recherche ne repart toute seule.
+Drop a schematic (or click to pick one): `.litematic` (Litematica), `.schem` (WorldEdit / Sponge 1 to 3), `.nbt` (the game's structure block) or old `.schematic` (MCEdit / Schematica, block numbers from before 1.13).
+
+- The list gives **everything you need to gather**, as items: one door for its two halves, one bed for its two parts, two slabs for a double slab, a torch for a wall torch, seeds for wheat, a pot and a flower for a potted flower, the number of candles or sea pickles placed together… Water, lava, air, fire and portals don't count.
+- Each row: a 3D icon like in the game's inventory, the game's name in the site's language, the count, and below it in stacks / shulker boxes.
+- **Tick box** for what you already have; progress bar "3 / 11 gathered". "Hide what I have" hides ticked items, **Search** filters (in other languages too), **Copy what's left** copies the list of what's missing.
+- The list and the ticks stay in this browser (the last schematic opened).
+- **3D view** (button on the left, under Tick all, on its own full-width line): the schematic in 3D above the list, with the game's real models. Left-drag: look around; right-drag: turn around the middle of the build, always the same point (no jump, even after moving with Z); wheel: move forward / back; after clicking in the view, hold **Z** (W on QWERTY) to move forward where you're looking (same in the structures' 3D view).
+  - **Layer**: shows only up to that layer; **This layer only**: that layer alone, to build layer by layer.
+  - With the view open, **clicking an item in the list** (not its tick box) outlines its blocks in yellow (400 at most) and gives their count, on the layer or in total; **Only the picked block** hides the rest.
+  - The dropped file is kept in this browser (IndexedDB `basescout-schematic`) so the 3D view still works after a reload.
+
+## Icons
+
+Structure icons are **real Minecraft item textures** (a bell for villages, an Eye of Ender for strongholds, etc.), **loaded from the internet** when the page opens (public copy of the 1.21.4 game files, on jsdelivr or GitHub). Bastions have a gold outline; the Nether ruined portal and End gateways have a small coloured square. Without internet, the hand-drawn icons stay.
 
 ---
 
-## Saved seeds et `seeds.txt`
+## What's kept when you refresh
 
-Le bouton **Saved seeds** enregistre un seed avec un nom, la version, en option les cercles, et la position du bibliothécaire novice (onglet Villager) si elle existe.
+In the browser: the mode (This seed / Find seeds) with found and starred seeds, the seed, the version, the tab, the rings (Overworld and Nether) and their sizes, Start from with X / Z, the results and the selected one (a running search comes back paused; **Search further** continues it), the Seed map (place, zoom, dimension, picked point, shown structures, XZ), and for Villager the profession, the villager type, the level shown on the right, the positions per seed (rerolls and level-ups, for each profession), the wanted books, the language and the filters. On reload, no search restarts by itself.
 
-- Dans **Chrome / Edge**, le site lit et écrit directement `seeds.txt` (la première fois, il demande de choisir ou créer le fichier).
-- Sinon, les seeds sont gardés dans le navigateur.
+---
 
-Format : **un seed par ligne**, les parties séparées par `|` :
+## Saved seeds and `seeds.txt`
+
+The **Saved seeds** button saves a seed with a name, the version, optionally the rings, and the novice librarian's position (Villager tab) if there is one.
+
+- In **Chrome / Edge**, the site reads and writes `seeds.txt` directly (the first time, it asks you to pick or create the file).
+- Otherwise, seeds are kept in the browser.
+
+Format: **one seed per line**, parts separated by `|`:
 
 ```
-Serveur des potes: 123456789
-Mon monde: 12345 | v26.3 | rings 500/1000/1500 | village=1 trial=2 plains=1@256 | librarian=57
+Friends' server: 123456789
+My world: 12345 | v26.3 | rings 500/1000/1500 | village=1 trial=2 plains=1@256 | librarian=57
 ```
 
-- `Nom: seed` est le minimum. Les lignes commençant par `#` sont gardées telles quelles.
-- `v26.3` : la version.
-- `rings 500/1000/1500` : diamètres des 3 cercles, puis `clé=numéro du cercle`, avec `@taille` pour un biome.
-- `librarian=57` : le prochain roll du bibliothécaire.
-- **Structures (Overworld)** : `village trial ancient stronghold monument mansion outpost pyramid hut treasure portal shipwreck trail jungle igloo ruins mineshaft well fossil geode camp`
-- **Biomes (Overworld)** : `plains meadow cherry flower forest birch dark pale taiga jungle bamboo savanna desert badlands swamp mangrove mushroom snowy icespikes peaks slopes windswept ocean warmocean river beach dappled`, et sous « More biomes » : `sunflower snowytaiga oldbirch oldpine oldspruce sparsejungle savplateau wsavanna woodbad eroded grove jagged frozenpeaks stonypeaks wforest gravelly stonyshore snowybeach frozenriver deepocean lukewarm coldocean frozenocean`, et sous « Cave biomes » : `dripstone lush deepdark sulfur`
-- **Nether** : `fortress bas_treasure bas_units bas_hoglin bas_bridge nportal nwastes soulsand crimson warped basalt`
+- `Name: seed` is the minimum. Lines starting with `#` are kept as they are.
+- `v26.3`: the version.
+- `rings 500/1000/1500`: diameters of the 3 rings, then `key=ring number`, with `@size` for a biome.
+- `librarian=57`: the librarian's next roll.
+- **Structures (Overworld)**: `village trial ancient stronghold monument mansion outpost pyramid hut treasure portal shipwreck trail jungle igloo ruins mineshaft well fossil geode camp`
+- **Biomes (Overworld)**: `plains meadow cherry flower forest birch dark pale taiga jungle bamboo savanna desert badlands swamp mangrove mushroom snowy icespikes peaks slopes windswept ocean warmocean river beach dappled`, and under "More biomes": `sunflower snowytaiga oldbirch oldpine oldspruce sparsejungle savplateau wsavanna woodbad eroded grove jagged frozenpeaks stonypeaks wforest gravelly stonyshore snowybeach frozenriver deepocean lukewarm coldocean frozenocean`, and under "Cave biomes": `dripstone lush deepdark sulfur`
+- **Nether**: `fortress bas_treasure bas_units bas_hoglin bas_bridge nportal nwastes soulsand crimson warped basalt`
 
-Charger un seed remet le seed, la version, les cercles (en Nether s'ils contiennent des éléments du Nether) et la position du bibliothécaire novice (onglet Villager).
-
----
-
-## Mise en page
-
-- L'interface est affichée à **80 %** (comme un zoom du navigateur à 80 %). Pour changer : `--ui: 0.8;` en haut de `sources/style.css` (1 = 100 %). Sur téléphone, elle reste à 100 %.
-- Sur ordinateur, la page **tient dans la fenêtre** ; les panneaux et listes défilent chacun de leur côté. À partir de 1250 px, carte et résultats sont côte à côte.
-- Sur téléphone ou fenêtre étroite, la page défile normalement.
+Loading a seed restores the seed, the version, the rings (in the Nether if they hold Nether items) and the novice librarian's position (Villager tab).
 
 ---
 
-## Modifier le site (pour une nouvelle conversation avec Claude)
+## Layout
 
-Ne pas modifier `index.html` (à la racine) à la main : il est **généré**. On modifie les fichiers de `sources/`, puis on reconstruit :
+- The interface is shown at **80%** (like an 80% browser zoom). To change it: `--ui: 0.8;` at the top of `sources/style.css` (1 = 100%). On a phone, it stays at 100%.
+- On a computer, the page **fits the window**; panels and lists scroll on their own. From 1250 px, map and results sit side by side.
+- On a phone or a narrow window, the page scrolls normally.
+
+---
+
+## Changing the site (for a new conversation with Claude)
+
+Don't edit `index.html` (at the root) by hand: it is **generated**. Edit the files in `sources/`, then rebuild:
 
 ```
 cd sources
-python3 build.py          # écrit ../index.html
+python3 build.py          # writes ../index.html
 ```
 
-Pour une modification, il suffit d'ouvrir le fichier concerné (pas tout le site) :
+For a change, you only need to open the file concerned (not the whole site):
 
-| Fichier | Rôle |
+| File | Role |
 |---|---|
-| `build.py` | Assemble tout en un seul HTML (le wasm est compressé en gzip puis base64 ; la page le décompresse). |
-| `page.html` | Le modèle HTML de la page (en-tête, onglets, panneaux), avec les marqueurs `/*STYLE*/`, `/*SCRIPT*/`, `/*WORKER*/`, `/*ICONS*/`, `__WASM_B64__`. |
-| `theme-mc.css` | Le style Minecraft, ajouté après style.css (textures du jeu chargées depuis le miroir, police Monocraft). |
-| `style.css` | Tout le CSS (thème clair/sombre, mise en page qui tient dans la fenêtre). |
-| `js/01-core.js` | Listes des structures, biomes, versions (`VERSIONS`, `SINCE`), fonctions communes. |
-| `js/02-rings.js` | Les cercles : glisser-déposer, tailles, palette « Add things », dimension de recherche. |
-| `js/03-search.js` | Lancer / arrêter la recherche, barre d'état, liste des résultats. |
-| `js/03b-seeds.js` | Le mode Find seeds (workers en parallèle, liste des seeds, Starred, Copy / Use). |
-| `js/12-mcselect.js` | Les listes déroulantes au style du site (la liste native reste dessous : valeur et événements inchangés). |
-| `js/06f-biomeshow.js` | Seed map, onglet Biomes de « Show on map » : liste des biomes et contour jaune sur la carte. |
-| `js/13-tooltip.js` | La bulle du nom complet quand la souris reste 0,33 s sur un bouton ou une pastille, et la bulle des objets dans les coffres (tout de suite). |
-| `js/14-materials.js` | L'onglet Materials : lecture des schematics (NBT, Litematica, Sponge, structure, MCEdit), blocs → objets, liste avec cases à cocher. |
-| `js/13a-matnames.js` | Le nom anglais du jeu de chaque bloc et objet (fait par `i18n/mat_names.py` ; leurs traductions sont dans `i18n/game.json`). |
-| `js/14b-mat3d.js` | La vue 3D de l'onglet Materials : le schematic dans le moteur 3D des plans (`js/06i-3d.js`), couche par couche, blocs d'un objet entourés, fichier gardé dans IndexedDB. |
-| `js/13b-maticons.js` | Les icônes de l'onglet Materials, dessinées comme dans l'inventaire du jeu : modèles et atlas de textures 26.3 (misode/mcmeta), faces des cubes du modèle sur un canvas, éclairage de l'inventaire ; coffres et shulkers refaits en cubes depuis leur image. |
-| `js/11-i18n.js` | La langue du site : traduit les textes affichés (généré par `i18n/build_js.py`). |
-| `js/03c-fixed.js` | La case Fixed spots (structures et biomes à des coordonnées précises) et Crack the exact seed. |
-| `js/04-maps.js` | Le moteur de carte commun (`MapView` : tuiles de 128 × 128 cases calculées en parallèle par les moteurs de carte `MAPQ`, du centre vers les bords ; zoom, déplacement, un seul dessin par image) et le dessin des icônes. |
-| `js/05-findmap.js` | La carte à côté des résultats (cercles, cadres de couleur, point rouge Start). |
-| `js/06-seedmap.js` | L'onglet Seed map (affichage, Picked point, Go to, dimensions). |
-| `js/06a-lootdata.js` | Les tables de butin des coffres, créé par `i18n/loot.py` : ne pas modifier à la main. |
-| `js/06b-loot.js` | Le butin : graine de chaque coffre (générateur du monde), tirage de la table (Random de Java), enchantements, emplacements dans le coffre. |
-| `js/06b-structs.js` | Où sont les coffres de chaque structure : pièces du stronghold, du mineshaft et de l'end city (portés de xpple/cubiomes), départ du bastion, outpost, buried treasure, et la graine de chaque coffre. |
-| `js/06a2-looticons.js` | Les icônes des objets des coffres que le miroir de textures 1.21.4 ne montre pas bien : blocs en 3D comme dans le jeu, objets plus récents (fait par `i18n/loot_icons.py`). |
-| `js/06d-jigsaw.js` | Le moteur des structures « jigsaw » (bastions, cités antiques, campements abandonnés) : assemblage pièce par pièce comme le jeu, place et graine de chaque coffre, biome exact demandé au moteur. |
-| `js/06d-jigsawdata.js` | Les pools et les pièces de ces structures (taille, points d'accroche, coffres), faits par `i18n/jigsaw.py` à partir des fichiers 26.3. |
-| `js/06e-done.js` | Les structures faites : bouton de la fenêtre des coffres, menu du clic droit sur les cartes, « Hide done », gardées par seed dans le navigateur. |
-| `js/06b2-structs2.js` | Les coffres du temple de la jungle, de l'igloo, de l'épave, du portail en ruine, de la forteresse du Nether et du campement abandonné. `campVariant` donne le modèle de tente et de campement d'un camp. |
-| `js/06c-plan.js` | La fenêtre plan et coffres (double-clic sur une structure de la Seed map). |
-| `js/06b-route.js` | L'itinéraire des deux cartes (`makeRoute` : étapes, ligne, distances, Best order). |
-| `js/07-tabs.js` | Onglets et changements de seed. |
-| `js/08-saved-seeds.js` | Saved seeds et `seeds.txt` (lecture, écriture, format). |
-| `js/09-librarian.js` | Onglet Villager, bibliothécaire novice (générateur Xoroshiro, livres, recherche de position). |
-| `js/09a-jobdata.js` | Les échanges de tous les métiers de villageois (données 26.x), créé par `i18n/jobs.py` : ne pas modifier à la main. |
-| `js/09b-levels.js` | Le choix du métier (tout l'onglet Villager le suit), les rerolls Novice des métiers autres que bibliothécaire (à gauche et dans le grand tableau), enchantements, teintures, potions, ragoûts, recherche de position à partir des échanges vus. |
-| `i18n/` | Les traductions (`ui.py` pour les textes du site, `game.json` pour les noms du jeu) et `jobs.py` / `loot.py`, qui créent `js/09a-jobdata.js` et `js/06a-lootdata.js` à partir des données du jeu. Voir `i18n/README.txt`. |
-| `js/10-boot.js` | Démarrage, sauvegarde au rafraîchissement, lancement des workers : celui de la recherche et 1 à 3 pour les cartes (selon le processeur). |
-| `worker.js` | Le moteur de recherche (Web Worker) : tuiles en spirale, test de seeds pour Find seeds (`runSeeds`, `checkSpot`), distance transform pour les biomes, score, cartes du Nether et de l'End. |
-| `icons.js` | Les icônes dessinées (`ICON_ART`) et le chargement des textures du jeu (`TEX_FOR`). |
-| `wasm/wrap.c` | L'interface C entre cubiomes et JS, plus fossiles, abandoned camps, mineshafts. |
-| `wasm/cubiomes-basescout.patch` | Les changements de cubiomes pour 1.21.5 à 26.3. |
-| `wasm/finder.wasm` | `wrap.c` + cubiomes compilés. |
-| `wasm/build-wasm.sh` | Recompile `finder.wasm` (seulement si on touche à `wrap.c` ou au patch). |
+| `build.py` | Puts everything together into a single HTML file (the wasm is gzipped then base64-encoded; the page unzips it). |
+| `page.html` | The page's HTML template (header, tabs, panels), with the markers `/*STYLE*/`, `/*SCRIPT*/`, `/*WORKER*/`, `/*ICONS*/`, `__WASM_B64__`. |
+| `theme-mc.css` | The Minecraft style, added after style.css (game textures loaded from the mirror, Monocraft font). |
+| `style.css` | All the CSS (light/dark theme, layout that fits the window). |
+| `js/01-core.js` | Lists of structures, biomes, versions (`VERSIONS`, `SINCE`), shared functions. |
+| `js/02-rings.js` | The rings: drag and drop, sizes, the "Add things" palette, search dimension. |
+| `js/03-search.js` | Starting / stopping the search, status bar, results list. |
+| `js/03b-seeds.js` | Find seeds mode (parallel workers, seeds list, Starred, Copy / Use). |
+| `js/12-mcselect.js` | Drop-down lists in the site's style (the native list stays underneath: value and events unchanged). |
+| `js/06f-biomeshow.js` | Seed map, Biomes tab of "Show on map": biome list and yellow outline on the map. |
+| `js/13-tooltip.js` | The full-name tooltip when the mouse stays 0.33 s on a button or chip, and the tooltip for items in chests (immediate). |
+| `js/14-materials.js` | The Materials tab: reading schematics (NBT, Litematica, Sponge, structure, MCEdit), blocks → items, list with tick boxes. |
+| `js/13a-matnames.js` | The game's English name for every block and item (made by `i18n/mat_names.py`; their translations are in `i18n/game.json`). |
+| `js/14b-mat3d.js` | The Materials tab's 3D view: the schematic in the plans' 3D engine (`js/06i-3d.js`), layer by layer, an item's blocks outlined, file kept in IndexedDB; frees memory when leaving the page. |
+| `js/13b-maticons.js` | The Materials tab's icons, drawn like the game's inventory: 26.3 models and texture atlas (misode/mcmeta), the model's cube faces on a canvas, inventory lighting; models for blocks the game draws in code (chests, shulker boxes, heads, banners, beds, pots, golem statues), shared with the 3D views (`miSpecial`). |
+| `js/11-i18n.js` | The site's language: translates the displayed text (generated by `i18n/build_js.py`). |
+| `js/03c-fixed.js` | The Fixed spots box (structures and biomes at exact coordinates) and Crack the exact seed. |
+| `js/04-maps.js` | The shared map engine (`MapView`: 128 × 128 cell tiles computed in parallel by the `MAPQ` map engines, from the centre outwards; zoom, panning, one draw per frame) and icon drawing. |
+| `js/05-findmap.js` | The map next to the results (rings, coloured frames, red Start dot). |
+| `js/06-seedmap.js` | The Seed map tab (display, Picked point, Go to, dimensions). |
+| `js/06a-lootdata.js` | The chests' loot tables, made by `i18n/loot.py`: don't edit by hand. |
+| `js/06b-loot.js` | Loot: each chest's seed (world generator), table rolls (Java's Random), enchantments, slots in the chest. |
+| `js/06b-structs.js` | Where each structure's chests are: stronghold, mineshaft and end city pieces (ported from xpple/cubiomes), bastion start, outpost, buried treasure, and each chest's seed. |
+| `js/06a2-looticons.js` | Icons of chest items that the 1.21.4 texture mirror doesn't show well: blocks in 3D as in the game, newer items (made by `i18n/loot_icons.py`). |
+| `js/06d-jigsaw.js` | The engine for "jigsaw" structures (bastions, ancient cities, abandoned camps): put together piece by piece like the game, each chest's place and seed, exact biome asked from the engine. |
+| `js/06d-jigsawdata.js` | The pools and pieces of these structures (size, connection points, chests), made by `i18n/jigsaw.py` from the 26.3 files. |
+| `js/06e-done.js` | Done structures: chests window button, right-click menu on the maps, "Hide done", kept per seed in the browser. |
+| `js/06b2-structs2.js` | Chests of the jungle temple, igloo, shipwreck, ruined portal, Nether fortress and abandoned camp. `campVariant` gives a camp's tent and camp model. |
+| `js/06c-plan.js` | The plan and chests window (double-click a structure on the Seed map). |
+| `js/06b-route.js` | The route on both maps (`makeRoute`: stops, line, distances, Best order). |
+| `js/06i-3d.js` | The 3D view (deepslate renderer, game models and textures), the shared camera controls (`d3Controls`: look, turn, wheel, Z to move forward). |
+| `js/07-tabs.js` | Tabs and seed changes. |
+| `js/08-saved-seeds.js` | Saved seeds and `seeds.txt` (reading, writing, format). |
+| `js/09-librarian.js` | Villager tab, novice librarian (Xoroshiro generator, books, position search). |
+| `js/09a-jobdata.js` | Trades of every villager profession (26.x data), made by `i18n/jobs.py`: don't edit by hand. |
+| `js/09b-levels.js` | The profession choice (the whole Villager tab follows it), Novice rerolls for professions other than librarian (on the left and in the big table), enchantments, dyes, potions, stews, position search from the trades seen. |
+| `i18n/` | Translations (`ui.py` for the site's text, `game.json` for the game's names) and `jobs.py` / `loot.py`, which make `js/09a-jobdata.js` and `js/06a-lootdata.js` from the game data. See `i18n/README.txt`. |
+| `js/10-boot.js` | Start-up, saving on refresh, starting the workers: the search one and 1 to 3 for the maps (depending on the processor). |
+| `worker.js` | The search engine (Web Worker): spiral tiles, seed testing for Find seeds (`runSeeds`, `checkSpot`), distance transform for biomes, score, Nether and End maps. |
+| `icons.js` | The hand-drawn icons (`ICON_ART`) and loading of the game textures (`TEX_FOR`). |
+| `wasm/wrap.c` | The C interface between cubiomes and JS, plus fossils, abandoned camps, mineshafts. |
+| `wasm/cubiomes-basescout.patch` | cubiomes changes for 1.21.5 to 26.3. |
+| `wasm/finder.wasm` | `wrap.c` + cubiomes, compiled. |
+| `wasm/build-wasm.sh` | Recompiles `finder.wasm` (only if you touch `wrap.c` or the patch). |
 
-**Recompiler le WebAssembly** (git et wasi-sdk 25 nécessaires) :
+**Recompiling the WebAssembly** (git and wasi-sdk 25 needed):
 
 ```
-WASI_SDK=/chemin/vers/wasi-sdk-25.0-x86_64-linux sh sources/wasm/build-wasm.sh
+WASI_SDK=/path/to/wasi-sdk-25.0-x86_64-linux sh sources/wasm/build-wasm.sh
 ```
 
-Le script télécharge cubiomes (commit `e61f905`, sa dernière version), applique le patch et compile. Le résultat est identique octet par octet à `finder.wasm`.
+The script downloads cubiomes (commit `e61f905`, its latest version), applies the patch and compiles. The result is byte-for-byte identical to `finder.wasm`.
 
-**Fonctions exportées par le wasm** :
+**Functions exported by the wasm**:
 
-- monde : `set_version(mc, ext)`, `set_seed`, `alloc`, `dealloc`, `spawn`, `colors`, `biome_name` ;
-- biomes et structures : `gen_rows`, `find_structs`, `find_strongholds`, `strongholds_rough` (emplacements avant le décalage de biome, 1.19.3+), `strongholds_near` (seulement ceux près d'un point), `pin_scan` (Fixed spots : structure seeds sur 48 bits dont le placement colle), `crack_low` / `crack_high` (Crack : 20 bits du bas, puis les 28 suivants), `find_raw` (placement seul, sans test de biome, pour trier vite les seeds) ;
-- Nether et End : `set_seed_dim`, `gen_rows_dim`, `find_structs_dim`, `end_height`, `end_city_ship`, `end_gateways`, `bastion_type`.
+- world: `set_version(mc, ext)`, `set_seed`, `alloc`, `dealloc`, `spawn`, `colors`, `biome_name`;
+- biomes and structures: `gen_rows`, `find_structs`, `find_strongholds`, `strongholds_rough` (spots before the biome shift, 1.19.3+), `strongholds_near` (only those near a point), `pin_scan` (Fixed spots: 48-bit structure seeds whose placement fits), `crack_low` / `crack_high` (Crack: the lower 20 bits, then the next 28), `find_raw` (placement only, no biome test, to sort seeds quickly);
+- Nether and End: `set_seed_dim`, `gen_rows_dim`, `find_structs_dim`, `end_height`, `end_city_ship`, `end_gateways`, `bastion_type`.
 
-**Versions** : `set_version(mc, ext)` prend la version cubiomes (`MC_1_18` = 22, `MC_1_19_2` = 23, `MC_1_19` = 24, `MC_1_20` = 25, `MC_1_21_1` = 26, `MC_1_21_3` = 27, `MC_1_21_WD` = 28) et `ext` pour les changements après 1.21.4 (0 = 1.21.4, 1 = 1.21.5+, 2 = 1.21.9+, 3 = 26.2+, 4 = 26.3+). La table est `VERSIONS` dans `js/01-core.js`.
+**Versions**: `set_version(mc, ext)` takes the cubiomes version (`MC_1_18` = 22, `MC_1_19_2` = 23, `MC_1_19` = 24, `MC_1_20` = 25, `MC_1_21_1` = 26, `MC_1_21_3` = 27, `MC_1_21_WD` = 28) and `ext` for changes after 1.21.4 (0 = 1.21.4, 1 = 1.21.5+, 2 = 1.21.9+, 3 = 26.2+, 4 = 26.3+). The table is `VERSIONS` in `js/01-core.js`.
 
-**IDs de structures pour `find_structs`** :
+**Structure IDs for `find_structs`**:
 
-- cubiomes : Desert pyramid 1, Jungle temple 2, Swamp hut 3, Igloo 4, Village 5, Ocean ruins 6, Shipwreck 7, Monument 8, Mansion 9, Outpost 10, Ruined portal 11, Ruined portal Nether 12, Ancient city 13, Buried treasure 14, Mineshaft 15, Desert well 16, Geode 17, Fortress 18, Bastion 19, End city 20, End gateway 21, Trail ruins 23, Trial chambers 24 ;
-- ajoutés par Base Scout : Fossile (près de la surface) 40, Abandoned camp 41, Fossile profond 42.
+- cubiomes: Desert pyramid 1, Jungle temple 2, Swamp hut 3, Igloo 4, Village 5, Ocean ruins 6, Shipwreck 7, Monument 8, Mansion 9, Outpost 10, Ruined portal 11, Ruined portal Nether 12, Ancient city 13, Buried treasure 14, Mineshaft 15, Desert well 16, Geode 17, Fortress 18, Bastion 19, End city 20, End gateway 21, Trail ruins 23, Trial chambers 24;
+- added by Base Scout: Fossil (near the surface) 40, Abandoned camp 41, Deep fossil 42.
 
-**Biomes ajoutés** : Dappled Forest = 187, Sulfur Caves = 188.
+**Added biomes**: Dappled Forest = 187, Sulfur Caves = 188.
 
-**Types de bastion** (`bastion_type`) : 0 housing, 1 hoglin, 2 treasure, 3 bridge.
+**Bastion types** (`bastion_type`): 0 housing, 1 hoglin, 2 treasure, 3 bridge.
 
-**Données utilisées** : fichiers du jeu de chaque version (miroir misode/mcmeta, y compris les échanges des villageois : `trade_set`, `villager_trade`, `enchantment` et leurs tags en 26.x), fichiers de langue (InventivetalentDev/minecraft-assets), vecteurs de test de villageroll.com.
+**Data used**: each version's game files (misode/mcmeta mirror, including villager trades: `trade_set`, `villager_trade`, `enchantment` and their tags in 26.x), language files (InventivetalentDev/minecraft-assets), villageroll.com test vectors.
 
-### Historique des versions
+### Version history
 
-| Version | Ajout |
+| Version | Added |
 |---|---|
-| v1–4 | Recherche par cercles, résultats exacts et proches, icônes, plusieurs fois la même structure, tri par distance, coordonnées Nether |
-| v5 | Onglet Seed map et Saved seeds |
-| v6 | `seeds.txt` lu et écrit directement |
-| v7 | Cartes du Nether et de l'End |
-| v8 | End ships (élytres) |
-| v9 | Portails de l'End, avec ceux des îles extérieures |
-| v10 | Structures plus visibles, Fade |
-| v11 | Types de bastions |
-| v12 | Coordonnées X/Z sur la carte |
-| v13 | Barres Picked et souris (Seed map) |
-| v14 | Recherche dans le Nether |
-| v15 | Barres, Fade, XZ et zoom sur la carte de Find a base |
-| v16 | Résultats triés depuis le point de départ |
-| v17 | Taille des biomes |
-| v18 | Nombres à place fixe dans les barres |
-| v19 | La page tient dans la fenêtre |
-| v20 | Corrections : cercles du Nether perdus dans `seeds.txt`, petites zones de biome manquées, « Find a base here » en Nether, plus de résultats |
-| v21 | Onglets à côté du titre, barre d'état en cases |
-| v22 | Choix de la version (1.18 à 26.3), Dappled Forest, Sulfur Caves, petites structures, fossiles, abandoned camps, correction des strongholds |
-| v23 | Onglet Librarian |
-| v24 | Vraies textures du jeu pour les icônes |
-| v25 | Point rouge Start, X / Z toujours visibles, 200 résultats, cadres de couleur, tout gardé au rafraîchissement, tailles des cercles sur une ligne |
-| v26 | Sources séparées par fonction dans `sources/`, wasm compressé (fichier deux fois plus petit), code inutilisé retiré |
-| v27 | Le site s'appelle `index.html` (prêt pour GitHub Pages), `.gitignore` pour `seeds.txt` |
-| v28 | Seed map : Go to et Picked point en haut, barres du bas toujours visibles. Find a base : résultats compacts, sans boutons, colonne plus étroite |
-| v29 | Barres `X, Z : … \| …` (Overworld en blanc, Nether en rouge), interface à 80 %, bouton Fade retiré |
-| v30 | Find seeds : chercher des seeds qui ont ce qu'on veut autour du spawn, de 0,0 ou d'un point (plusieurs cœurs, Starred, Copy / Use). Biome à gauche dans la barre Cursor |
-| v31 | Changement de seed bien plus rapide (environ 0,2 s au lieu de 1,5 à 3 s) : une carte grossière s'affiche d'abord, et seuls les anneaux de strongholds qui touchent la zone sont calculés |
-| v32 | « More biomes » et « Cave biomes » : 27 biomes en plus (les biomes de grottes sont cherchés sous terre, à 4 profondeurs : 16, −8, −32 et −56) (variantes séparées : sunflower plains, grove, jagged / frozen / stony peaks, stony shore, océans froids et profonds…) |
-| v33 | Find seeds : temps restant estimé dans la barre d'état |
-| v34 | Find seeds avec un stronghold environ 9× plus rapide : les emplacements grossiers des strongholds (avant le décalage vers un bon biome, 112 blocs au plus) sont testés d'abord (1.19.3+), export wasm `strongholds_rough` |
-| v35 | Barre d'état de Find seeds plus courte (« 1 in … » sous Found) ; si elle ne tient pas à côté des réglages, elle passe sur sa propre ligne au lieu de se couper en deux |
-| v36 | **Fixed spots** dans Find seeds : structures à des coordonnées précises (± 16 à 250 blocs). Recherche en deux temps comme SeedCrackerX (48 bits du bas pour le placement, puis 16 bits du haut pour les biomes) : des centaines de fois plus rapide pour ces recherches. Strongholds : seul celui près du point est décalé vers son biome (3× plus rapide) |
-| v37 | Find seeds sans cercles (Fixed spots seulement) ; chaque endroit fixé peut demander un biome (surface, ou grotte sous la structure) |
-| v38 | Find seeds : glisser un biome sur un endroit fixé ; Seeds found prend les trois quarts de la colonne (12 seeds affichés), Starred plus bas |
-| v39 | Fixed spots : la liste de biome devient une case où on glisse un ou plusieurs biomes (la structure doit être dans l'un d'eux) |
-| v40 | **Crack the exact seed** (méthode SeedCrackerX : 20 bits du bas, 28 suivants, puis 16 du haut par les biomes) ; biome spots ; within « same chunk » ; Found lisible (« 1 · 1 in 117 M ») et « Next seed » au lieu de Time left |
-| v41 | Style Minecraft (`theme-mc.css`) : vraies textures du jeu chargées en ligne (carte sur parchemin, panneaux encadrés par une table de craft, boutons en planches de chêne noir, cases d'inventaire, infobulles d'objets pour les résultats, fond de terre), police Monocraft (licence OFL), mention « Not an official Minecraft product » |
-| v42 | Lien vers Chunkbase retiré (Seed map) ; palette « Add things » sombre et rangée en 3 colonnes ; bouton actif bien visible |
-| v43 | Cases de coordonnées vides au départ (plus de 0 à effacer) ; cliquer un chip puis un cercle / la case marche sur tous les appareils (texte d'aide mis à jour) ; Librarian : choix papier / bibliothèque / livre enchanté avec les vraies images, émeraude à côté de chaque prix |
-| v44 | Langue du site (à côté du titre) : anglais, français, espagnol, allemand, italien, portugais, polonais, néerlandais ; noms du jeu tirés des fichiers de langue officiels (`js/11-i18n.js`, sources dans `i18n/`). Search ne bouge plus quand on change de mode ou de dimension. Librarian : « Books on the left », émeraudes seulement à côté des livres, listes déroulantes au style du site |
-| v45 | Find seeds : deux onglets, « Fixed spots » et « Around a point » (les cercles reviennent pour chercher des seeds avec des structures et biomes proches). Choix du nombre de cœurs (4 par défaut). Start from / X / Z / Base on land déplacés dans le panneau des cercles : la barre du haut ne bouge plus d'un mode à l'autre |
-| v46 | Librarian : colonnes Roll, Rerolls, livre, prix (émeraude + nombre), autre ; « Books on the left » activé par défaut ; les 3 options en boutons du site. Toutes les listes déroulantes dessinées par le site (`js/12-mcselect.js`), dans tous les navigateurs ; barres de défilement grises carrées |
-| v47 | « Start from », X, Z et « Base on land » sur une seule ligne ; option « Custom » ; le champ de sauvegarde dit juste « Name » ; lignes des listes déroulantes sans coins arrondis |
-| v48 | Cases à cocher et choix en cases carrées façon inventaire (coche en pixels, carré plein) ; plus de petites flèches dans les champs de nombres, boutons - / + pour le numéro de roll ; bouton « Remove » pour retirer un élément cliqué dans les cercles (cliquer un élément de la liste le retire aussi) |
-| v49 | Librarian : option « New world » retirée (sans numéro de roll enregistré, le tableau commence au roll 0) |
-| v50 | Librarian : panneau « Next level-ups » à droite du tableau : Apprenti, Compagnon, Expert (une liste par niveau, partagée par tout le monde, tirée du seed) ; numéro du prochain niveau, bouton « A librarian leveled up », recherche de la position avec les échanges vus ; Maître : ses 2 échanges fixes (`js/09b-levels.js`) |
-| v51 | Bouton « Remove » placé au-dessus de la phrase d'aide (This seed et Around a point) |
-| v52 | Tous les métiers dans « Next level-ups », du plus utilisé au moins utilisé (Bibliothécaire, Fermier, Clerc, Armurier, Forgeron d'outils, Forgeron d'armes, Archer, Cartographe, Pêcheur, Maçon, Berger, Boucher, Tanneur), niveaux Novice à Maître ; enchantements des armures et outils, couleurs du cuir, flèches à effet, ragoûts ; type de villageois pour le Cartographe et le Pêcheur. Seul le Bibliothécaire est vérifié en jeu |
-| v53 | L'onglet « Librarian » s'appelle maintenant « Villager » (Villageois en français) |
-| v54 | Tout l'onglet Villager suit le métier choisi (en haut à gauche) : à gauche et dans le grand tableau, les rerolls du niveau Novice de ce métier (« I rerolled », « Find my position ») ; à droite, ses niveaux Apprenti à Maître |
-| v55 | README à jour (onglet Villager, ce qui est gardé, fichiers), exemple de `seeds.txt` sans vrai seed ; `.gitignore` complété (fichiers de langue, `__pycache__`, fichiers système) et `.gitattributes` (fins de ligne LF) |
-| v56 | Villager, « Next level-ups » plus clair : grande carte « ce que recevra le prochain villageois » avec ses boutons (+1, Undo, I don't know where I am) et ce qu'a reçu le dernier, astuce pour passer une ligne, « Level-ups already done in this world », livres voulus « dans N montées · N−1 autres avant », colonne Order (Next, 2nd, 3rd…) au lieu de # / In |
-| v57 | Seed map et carte de Find a base : itinéraire (carré sous XZ) : clic sur des structures pour les relier, numéros, longueur de chaque trajet, liste des coordonnées, total, Best order (chemin le plus court), Copy, Clear (`js/06b-route.js`) |
-| v58 | Case « Base on land » enlevée : en Overworld la base est toujours sur la terre ferme |
-| v59 | Optimisation : les cartes ont leur propre moteur (une carte ne met plus la recherche en pause, recherche 30 à 50 % plus rapide), biomes calculés seulement aux endroits candidats quand on ne cherche que des structures, carte redessinée une fois par image, textes et traductions plus réécrits s'ils n'ont pas changé, traductions gardées en mémoire, fond des icônes dessiné une seule fois par taille |
-| v60 | Seed map : plan et coffres des temples du désert (double-clic ou bouton « Chests », sauf en mode itinéraire) : plan vu du dessus, 4 coffres, contenu exact de chaque coffre rangé comme dans le jeu, à partir de Java 1.21.6 |
-| v61 | Onglets dans l'ordre Seed map, Spot finder, Villager ; « Find a base » s'appelle maintenant **Spot finder** (Chercheur d'endroits en français), et le bouton de Picked point **Find spots here** |
-| v62 | Plan et coffres pour buried treasure, pillager outpost, bastion (partie de départ), end city, stronghold et mineshaft : plan des pièces vu du dessus, chaque coffre (ou wagonnet) numéroté avec son contenu ; le double-clic marche aussi sur la carte du Spot finder |
-| v63 | Les bastions s'appellent par leur type d'abord (« Treasure (bastion) », « Écuries à hoglins (bastion) »…) ; en laissant la souris un instant sur un bouton ou une pastille, son nom complet s'affiche dans une bulle comme celles du jeu |
-| v64 | Plan et coffres aussi pour temple de la jungle, igloo, épave, portail en ruine, forteresse du Nether et campement abandonné (tables de butin et graines d'après xpple/cubiomes, vérifiées avec ses données de test pour la jungle et le campement, pièces de la forteresse identiques à cubiomes) |
-| v65 | Campement abandonné : le plan s'ouvre (le nom du biome de la carte est maintenant reconnu, aussi pour les épaves et portails en ruine) ; les igloos avec sous-sol (zombie villageois et pomme dorée dans le coffre) ont une petite pomme dorée sur leur icône |
-| v66 | Campement abandonné : le plan dit quelle tente (1 à 10, selon le biome) et quel campement (1 à 49) il utilise et ce que chacun contient (coffres, tonneaux, coffre secret) ; le coffre secret a son propre nom dans les onglets ; sur la carte, un petit coffre sur l'icône marque les campements qui ont un coffre secret |
-| v67 | Bulles d'aide après 0,33 s au lieu de 1 s ; dans les coffres, passer la souris sur un objet montre tout de suite une bulle comme dans le jeu : nom (bleu clair si enchanté, jaune si rare), enchantements, effet de la potion ou du ragoût suspect, son de la corne de chèvre, nombre ; pour les cartes d'exploration, la structure vers laquelle elle mène et ses coordonnées probables (la plus proche parmi celles chargées sur les cartes) |
-| v68 | Fenêtre des plans sans barre de défilement : le plan prend la place qui reste, le coffre garde sa taille, les cases rapetissent sur petit écran, le plan suit la taille de la fenêtre ; dans les coffres, les blocs sont dessinés en 3D comme dans l'inventaire du jeu (lit de paille, TNT, citrouille, blocs d'or…) et les objets récents (cuivre, lances, cartes d'exploration, armures de nautile, coussin) ont leur vraie icône (`js/06a2-looticons.js`, fait par `i18n/loot_icons.py` à partir des modèles 26.3) |
-| v69 | Nouveau moteur `js/06d-jigsaw.js` : assemble les structures « jigsaw » pièce par pièce comme le jeu (JigsawPlacement, mêmes nombres aléatoires, même ordre). **Bastions** : tous les coffres de chaque type (trésor, logements, écuries, pont), avec leur hauteur Y. **Cités antiques** : plan et tous les coffres (double-clic). **Campements abandonnés** : vrai modèle de tente et de campement (l'ancien calcul sautait un tirage et se trompait souvent de campement), coffres à leur X et Z exacts, biome exact demandé au moteur de biomes au milieu de la tente (la carte était trop grossière : un campement de forêt pris pour un de forêt de bouleaux), cartes de campement avec leur nom (« Birch Forest Camp Map »…) et sans celle du biome du coffre ; marque coffre secret sur la carte calculée de la même façon. Vérifié en jeu sur un campement (X 688 Z -2000). Tables de butin refaites depuis les fichiers 26.3 (avant : une préversion 26.4, avec un disque dans les igloos et un bloc dans les cités antiques qui n'existent pas en 26.3) ; tables du trésor et des écuries du bastion ajoutées |
-| v70 | Villager : partie « Next level-ups » enlevée (trop aléatoire sur un serveur, où les autres joueurs font aussi monter des villageois) ; le tableau des rolls prend toute la largeur |
-| v71 | Cartes en tuiles : la carte se charge par carrés de 128 × 128 cases, demandés dès 60 ms après un zoom ou un déplacement, du centre de l'écran vers les bords, à jusqu'à 3 moteurs en parallèle selon le processeur ; les carrés plus demandés sont abandonnés avant d'être calculés, ceux déjà vus restent en mémoire (retour instantané) ; une passe grossière d'abord quand rien n'est encore affiché. Le centre devient net environ 3 fois plus vite |
-| v72 | Coffres : ligne « Best » enlevée sous le coffre (les détails sont dans la bulle de chaque objet) |
-| v73 | Structures faites : bouton « Mark as done » dans la fenêtre des coffres (à côté du ×) et clic droit sur une icône de carte (Seed map et Spot finder) ; une structure faite a son icône assombrie avec une coche verte ; « Hide done » sous « Show on map » les cache, avec le nombre de structures faites ; gardé par seed dans le navigateur (`js/06e-done.js`) |
-| v74 | Campements : « No plan for this structure » sur les campements en hauteur corrigé : le biome était lu à Y 64, sous terre sous une colline (grottes de spéléothèmes) ; il est maintenant lu au-dessus du sol, où c'est le biome de surface (vérifié : les 512 campements autour de 0, 0 s'ouvrent). Les messages (« No plan for this structure », « Seed saved »…) ont le style des notifications du jeu : en haut à droite, cadre sombre en pixels, une icône (barrière rouge pour ce qui ne marche pas, livre sinon), arrivée en glissant |
-| v75 | Structures faites, aussi pour celles sans coffres : bouton « Mark as done » dans Picked point (Seed map) pour toute structure, et double-clic sur une structure sans coffres ouvre le petit menu « Mark as done » (comme le clic droit) ; « Hide done » est maintenant sous la liste des structures ; « Hide done » cache aussi les coordonnées X / Z des structures faites |
-| v76 | Picked point : les coordonnées s'affichent comme sur la barre de la carte (blanc Overworld, rouge Nether) ; un clic sur une paire la copie ; boutons Overworld / Nether, « Find spots here » et « Mark as done » enlevés de Picked point (le clic droit et le double-clic gardent « Mark as done ») |
-| v77 | Picked point : petit bouton « Done » à côté de « Chests » (pour toute structure) ; les phrases d'explication sous les structures sont enlevées |
-| v78 | Première visite : le site s'ouvre sur la Seed map (ensuite, il rouvre le dernier onglet utilisé) ; phrase « Switching between Overworld and Nether… » enlevée sous les dimensions |
-| v79 | Seed map : les boutons Overworld / Nether / End sont au-dessus de la carte, dans la même barre que « Dimension » du Spot finder |
-| v80 | Seed map : le panneau de gauche a la même largeur que dans le Spot finder, la carte commence au même endroit (plus de décalage en changeant d'onglet) ; la barre au-dessus des panneaux a une hauteur fixe identique dans les deux onglets |
-| v81 | Bouton « ✓ Done » de la même hauteur que « Done » (et que « Chests ») |
-| v82 | Icônes des structures : les vraies textures sont gardées dans le navigateur, donc au rechargement elles s'affichent tout de suite (plus de flash des icônes dessinées) |
-| v83 | Go to : en End, la case « These are … coordinates » est cachée mais garde sa place, donc le panneau ne bouge plus en changeant de dimension |
-| v84 | Seed map : « Show on map » a deux onglets, Structures et Biomes ; un clic sur un biome l'entoure en jaune partout sur la carte (plusieurs à la fois possible, choix gardé) |
-| v85 | Modèles pour contribuer : `CONTRIBUTING.md` (comment ouvrir une issue et proposer un changement), modèles d'issue Bug et Idea, modèle de pull request (dossier `.github`) |
-| v86 | Plans des coffres pour les villages (5 types, choisis par biome comme le jeu) et les chambres des épreuves (coffres, tonneaux, pots, distributeurs, coffres de récompense) ; distributeurs à 9 cases et pots à 1 case ; tables de butin village, épreuves, ruines sous-marines et manoir ajoutées |
-| v87 | Icônes colorées comme dans le jeu : armure en cuir, herbes et fougères, potions, flèches à effet |
-| v90 | Plans des structures dessinés bloc par bloc avec les textures du jeu (chambres des épreuves, villages, bastions, cités antiques, camps) : vue de dessus comme un plan, toits et plafonds enlevés, murs plus sombres ; villages et camps posés sur l'herbe, le sable ou la neige |
-| v91 | Dessin bloc par bloc aussi pour les igloos, épaves, portails en ruine, cités de l'End et avant-postes (avant-poste entier : tour, tentes, cages) ; forts, puits de mine, forteresses, temples de la jungle et trésors en textures avec murs ; coffres en cuivre comptés comme conteneurs (coffre secret des camps : graines des coffres corrigées) ; petit coffre en cuivre sur l'icône des camps avec un coffre secret |
-| v92 | Bouton « 3D » dans les plans : la structure en 3D (bibliothèque deepslate de misode, fichiers du jeu chargés au premier clic, avec un message d'avertissement), rotation à la souris, zoom, curseur pour couper au-dessus d'une hauteur, coffre choisi entouré ; vraie texture du coffre en cuivre oxydé sur les camps avec un coffre secret |
-| v93 | Vue 3D : plafonds et toits enlevés (case à cocher), on tourne seulement en tenant le clic gauche, on déplace en tenant le clic droit ; Aller à : un point rouge reste sur les coordonnées tapées, à part du point choisi à la souris |
-| v94 | Vue 3D : la case « Sans plafonds » et le curseur marchent (le plan ne capte plus les clics de la vue 3D) ; clic gauche tenu pour tourner, clic droit tenu et glisser pour zoomer, Maj + clic gauche pour déplacer |
-| v95 | Vue 3D : molette pour avancer ou reculer (sans s'arrêter au centre), clic droit tenu pour regarder autour sans bouger, numéros des coffres visibles à travers les blocs (rayons X), clic sur un numéro pour voir ce coffre à droite |
-| v96 | Vérification des coffres en 3D contre le plan : avant-poste (place exacte du coffre dans la tour assemblée) et portail en ruine (place exacte du coffre depuis le fichier du portail, au lieu du milieu) corrigés ; clic gauche tenu tourne autour du milieu de la structure ; vue 3D en salles simples pour forts, puits de mine, forteresses et temples de la jungle |
-| v97 | Fenêtre des plans plus grande (presque tout l'écran) ; vue 3D : seulement clic gauche (tourner autour du centre), clic droit (regarder autour sur place) et molette (avancer / reculer) |
-| v98 | Vue 3D : la molette avance moins vite ; le message dit que les fichiers du jeu sont chargés dans le navigateur, rien n'est enregistré dans les dossiers |
-| v99 | L'avertissement avant la vue 3D est une fenêtre aux couleurs du site (boutons OK / Annuler) au lieu de la boîte grise du navigateur |
-| v100 | Filtre en bas à droite des plans : cases à cocher par sorte de conteneur (coffre, tonneau, pot, distributeur, coffre secret…) avec leur nombre, pour cacher ceux qu'on ne veut pas voir (onglets, plan et 3D) ; colonne de droite rangée de bas en haut : le filtre tout en bas, le contenu du conteneur juste au-dessus, la liste des conteneurs en haut ; liste des conteneurs 3 par ligne, centrés, noms courts (Disp., Secret, Navire) |
-| v101 | Vue 3D : on peut tourner la tête même quand la souris est sur un numéro de conteneur (un clic sans bouger choisit toujours le conteneur) ; correction : choisir un conteneur depuis la 3D ne marchait plus |
-| v102 | Vue 3D : numéros des conteneurs plus gros (plus faciles à cliquer pour voir leur contenu) |
-| v103 | Vue 3D : clic gauche et clic droit inversés (gauche : regarder autour sur place ; droit : tourner autour du centre de la structure) |
-| v104 | Route de la Seed map : bouton « Done » à côté de « Best order » pour marquer toutes ses structures comme faites (encore une fois pour annuler) ; zoom plus proche (jusqu'à 32 pixels par bloc) et, de près, chaque bloc dessiné avec la texture du sol de son biome (herbe à la couleur du biome, sable, neige, eau…) ; contour des biomes en rouge, visible même très dézoomé |
-| v105 | Textures du sol au zoom enlevées (zoom maximum revenu comme avant) ; bouton « Récif de corail » dans Afficher sur la carte > Biomes : entoure en rouge les océans chauds, où pousse le corail |
-| v106 | Récif de corail : seulement les morceaux d'océan chaud où le jeu fait vraiment pousser du corail (même calcul que le jeu : un bruit fixe, le même dans tous les mondes, au-dessus de 0 dans le chunk) |
-| v107 | Nettoyage : code jamais utilisé enlevé (6 constantes), une règle CSS morte, et 68 traductions de textes qui n'existent plus |
-| v108 | Carte : le niveau de netteté 16 × 16 blocs reste actif jusqu'à 20 000 blocs à l'écran (avant : 8 600), et le 64 × 64 jusqu'à 60 000 (avant : 34 500) |
-| v109 | Nouvel onglet **Materials** à côté de Villager : dépose un schematic (.litematic, .schem, .nbt, ancien .schematic) pour avoir la liste de tout ce qu'il faut récupérer (portes, lits, dalles doubles, torches murales, cultures… comptés comme des objets), avec cases à cocher, progression, recherche et copie de ce qui manque ; noms de tous les blocs et objets dans les 8 langues ; icônes en grand (48 px) |
-| v110 | Materials : chaque bloc est dessiné en 3D comme dans l'inventaire du jeu (escaliers, dalles, barrières, portes, lits, coffres, boîtes de shulker, herbe et feuilles teintées, verre…), à partir des vrais modèles et textures 26.3 (`js/13b-maticons.js`, téléchargés une fois depuis misode/mcmeta) ; les objets plats gardent leur image du jeu. Corrigé : avec une liste déjà gardée, l'onglet plantait au démarrage et tous les schematics donnaient « could not be read » (les fichiers des icônes et des noms se chargent maintenant avant celui de la liste : `13a-matnames.js`, `13b-maticons.js`) |
-| v111 | Materials : bouton **3D view**, le schematic en 3D avec les vrais modèles du jeu, couche par couche (« This layer only »), et un clic sur un objet de la liste entoure ses blocs (avec leur nombre sur la couche) ; le fichier est gardé dans le navigateur pour que la 3D marche après un rechargement. Les lecteurs de schematic gardent maintenant la place de chaque bloc. Icônes des coffres en cuivre (toutes oxydations, cirés ou non) et des statues de golem de cuivre. Les commandes de caméra 3D sont partagées avec la vue des structures (`d3Controls`), avec **Z** (W en QWERTY, c'est la place de la touche qui compte) ou la flèche du haut pour avancer là où on regarde, dans les deux vues. Icônes plates teintées comme dans le jeu (lianes, herbes, fougères, nénuphar…). Testé avec un schematic de tous les blocs du jeu (1 284) : toutes les icônes s'affichent sauf la tête de dragon ; coffres, boîtes de shulker, têtes, bannières, lits, pots décorés, conduits et statues de golem ont maintenant un modèle en 3D (`miSpecial`, partagé icônes / 3D) ; gâteau à bougie compté comme gâteau + bougie |
-| v112 | Mémoire : les icônes ne copient plus l'atlas de textures entier pour chaque teinte (23 copies de 17 Mo) mais seulement la petite texture utilisée ; la 3D réutilise l'atlas et les modèles déjà chargés pour les icônes, en 2048 × 4096 au lieu d'un carré 4096 ; une vue 3D fermée rend tout de suite sa mémoire graphique. Mesuré avec tous les blocs du jeu : environ 1,5 Go → 1,05 Go pour le navigateur entier |
-| v113 | 3D : le clic droit tourne autour du point regardé au lieu de recentrer sur le milieu (plus de saut après avoir avancé avec Z) ; Materials : le bouton 3D view va à gauche sous Tick all et les autres, sur toute la ligne ; la vue reste au-dessus de la liste |
-| v114 | Mémoire au rechargement : elle montait d'environ 15 Mo à chaque F5 (Chrome gardait une copie décodée de l'image des textures) ; l'image est maintenant décodée par le site (ImageBitmap) et libérée en quittant la page, les icônes se dessinent sur 3 canvas réutilisés au lieu de milliers, et les vues 3D et workers sont arrêtés en quittant la page. Testé : stable sur 15 rechargements. 3D : le clic droit tourne toujours autour du milieu du build, sans saut |
+| v1–4 | Ring search, exact and close results, icons, the same structure several times, sorting by distance, Nether coordinates |
+| v5 | Seed map tab and Saved seeds |
+| v6 | `seeds.txt` read and written directly |
+| v7 | Nether and End maps |
+| v8 | End ships (elytra) |
+| v9 | End gateways, including the outer islands' |
+| v10 | More visible structures, Fade |
+| v11 | Bastion types |
+| v12 | X/Z coordinates on the map |
+| v13 | Picked and mouse bars (Seed map) |
+| v14 | Search in the Nether |
+| v15 | Bars, Fade, XZ and zoom on the Find a base map |
+| v16 | Results sorted from the starting point |
+| v17 | Biome size |
+| v18 | Fixed-position numbers in the bars |
+| v19 | The page fits the window |
+| v20 | Fixes: Nether rings lost in `seeds.txt`, small biome patches missed, "Find a base here" in the Nether, more results |
+| v21 | Tabs next to the title, status bar in boxes |
+| v22 | Version choice (1.18 to 26.3), Dappled Forest, Sulfur Caves, small structures, fossils, abandoned camps, stronghold fix |
+| v23 | Librarian tab |
+| v24 | Real game textures for the icons |
+| v25 | Red Start dot, X / Z always visible, 200 results, coloured frames, everything kept on refresh, ring sizes on one line |
+| v26 | Sources split by function in `sources/`, compressed wasm (file half the size), unused code removed |
+| v27 | The site is called `index.html` (ready for GitHub Pages), `.gitignore` for `seeds.txt` |
+| v28 | Seed map: Go to and Picked point at the top, bottom bars always visible. Find a base: compact results, no buttons, narrower column |
+| v29 | Bars `X, Z : … \| …` (Overworld in white, Nether in red), interface at 80%, Fade button removed |
+| v30 | Find seeds: look for seeds that have what you want around spawn, 0,0 or a point (several cores, Starred, Copy / Use). Biome on the left of the Cursor bar |
+| v31 | Much faster seed change (about 0.2 s instead of 1.5 to 3 s): a coarse map shows first, and only the stronghold rings touching the area are computed |
+| v32 | "More biomes" and "Cave biomes": 27 more biomes (cave biomes are searched underground, at 4 depths: 16, −8, −32 and −56) (separate variants: sunflower plains, grove, jagged / frozen / stony peaks, stony shore, cold and deep oceans…) |
+| v33 | Find seeds: estimated time left in the status bar |
+| v34 | Find seeds with a stronghold about 9× faster: strongholds' rough spots (before the shift to a good biome, 112 blocks at most) are tested first (1.19.3+), wasm export `strongholds_rough` |
+| v35 | Shorter Find seeds status bar ("1 in …" under Found); if it doesn't fit next to the settings, it moves to its own line instead of splitting in two |
+| v36 | **Fixed spots** in Find seeds: structures at exact coordinates (± 16 to 250 blocks). Two-step search like SeedCrackerX (lower 48 bits for placement, then upper 16 bits for biomes): hundreds of times faster for these searches. Strongholds: only the one near the point is shifted to its biome (3× faster) |
+| v37 | Find seeds without rings (Fixed spots only); each fixed spot can ask for a biome (surface, or cave under the structure) |
+| v38 | Find seeds: drag a biome onto a fixed spot; Seeds found takes three quarters of the column (12 seeds shown), Starred lower down |
+| v39 | Fixed spots: the biome list becomes a box where you drag one or more biomes (the structure must be in one of them) |
+| v40 | **Crack the exact seed** (SeedCrackerX method: lower 20 bits, the next 28, then the upper 16 through biomes); biome spots; within "same chunk"; readable Found ("1 · 1 in 117 M") and "Next seed" instead of Time left |
+| v41 | Minecraft style (`theme-mc.css`): real game textures loaded online (map on parchment, panels framed by a crafting table, dark oak plank buttons, inventory slots, item tooltips for results, dirt background), Monocraft font (OFL licence), "Not an official Minecraft product" notice |
+| v42 | Link to Chunkbase removed (Seed map); "Add things" palette dark and in 3 columns; active button clearly visible |
+| v43 | Coordinate boxes empty at first (no more 0 to delete); clicking a chip then a ring / the box works on every device (help text updated); Librarian: paper / bookshelf / enchanted book choice with the real images, emerald next to each price |
+| v44 | Site language (next to the title): English, French, Spanish, German, Italian, Portuguese, Polish, Dutch; game names taken from the official language files (`js/11-i18n.js`, sources in `i18n/`). Search no longer moves when changing mode or dimension. Librarian: "Books on the left", emeralds only next to books, drop-down lists in the site's style |
+| v45 | Find seeds: two tabs, "Fixed spots" and "Around a point" (the rings come back to look for seeds with nearby structures and biomes). Choice of the number of cores (4 by default). Start from / X / Z / Base on land moved into the rings panel: the top bar no longer moves between modes |
+| v46 | Librarian: Roll, Rerolls, book, price (emerald + number), other columns; "Books on the left" on by default; the 3 options as site buttons. Every drop-down list drawn by the site (`js/12-mcselect.js`), in every browser; square grey scrollbars |
+| v47 | "Start from", X, Z and "Base on land" on a single line; "Custom" option; the save field just says "Name"; drop-down list rows without rounded corners |
+| v48 | Tick boxes and choices as square inventory-style boxes (pixel tick, filled square); no more small arrows in number fields, - / + buttons for the roll number; "Remove" button to take out an item clicked in the rings (clicking an item in the list removes it too) |
+| v49 | Librarian: "New world" option removed (with no saved roll number, the table starts at roll 0) |
+| v50 | Librarian: "Next level-ups" panel right of the table: Apprentice, Journeyman, Expert (one list per level, shared by everyone, drawn from the seed); next level's number, "A librarian leveled up" button, position search from the trades seen; Master: its 2 fixed trades (`js/09b-levels.js`) |
+| v51 | "Remove" button placed above the help sentence (This seed and Around a point) |
+| v52 | Every profession in "Next level-ups", from most to least used (Librarian, Farmer, Cleric, Armorer, Toolsmith, Weaponsmith, Fletcher, Cartographer, Fisherman, Mason, Shepherd, Butcher, Leatherworker), Novice to Master levels; armour and tool enchantments, leather colours, tipped arrows, stews; villager type for the Cartographer and the Fisherman. Only the Librarian is checked in game |
+| v53 | The "Librarian" tab is now called "Villager" |
+| v54 | The whole Villager tab follows the chosen profession (top left): on the left and in the big table, that profession's Novice rerolls ("I rerolled", "Find my position"); on the right, its Apprentice to Master levels |
+| v55 | README updated (Villager tab, what's kept, files), `seeds.txt` example without a real seed; `.gitignore` completed (language files, `__pycache__`, system files) and `.gitattributes` (LF line endings) |
+| v56 | Villager, clearer "Next level-ups": big card "what the next villager will get" with its buttons (+1, Undo, I don't know where I am) and what the last one got, tip to skip a row, "Level-ups already done in this world", wanted books "in N level-ups · N−1 others before", Order column (Next, 2nd, 3rd…) instead of # / In |
+| v57 | Seed map and Find a base map: route (square under XZ): click structures to link them, numbers, each leg's length, list of coordinates, total, Best order (shortest path), Copy, Clear (`js/06b-route.js`) |
+| v58 | "Base on land" box removed: in the Overworld the base is always on dry land |
+| v59 | Optimisation: maps have their own engine (a map no longer pauses the search, search 30 to 50% faster), biomes computed only at candidate spots when only structures are searched, map redrawn once per frame, text and translations no longer rewritten when unchanged, translations kept in memory, icon backgrounds drawn once per size |
+| v60 | Seed map: plan and chests of desert temples (double-click or "Chests" button, except in route mode): plan from above, 4 chests, each chest's exact contents laid out as in the game, from Java 1.21.6 |
+| v61 | Tabs in the order Seed map, Spot finder, Villager; "Find a base" is now called **Spot finder**, and the Picked point button **Find spots here** |
+| v62 | Plan and chests for buried treasure, pillager outpost, bastion (starting part), end city, stronghold and mineshaft: plan of the pieces from above, each chest (or minecart) numbered with its contents; double-click also works on the Spot finder map |
+| v63 | Bastions are named by their type first ("Treasure (bastion)", "Hoglin stables (bastion)"…); leaving the mouse a moment on a button or chip shows its full name in a game-style tooltip |
+| v64 | Plan and chests also for jungle temple, igloo, shipwreck, ruined portal, Nether fortress and abandoned camp (loot tables and seeds after xpple/cubiomes, checked against its test data for the jungle temple and the camp, fortress pieces identical to cubiomes) |
+| v65 | Abandoned camp: the plan opens (the map's biome name is now recognised, also for shipwrecks and ruined portals); igloos with a basement (zombie villager and golden apple in the chest) have a small golden apple on their icon |
+| v66 | Abandoned camp: the plan says which tent (1 to 10, depending on the biome) and which camp (1 to 49) it uses and what each contains (chests, barrels, secret chest); the secret chest has its own name in the tabs; on the map, a small chest on the icon marks camps that have a secret chest |
+| v67 | Tooltips after 0.33 s instead of 1 s; in chests, hovering an item immediately shows a game-style tooltip: name (light blue if enchanted, yellow if rare), enchantments, the potion's or suspicious stew's effect, the goat horn's sound, count; for explorer maps, the structure it leads to and its likely coordinates (the nearest among those loaded on the maps) |
+| v68 | Plans window without a scrollbar: the plan takes the remaining space, the chest keeps its size, slots shrink on small screens, the plan follows the window size; in chests, blocks are drawn in 3D like the game's inventory (straw bed, TNT, pumpkin, gold blocks…) and recent items (copper, spears, explorer maps, nautilus armour, cushion) have their real icon (`js/06a2-looticons.js`, made by `i18n/loot_icons.py` from the 26.3 models) |
+| v69 | New engine `js/06d-jigsaw.js`: puts "jigsaw" structures together piece by piece like the game (JigsawPlacement, same random numbers, same order). **Bastions**: every chest of each type (treasure, housing, stables, bridge), with their Y height. **Ancient cities**: plan and every chest (double-click). **Abandoned camps**: real tent and camp model (the old calculation skipped a roll and often got the camp wrong), chests at their exact X and Z, exact biome asked from the biome engine in the middle of the tent (the map was too coarse: a forest camp taken for a birch forest one), camp maps with their name ("Birch Forest Camp Map"…) and without the one for the chest's biome; secret chest mark on the map computed the same way. Checked in game on a camp (X 688 Z -2000). Loot tables redone from the 26.3 files (before: a 26.4 pre-release, with a disc in igloos and a block in ancient cities that don't exist in 26.3); bastion treasure and stables tables added |
+| v70 | Villager: "Next level-ups" section removed (too random on a server, where other players also level up villagers); the rolls table takes the full width |
+| v71 | Tiled maps: the map loads in 128 × 128 cell squares, requested from 60 ms after a zoom or a move, from the centre of the screen outwards, with up to 3 engines in parallel depending on the processor; squares no longer wanted are dropped before being computed, ones already seen stay in memory (instant return); a coarse pass first when nothing is shown yet. The centre gets sharp about 3 times faster |
+| v72 | Chests: "Best" line removed under the chest (the details are in each item's tooltip) |
+| v73 | Done structures: "Mark as done" button in the chests window (next to the ×) and right-click on a map icon (Seed map and Spot finder); a done structure has its icon darkened with a green tick; "Hide done" under "Show on map" hides them, with the number of done structures; kept per seed in the browser (`js/06e-done.js`) |
+| v74 | Camps: "No plan for this structure" on high camps fixed: the biome was read at Y 64, underground under a hill (dripstone caves); it is now read above the ground, where it's the surface biome (checked: the 512 camps around 0, 0 open). Messages ("No plan for this structure", "Seed saved"…) have the style of the game's notifications: top right, dark pixel frame, an icon (red barrier for what doesn't work, a book otherwise), sliding in |
+| v75 | Done structures, also for those without chests: "Mark as done" button in Picked point (Seed map) for any structure, and double-clicking a structure without chests opens the small "Mark as done" menu (like right-click); "Hide done" is now under the structure list; "Hide done" also hides the X / Z coordinates of done structures |
+| v76 | Picked point: coordinates shown like on the map bar (white Overworld, red Nether); a click on a pair copies it; Overworld / Nether, "Find spots here" and "Mark as done" buttons removed from Picked point (right-click and double-click keep "Mark as done") |
+| v77 | Picked point: small "Done" button next to "Chests" (for any structure); the explanation sentences under the structures are removed |
+| v78 | First visit: the site opens on the Seed map (afterwards, it reopens the last tab used); "Switching between Overworld and Nether…" sentence removed under the dimensions |
+| v79 | Seed map: the Overworld / Nether / End buttons are above the map, in the same bar as the Spot finder's "Dimension" |
+| v80 | Seed map: the left panel has the same width as in the Spot finder, the map starts at the same place (no more shift when switching tabs); the bar above the panels has the same fixed height in both tabs |
+| v81 | "✓ Done" button the same height as "Done" (and "Chests") |
+| v82 | Structure icons: the real textures are kept in the browser, so on reload they show at once (no more flash of the hand-drawn icons) |
+| v83 | Go to: in the End, the "These are … coordinates" box is hidden but keeps its place, so the panel no longer moves when changing dimension |
+| v84 | Seed map: "Show on map" has two tabs, Structures and Biomes; clicking a biome outlines it in yellow everywhere on the map (several at once possible, choice kept) |
+| v85 | Contribution templates: `CONTRIBUTING.md` (how to open an issue and suggest a change), Bug and Idea issue templates, pull request template (`.github` folder) |
+| v86 | Chest plans for villages (5 types, chosen by biome like the game) and trial chambers (chests, barrels, pots, dispensers, reward chests); 9-slot dispensers and 1-slot pots; village, trial chambers, ocean ruins and mansion loot tables added |
+| v87 | Icons coloured like in the game: leather armour, grass and ferns, potions, tipped arrows |
+| v90 | Structure plans drawn block by block with the game's textures (trial chambers, villages, bastions, ancient cities, camps): top view like a plan, roofs and ceilings removed, darker walls; villages and camps placed on grass, sand or snow |
+| v91 | Block-by-block drawing also for igloos, shipwrecks, ruined portals, end cities and outposts (whole outpost: tower, tents, cages); strongholds, mineshafts, fortresses, jungle temples and treasures in textures with walls; copper chests counted as containers (camps' secret chest: chest seeds fixed); small copper chest on the icon of camps with a secret chest |
+| v92 | "3D" button in the plans: the structure in 3D (misode's deepslate library, game files loaded on the first click, with a warning message), mouse rotation, zoom, slider to cut above a height, chosen chest outlined; real oxidised copper chest texture on camps with a secret chest |
+| v93 | 3D view: ceilings and roofs removed (tick box), you only turn while holding left-click, you move while holding right-click; Go to: a red dot stays on the typed coordinates, separate from the point picked with the mouse |
+| v94 | 3D view: the "No ceilings" box and the slider work (the plan no longer catches the 3D view's clicks); hold left-click to turn, hold right-click and drag to zoom, Shift + left-click to move |
+| v95 | 3D view: wheel to move forward or back (without stopping at the centre), hold right-click to look around without moving, chest numbers visible through blocks (x-ray), click a number to see that chest on the right |
+| v96 | Checking chests in 3D against the plan: outpost (exact chest place in the assembled tower) and ruined portal (exact chest place from the portal file, instead of the middle) fixed; holding left-click turns around the middle of the structure; 3D view as simple rooms for strongholds, mineshafts, fortresses and jungle temples |
+| v97 | Bigger plans window (almost the whole screen); 3D view: only left-click (turn around the centre), right-click (look around in place) and wheel (move forward / back) |
+| v98 | 3D view: the wheel moves forward more slowly; the message says the game files are loaded into the browser, nothing is saved in your folders |
+| v99 | The warning before the 3D view is a window in the site's colours (OK / Cancel buttons) instead of the browser's grey box |
+| v100 | Filter at the bottom right of the plans: tick boxes per container kind (chest, barrel, pot, dispenser, secret chest…) with their count, to hide the ones you don't want to see (tabs, plan and 3D); right column arranged from the bottom up: the filter at the very bottom, the container's contents just above, the list of containers at the top; container list 3 per row, centred, short names (Disp., Secret, Ship) |
+| v101 | 3D view: you can turn your head even when the mouse is on a container number (a click without moving still picks the container); fix: picking a container from the 3D view no longer worked |
+| v102 | 3D view: bigger container numbers (easier to click to see their contents) |
+| v103 | 3D view: left and right click swapped (left: look around in place; right: turn around the structure's centre) |
+| v104 | Seed map route: "Done" button next to "Best order" to mark all its structures as done (again to undo); closer zoom (up to 32 pixels per block) and, up close, each block drawn with its biome's ground texture (grass in the biome's colour, sand, snow, water…); biome outline in red, visible even when zoomed far out |
+| v105 | Ground textures when zoomed removed (maximum zoom back to before); "Coral reef" button in Show on map > Biomes: outlines in red the warm oceans where coral grows |
+| v106 | Coral reef: only the parts of warm ocean where the game really grows coral (same calculation as the game: a fixed noise, the same in every world, above 0 in the chunk) |
+| v107 | Clean-up: never-used code removed (6 constants), a dead CSS rule, and 68 translations of texts that no longer exist |
+| v108 | Map: the 16 × 16 block detail level stays active up to 20,000 blocks on screen (before: 8,600), and the 64 × 64 one up to 60,000 (before: 34,500) |
+| v109 | New **Materials** tab next to Villager: drop a schematic (.litematic, .schem, .nbt, old .schematic) to get the list of everything you need to gather (doors, beds, double slabs, wall torches, crops… counted as items), with tick boxes, progress, search and copying what's missing; names of every block and item in the 8 languages; big icons (48 px) |
+| v110 | Materials: each block is drawn in 3D like the game's inventory (stairs, slabs, fences, doors, beds, chests, shulker boxes, tinted grass and leaves, glass…), from the real 26.3 models and textures (`js/13b-maticons.js`, downloaded once from misode/mcmeta); flat items keep their game image. Fixed: with a list already kept, the tab crashed on start-up and every schematic gave "could not be read" (the icon and name files now load before the list's: `13a-matnames.js`, `13b-maticons.js`) |
+| v111 | Materials: **3D view** button, the schematic in 3D with the game's real models, layer by layer ("This layer only"), and clicking an item in the list outlines its blocks (with their count on the layer); the file is kept in the browser so the 3D view works after a reload. The schematic readers now keep each block's position. Icons for copper chests (every oxidation, waxed or not) and copper golem statues. The 3D camera controls are shared with the structures' view (`d3Controls`), with **Z** (W on QWERTY: the key's position counts) or the up arrow to move forward where you're looking, in both views. Flat icons tinted like in the game (vines, grass, ferns, lily pad…). Tested with a schematic of every block in the game (1,284): every icon shows except the dragon head; chests, shulker boxes, heads, banners, beds, decorated pots, conduits and golem statues now have a 3D model (`miSpecial`, shared between icons and 3D); candle cake counted as cake + candle |
+| v112 | Memory: icons no longer copy the whole texture atlas for each tint (23 copies of 17 MB), only the small texture used; the 3D view reuses the atlas and models already loaded for the icons, at 2048 × 4096 instead of a 4096 square; a closed 3D view gives back its graphics memory at once. Measured with every block in the game: about 1.5 GB → 1.05 GB for the whole browser |
+| v113 | 3D: right-click turns around the point looked at instead of re-centring on the middle (no more jump after moving with Z); Materials: the 3D view button goes on the left under Tick all and the others, on its own full line; the view stays above the list |
+| v114 | Memory on reload: it went up by about 15 MB at each F5 (Chrome kept a decoded copy of the texture image); the image is now decoded by the site (ImageBitmap) and freed when leaving the page, icons are drawn on 3 reused canvases instead of thousands, and 3D views and workers are stopped when leaving the page. Tested: stable over 15 reloads. 3D: right-click always turns around the middle of the build, without a jump |
+| v115 | README written in English |
