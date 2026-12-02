@@ -124,7 +124,7 @@ const m4rx = a => { const c = Math.cos(a), s = Math.sin(a); return new Float32Ar
 const m4ry = a => { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1]); };
 
 // the camera: it looks at "center" from "dist" away. Left button: look around from where it stands; right button: turn around
-// the point it looks at (no jump, even after walking with Z); wheel: walk forward or back (no stop). onTap: a click without moving
+// the build's middle, always the same point (no jump, even after walking with Z); wheel: walk forward or back (no stop). onTap: a click without moving
 function d3Controls(me, cv, mid, draw, onTap) {
   const axes = () => { const M = m4mul(m4rx(me.pitch), m4ry(me.yaw)); return { fwd: [-M[2], -M[6], -M[10]] }; };
   const add = (a, v, k) => { a[0] += v[0] * k; a[1] += v[1] * k; a[2] += v[2] * k; };
@@ -139,8 +139,16 @@ function d3Controls(me, cv, mid, draw, onTap) {
       const eye = me.center.slice(); add(eye, axes().fwd, -me.dist);
       me.yaw += dx * 0.006; me.pitch = Math.max(-1.5, Math.min(1.5, me.pitch + dy * 0.006));
       me.center = eye; add(me.center, axes().fwd, me.dist);
-    } else {   // right: the point looked at stays put, the eye goes round it
+    } else {   // right: always round the same point, the build's middle ("mid"), wherever the eye has walked to.
+      // The middle keeps its place on screen (no jump): the eye moves so that, seen from the turned camera, it is where it was
+      const rot = () => m4mul(m4rx(me.pitch), m4ry(me.yaw)), V0 = rot();
+      const eye = me.center.slice(); add(eye, axes().fwd, -me.dist);
+      const d = [mid[0] - eye[0], mid[1] - eye[1], mid[2] - eye[2]];
+      const q = [0, 1, 2].map(r => V0[r] * d[0] + V0[4 + r] * d[1] + V0[8 + r] * d[2]);   // the middle, in the camera's frame
       me.yaw += dx * 0.01; me.pitch = Math.max(-1.5, Math.min(1.5, me.pitch + dy * 0.01));
+      const V1 = rot(), w = [0, 1, 2].map(c => V1[c * 4] * q[0] + V1[c * 4 + 1] * q[1] + V1[c * 4 + 2] * q[2]);   // back to the world, turned
+      const eye2 = [mid[0] - w[0], mid[1] - w[1], mid[2] - w[2]];
+      me.center = eye2; add(me.center, axes().fwd, me.dist);
     }
     draw();
   });

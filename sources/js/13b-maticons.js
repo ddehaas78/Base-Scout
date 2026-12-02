@@ -7,8 +7,10 @@ function miResources() {
   if (!MI_RES) MI_RES = (async () => {
     const json = u => fetch(MI_BASE + u).then(r => { if (!r.ok) throw new Error(u); return r.json(); });
     const [items, models, uv, atlas] = await Promise.all([json('26.3-summary/assets/item_definition/data.min.json'), json('26.3-summary/assets/model/data.min.json'),
-      json('26.3-atlas/all/data.min.json'), new Promise((ok, bad) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = bad; i.src = MI_BASE + '26.3-atlas/all/atlas.png'; })]);
-    return { items, models, uv, atlas, shades: new Map() };
+      json('26.3-atlas/all/data.min.json'),
+      // decoded by us (an ImageBitmap), not by an <img>: Chrome kept one more decoded copy (17 MB) of an <img> at each reload
+      fetch(MI_BASE + '26.3-atlas/all/atlas.png').then(r => { if (!r.ok) throw new Error('atlas'); return r.blob(); }).then(b => createImageBitmap(b))]);
+    return { items, models, uv, atlas };
   })().catch(e => { MI_RES = null; throw e; });
   return MI_RES;
 }
@@ -35,16 +37,22 @@ function miParts(d) {   // the models an item definition draws: [{ model, tr, ti
   if (t === 'special' && d.base) return [{ model: d.base }];
   return [];
 }
-// one picture of the atlas, darker for side faces and tinted for grass and leaves: a small canvas per picture, shade and colour
-// (not a copy of the whole atlas: that was 17 MB each). → [canvas, its x and y in the atlas]
-function miShade(R, light, tint, box) {
-  const [x, y, w, h0] = box, h = Math.min(w, h0), k = x + ',' + y + '|' + light + '|' + tint; let c = R.shades.get(k); if (c) return c;
-  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-  const g = cv.getContext('2d'); g.drawImage(R.atlas, x, y, w, h, 0, 0, w, h);
-  const r = tint != null ? ((tint >> 16) & 255) / 255 : 1, gg = tint != null ? ((tint >> 8) & 255) / 255 : 1, b = tint != null ? (tint & 255) / 255 : 1;
-  g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgb(${255 * r * light},${255 * gg * light},${255 * b * light})`; g.fillRect(0, 0, w, h);
-  g.globalCompositeOperation = 'destination-in'; g.drawImage(R.atlas, x, y, w, h, 0, 0, w, h);
-  c = [cv, x, y]; R.shades.set(k, c); return c;
+// two canvases, used again for every icon (one per icon and per shade made Chrome keep thousands of them, more at each reload):
+// MI_OUT gets the icon, MI_TMP one face at a time, shaded (darker sides, tinted grass and leaves) before it goes on MI_OUT
+const miCanvas = () => { const c = document.createElement('canvas'); c.width = c.height = MI_SIZE; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; return g; };
+let MI_OUT = null, MI_TMP = null, MI_MASK = null;
+function miShadeTmp(light, tint, paint) {   // paint(g) draws the picture on g; it is darkened / tinted, then put on MI_OUT
+  const clear = g => { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, MI_SIZE, MI_SIZE); };
+  if (!MI_MASK) MI_MASK = miCanvas();
+  const m = MI_MASK, t = MI_TMP; clear(m); paint(m); m.setTransform(1, 0, 0, 1, 0, 0);
+  if (light !== 1 || tint != null) {
+    const r = tint != null ? ((tint >> 16) & 255) / 255 : 1, gg = tint != null ? ((tint >> 8) & 255) / 255 : 1, b = tint != null ? (tint & 255) / 255 : 1;
+    clear(t); t.drawImage(m.canvas, 0, 0);
+    t.globalCompositeOperation = 'multiply'; t.fillStyle = `rgb(${255 * r * light},${255 * gg * light},${255 * b * light})`; t.fillRect(0, 0, MI_SIZE, MI_SIZE);
+    t.globalCompositeOperation = 'destination-in'; t.drawImage(m.canvas, 0, 0);   // keep the picture's own see-through parts
+    t.globalCompositeOperation = 'source-over';
+    MI_OUT.setTransform(1, 0, 0, 1, 0, 0); MI_OUT.drawImage(t.canvas, 0, 0);
+  } else { MI_OUT.setTransform(1, 0, 0, 1, 0, 0); MI_OUT.drawImage(m.canvas, 0, 0); }
 }
 const MI_LIGHT = { up: 1, down: .5, north: .8, south: .8, east: .6, west: .6 };
 const MI_FACES = {   // corner at uv (0,0), direction of u, direction of v, as seen from outside
@@ -60,7 +68,8 @@ const miApply = (m, v) => [0, 1, 2].map(i => m[i][0] * v[0] + m[i][1] * v[1] + m
 const miQuat = ([x, y, z, w]) => [[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)], [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]];
 const MI_SIZE = 96;
 function miDraw3d(R, parts) {
-  const c = document.createElement('canvas'); c.width = c.height = MI_SIZE; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+  if (!MI_OUT) { MI_OUT = miCanvas(); MI_TMP = miCanvas(); }
+  MI_OUT.setTransform(1, 0, 0, 1, 0, 0); MI_OUT.clearRect(0, 0, MI_SIZE, MI_SIZE);
   const gui = parts[0].M.gui || { rotation: [30, 225, 0], translation: [0, 0, 0], scale: [.625, .625, .625] };
   const [ax, ay, az] = (gui.rotation || [0, 0, 0]).map(d => d * Math.PI / 180);
   const Rg = miMul(miMul(miRot('x', ax), miRot('y', ay)), miRot('z', az)), Tg = (gui.translation || [0, 0, 0]).map(v => v / 16), Sg = gui.scale || [1, 1, 1];
@@ -88,7 +97,7 @@ function miDraw3d(R, parts) {
   quads.sort((a, b) => a.depth - b.depth);
   const px = (x, y) => [(.5 - x) * MI_SIZE, (.5 - y) * MI_SIZE];   // seen from the inventory's side: fronts on the left, like the game
   for (const q of quads) {
-    const [src, ox, oy] = miShade(R, q.light, q.tint, q.box), [bx, by, bw, bh] = q.box, k = bw / 16, kh = (bh > bw ? bw : bh) / 16;
+    const [bx, by, bw, bh] = q.box, k = bw / 16, kh = (bh > bw ? bw : bh) / 16;
     let [u0, v0, u1, v1] = q.uv;
     // the face's corners in atlas pixels, turned if the face says so
     let A = [bx + u0 * k, by + v0 * kh], B = [bx + u1 * k, by + v0 * kh], C = [bx + u0 * k, by + v1 * kh];
@@ -99,22 +108,25 @@ function miDraw3d(R, parts) {
     const ia = vy / det, ib = -uy / det, ic = -vx / det, id = ux / det;   // inverse of [[ux vx],[uy vy]]
     const ex = [s1[0] - s0[0], s1[1] - s0[1]], ey = [s2[0] - s0[0], s2[1] - s0[1]];
     const a = ex[0] * ia + ey[0] * ib, b = ex[1] * ia + ey[1] * ib, cc = ex[0] * ic + ey[0] * id, d = ex[1] * ic + ey[1] * id;
-    g.save(); g.beginPath(); g.moveTo(...s0); g.lineTo(...s1); g.lineTo(s1[0] + s2[0] - s0[0], s1[1] + s2[1] - s0[1]); g.lineTo(...s2); g.closePath(); g.clip();
-    g.setTransform(a, b, cc, d, s0[0] - a * A[0] - cc * A[1], s0[1] - b * A[0] - d * A[1]);
     const x0 = Math.min(A[0], B[0], C[0], B[0] + C[0] - A[0]), y0 = Math.min(A[1], B[1], C[1], B[1] + C[1] - A[1]);
     const x1 = Math.max(A[0], B[0], C[0], B[0] + C[0] - A[0]), y1 = Math.max(A[1], B[1], C[1], B[1] + C[1] - A[1]);
-    g.drawImage(src, x0 - ox, y0 - oy, x1 - x0, y1 - y0, x0 - .02, y0 - .02, x1 - x0 + .04, y1 - y0 + .04);   // a hair bigger: no seams between faces
-    g.restore();
+    miShadeTmp(q.light, q.tint, g => {
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+      g.beginPath(); g.moveTo(...s0); g.lineTo(...s1); g.lineTo(s1[0] + s2[0] - s0[0], s1[1] + s2[1] - s0[1]); g.lineTo(...s2); g.closePath(); g.clip();
+      g.setTransform(a, b, cc, d, s0[0] - a * A[0] - cc * A[1], s0[1] - b * A[0] - d * A[1]);
+      g.drawImage(R.atlas, x0, y0, x1 - x0, y1 - y0, x0 - .02, y0 - .02, x1 - x0 + .04, y1 - y0 + .04);   // a hair bigger: no seams between faces
+      g.restore();
+    });
   }
-  return c.toDataURL();
+  return MI_OUT.canvas.toDataURL();
 }
 function miDrawFlat(R, M, tint) {   // tint: the colour of the first layer (grass, vines, lily pads…)
   const layers = Object.keys(M.textures).filter(k => /^layer\d+$/.test(k)).sort().map(k => [k, R.uv[miBare(miRef(M.textures[k]))]]).filter(l => l[1]);
   if (!layers.length) return null;
-  const c = document.createElement('canvas'); c.width = c.height = MI_SIZE; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
-  for (const [k, [x, y, w, h]] of layers) if (k === 'layer0' && tint != null) g.drawImage(miShade(R, 1, tint, [x, y, w, h])[0], 0, 0, w, Math.min(w, h), 0, 0, MI_SIZE, MI_SIZE);
-    else g.drawImage(R.atlas, x, y, w, Math.min(w, h), 0, 0, MI_SIZE, MI_SIZE);
-  return c.toDataURL();
+  if (!MI_OUT) { MI_OUT = miCanvas(); MI_TMP = miCanvas(); }
+  MI_OUT.setTransform(1, 0, 0, 1, 0, 0); MI_OUT.clearRect(0, 0, MI_SIZE, MI_SIZE);
+  for (const [k, [x, y, w, h]] of layers) miShadeTmp(1, k === 'layer0' ? tint : null, g => g.drawImage(R.atlas, x, y, w, Math.min(w, h), 0, 0, MI_SIZE, MI_SIZE));
+  return MI_OUT.canvas.toDataURL();
 }
 // chests are drawn by the game's own code from their entity picture: the same shape, as cubes (the picture is 64 px: uv = px / 4)
 const miBoxUV = (x, y, w, h, d) => ({   // the usual layout of a box on an entity picture, at (x, y), w wide, h high, d deep
@@ -200,5 +212,4 @@ async function miUpgrade(root) {
     const id = img.dataset.mi; img.removeAttribute('data-mi');
     try { const u = await miIcon(id); if (u) { img.onerror = null; img.src = u; img.classList.remove('none'); img.classList.add('mi'); } } catch (e) { console.error(id, e); }
   }
-  R.shades.clear();   // the shaded pictures were only needed while drawing
 }

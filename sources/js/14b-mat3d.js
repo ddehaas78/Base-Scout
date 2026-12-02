@@ -64,7 +64,8 @@ async function m3dOpen() {
     $('m3dmsg').remove();
     let t = 0; cut.oninput = () => { $('m3dlay').textContent = (+cut.value + 1) + ' / ' + size[1]; clearTimeout(t); t = setTimeout(me.rebuild, 120); };   // rebuilt when the slider stops
     only.onchange = me.rebuild; pickOnly.onchange = me.rebuild;
-    d3Controls(me, cv, [size[0] / 2, size[1] / 2, size[2] / 2], m3dDraw);
+    me.mid = [size[0] / 2, size[1] / 2, size[2] / 2];
+    d3Controls(me, cv, me.mid, m3dDraw);
     me.ro = new ResizeObserver(() => m3dDraw()); me.ro.observe(cv);
     m3dDraw();
   } catch (e) {
@@ -97,4 +98,15 @@ $('matList').addEventListener('click', e => {
   if (!M3 || e.target.closest('input')) return;
   const row = e.target.closest('.matrow'); if (!row) return;
   e.preventDefault(); m3dPick(row.dataset.id);
+});
+
+// leaving or reloading the page: give back the graphics memory and stop the engines at once, without waiting for the
+// browser to notice (with a 3D view open, each reload kept a little more)
+window.addEventListener('pagehide', () => {
+  try { m3dClose(); } catch {}
+  try { d3Close(); } catch {}
+  try { if (worker) worker.terminate(); } catch {}
+  try { MAPQ.workers.forEach(w => w && w.terminate()); } catch {}
+  try { if (seedPool) seedPool.forEach(e => e.w.terminate()); } catch {}
+  try { if (MI_RES) MI_RES.then(R => R.atlas.close && R.atlas.close(), () => {}); } catch {}
 });
