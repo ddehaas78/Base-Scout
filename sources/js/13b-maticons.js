@@ -134,19 +134,57 @@ function miGolemModel(tex) {
     el([1, 1, 6], [4, 11, 10], miBoxUV(36, 16, 3, 10, 4)), el([12, 1, 6], [15, 11, 10], miBoxUV(50, 16, 3, 10, 4)),   // arms
     el([4, 11, 3], [12, 16, 13], miBoxUV(0, 0, 8, 5, 10)) ] };   // head
 }
+// blocks the game draws with its own code (no block model): a model made here, for the icons and the 3D views.
+// → { M: model (0-16 units, front to the north), turn: 'facing' | 'rotation' | null, gui } or null
+const miEl = (tex, tw, th) => (from, to, [x, y, w, h, d]) => {   // a box, its faces cut from an entity picture (tw × th px)
+  const kx = tw / 16, ky = th / 16, b = miBoxUV(x, y, w, h, d);
+  return { from, to, faces: Object.fromEntries(Object.entries(b).map(([f, u]) => [f, { texture: tex, uv: [u[0] / kx, u[1] / ky, u[2] / kx, u[3] / ky] }])) };
+};
+const miCube = (from, to, tex) => ({ from, to, faces: Object.fromEntries(['up', 'down', 'north', 'south', 'east', 'west'].map(f => [f, { texture: tex, uv: [0, 0, 16, 16] }])) });
+const MI_HEADS = { skeleton: ['entity/skeleton/skeleton', 64, 32], wither_skeleton: ['entity/skeleton/wither_skeleton', 64, 32], zombie: ['entity/zombie/zombie', 64, 64],
+  creeper: ['entity/creeper/creeper', 64, 32], player: ['entity/player/wide/steve', 64, 64], piglin: ['entity/piglin/piglin', 64, 64] };
+function miSpecial(id, in3d) {
+  const bed = in3d && /^(\w+?)_bed$/.exec(id);
+  if (bed && COLORS.includes(bed[1])) return { M: { textures: { w: 'block/' + bed[1] + '_wool', p: 'block/oak_planks' }, elements: [{ from: [0, 3, 0], to: [16, 9, 16], faces: { up: { texture: '#w' }, north: { texture: '#w' }, south: { texture: '#w' }, east: { texture: '#w' }, west: { texture: '#w' }, down: { texture: '#p' } } }, miCube([0, 0, 0], [3, 3, 3], '#p'), miCube([13, 0, 0], [16, 3, 3], '#p'), miCube([0, 0, 13], [3, 3, 16], '#p'), miCube([13, 0, 13], [16, 3, 16], '#p')] }, turn: null };
+  const chest = MI_CHESTS[id] || (miCopper(id, 'chest') != null && 'entity/chest/copper' + miCopper(id, 'chest'));
+  if (chest) return { M: miChestModel(chest), turn: 'facing' };
+  const golem = miCopper(id, 'golem_statue');
+  if (golem != null) return { M: miGolemModel('entity/copper_golem/copper_golem' + golem), turn: 'facing' };
+  if (/shulker_box$/.test(id)) return { M: { textures: { a: 'block/' + id }, elements: [miCube([0, 0, 0], [16, 16, 16], '#a')] }, turn: null };
+  let m = /^(\w+?)_(wall_)?(skull|head)$/.exec(id);
+  if (m && MI_HEADS[m[1]]) {
+    const [tex, tw, th] = MI_HEADS[m[1]], el = miEl('#h', tw, th), wide = m[1] === 'piglin' ? 1 : 0, wall = !!m[2];
+    return { M: { textures: { h: tex }, elements: [el([4 - wide, wall ? 4 : 0, wall ? 8 : 4], [12 + wide, wall ? 12 : 8, wall ? 16 : 12], [0, 0, 8 + 2 * wide, 8, 8])] }, turn: wall ? 'facing' : 'rotation' };
+  }
+  m = /^(\w+?)_(wall_)?banner$/.exec(id);
+  if (m && COLORS.includes(m[1])) {   // the cloth in the colour's wool, the pole from the banner picture
+    const wall = !!m[2];
+    const cloth = wall ? miCube([-2, -24, 14], [18, 14, 15], '#w') : miCube([-2, 2, 6], [18, 42, 7], '#w');
+    const pole = wall ? miCube([-2, 14, 14], [18, 16, 16], '#p') : miCube([7, 0, 7], [9, 42, 9], '#p');
+    const top = wall ? null : miCube([-2, 42, 6], [18, 44, 8], '#p');
+    return { M: { textures: { w: 'block/' + m[1] + '_wool', p: 'block/oak_planks' }, elements: [cloth, pole, top].filter(Boolean) }, turn: wall ? 'facing' : 'rotation',
+      gui: { rotation: [30, 225, 0], translation: [0, -4, 0], scale: [.3, .3, .3] } };
+  }
+  if (id === 'decorated_pot') return { M: { textures: { s: 'entity/decorated_pot/decorated_pot_side', b: 'entity/decorated_pot/decorated_pot_base' }, elements: [
+    { from: [1, 0, 1], to: [15, 16, 15], faces: Object.fromEntries(['north', 'south', 'east', 'west'].map(f => [f, { texture: '#s' }]).concat([['up', { texture: '#b', uv: [0, 6.5, 7, 13.5] }], ['down', { texture: '#b', uv: [7, 6.5, 14, 13.5] }]])) },
+    miEl('#b', 32, 32)([4, 16, 4], [12, 20, 12], [0, 0, 8, 4, 8])] }, turn: 'facing' };
+  if (id === 'conduit') return { M: { textures: { c: 'block/conduit' }, elements: [miCube([5, 5, 5], [11, 11, 11], '#c')] }, turn: null };
+  return null;
+}
+// the block states → how to turn the model: for deepslate's BlockDefinition
+function miSpecialDef(model, turn) {
+  if (turn === 'facing') return { variants: Object.fromEntries([['north', 0], ['east', 90], ['south', 180], ['west', 270]].map(([f, y]) => ['facing=' + f, { model, y }])) };
+  if (turn === 'rotation') return { variants: Object.fromEntries([...Array(16).keys()].map(r => ['rotation=' + r, { model, y: (Math.round(r / 4) * 90 + 180) % 360 }])) };
+  return { variants: { '': { model } } };
+}
 const MI_CACHE = new Map();
 async function miIcon(id) {   // → data URL, or null when the game draws it some other way
   if (MI_CACHE.has(id)) return MI_CACHE.get(id);
   const R = await miResources(), def = R.items[id];
   let url = null;
-  const cc = miCopper(id, 'chest'), cg = miCopper(id, 'golem_statue');
-  const chest = MI_CHESTS[id] || (cc != null && 'entity/chest/copper' + cc), golem = cg != null && 'entity/copper_golem/copper_golem' + cg;
-  if (chest && R.uv[chest]) url = miDraw3d(R, [{ M: miChestModel(chest) }]);
-  else if (golem && R.uv[golem]) url = miDraw3d(R, [{ M: miGolemModel(golem) }]);
-  else if (/shulker_box$/.test(id) && R.uv['block/' + id]) {   // shulker boxes: a cube of their own colour
-    const t = 'block/' + id;
-    url = miDraw3d(R, [{ M: { textures: { a: t }, gui: null, elements: [{ from: [0, 0, 0], to: [16, 16, 16], faces: Object.fromEntries(['up', 'down', 'north', 'south', 'east', 'west'].map(f => [f, { texture: '#a' }])) }] } }]);
-  } else if (def) {
+  const sp = miSpecial(id);
+  if (sp && Object.values(sp.M.textures).every(t => R.uv[t])) url = miDraw3d(R, [{ M: { ...sp.M, gui: sp.gui || null } }]);
+  else if (def) {
     const parts = miParts(def.model).map(p => ({ ...p, M: miModel(R, p.model) }));
     const solid = parts.filter(p => p.M.elements);
     url = solid.length ? miDraw3d(R, solid) : parts[0] ? miDrawFlat(R, parts[0].M) : null;

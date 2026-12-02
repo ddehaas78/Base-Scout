@@ -201,6 +201,7 @@ function matItemOf(name0, P) {
   let name = name0;
   if (MAT_SKIP.has(name) || name.startsWith('unknown_')) return [];
   if (P.half === 'upper' || P.part === 'head') return [];   // doors, tall flowers, beds: counted once, by their lower part
+  if (/candle_cake$/.test(name)) return [['cake', 1], [name.replace('_cake', ''), 1]];   // a cake with a candle on it
   if (name.startsWith('potted_')) { const f = name.slice(7); return [['flower_pot', 1], [f === 'azalea_bush' ? 'azalea' : f === 'flowering_azalea_bush' ? 'flowering_azalea' : f, 1]]; }
   if (/_wall_sign$/.test(name)) name = name.replace('_wall_sign', '_sign');
   else if (/_wall_hanging_sign$/.test(name)) name = name.replace('_wall_hanging_sign', '_hanging_sign');

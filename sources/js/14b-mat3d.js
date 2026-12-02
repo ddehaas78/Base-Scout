@@ -21,7 +21,7 @@ const m3dClose = () => { if (M3 && M3.ro) M3.ro.disconnect(); M3 = null; const b
 async function m3dOpen() {
   if (M3) return m3dClose();
   const box = document.createElement('div'); box.className = 'mat3d'; box.id = 'mat3d';
-  box.innerHTML = `<canvas id="m3dc"></canvas><p class="p3dmsg" id="m3dmsg">${escH(tr('Loading the 3D view…'))}</p>
+  box.innerHTML = `<canvas id="m3dc"></canvas><p class="p3dkeys">${escH(tr('Click the view, then Z Q S D (W A S D) to move, space and shift to go up and down, ctrl to go faster.'))}</p><p class="p3dmsg" id="m3dmsg">${escH(tr('Loading the 3D view…'))}</p>
     <div class="p3dbar m3dbar"><label>${escH(tr('Layer'))} <input type="range" id="m3dcut" min="0" max="1" value="1"> <b id="m3dlay"></b></label>
     <label class="check" for="m3donly"><input type="checkbox" id="m3donly"> <span>${escH(tr('This layer only'))}</span></label>
     <label class="check" for="m3dpick" hidden id="m3dpickL"><input type="checkbox" id="m3dpick"> <span>${escH(tr('Only the picked block'))}</span></label>
