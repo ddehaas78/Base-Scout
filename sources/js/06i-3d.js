@@ -32,7 +32,15 @@ function d3Resources() {
     const map = {};
     for (const id in uv) { const [u, v, du, dv] = uv[id], dv2 = du !== dv && id.startsWith('block/') ? du : dv; map[ds.Identifier.create(id).toString()] = [u / n, v / n, (u + du) / n, (v + dv2) / n]; }
     const tex = new ds.TextureAtlas(g.getImageData(0, 0, n, n), map);
-    return {
+    // blocks that are a plain full cube whatever their state (stone, planks…): the faces they touch can't be seen
+    const els = m => { for (let k = 0; m && k < 30; k++) { if (m.elements) return m.elements; m = models[String(m.parent || '').replace(/^minecraft:/, '')]; } return null; };
+    const cube = name => { const e = els(models[String(name).replace(/^minecraft:/, '')]); return !!e && e.length === 1 && e[0].from.every(v => v === 0) && e[0].to.every(v => v === 16); };
+    const full = new Set();
+    for (const id in states) {
+      const v = states[id].variants; if (!v || /glass|leaves|ice$|slime|honey|spawner|vault|trial|barrier|roots|grate|beacon|scaffold/.test(id)) continue;
+      if (Object.values(v).every(x => (Array.isArray(x) ? x : [x]).every(m => cube(m.model)))) full.add('minecraft:' + id);
+    }
+    return { isFull: id => full.has(id.toString()),
       getBlockDefinition: id => defs[id.toString()], getBlockModel: id => mods[id.toString()],
       getTextureUV: id => tex.getTextureUV(id), getTextureAtlas: () => tex.getTextureAtlas(), getPixelSize: () => tex.getPixelSize(),
       getBlockFlags: () => ({ opaque: false }), getBlockProperties: () => null, getDefaultBlockProperties: () => null,
@@ -101,6 +109,43 @@ const m4t = (x, y, z) => new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x
 const m4rx = a => { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1]); };
 const m4ry = a => { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1]); };
 
+// the camera: it looks at "center" from "dist" away. Left button: look around from where it stands; right button: turn around
+// the middle ("mid"); wheel: walk forward or back (no stop). onTap: a click without moving
+function d3Controls(me, cv, mid, draw, onTap) {
+  const axes = () => { const M = m4mul(m4rx(me.pitch), m4ry(me.yaw)); return { fwd: [-M[2], -M[6], -M[10]] }; };
+  const add = (a, v, k) => { a[0] += v[0] * k; a[1] += v[1] * k; a[2] += v[2] * k; };
+  let drag = null, down = null;
+  cv.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; drag = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const look = e.buttons & 1, turn = !look && (e.buttons & 2);
+    if (!look && !turn) { drag = null; return; }   // the button was let go outside the view
+    const dx = e.clientX - drag[0], dy = e.clientY - drag[1]; drag[0] = e.clientX; drag[1] = e.clientY;
+    if (look) {   // the eye stays put, the point it looks at moves around it
+      const eye = me.center.slice(); add(eye, axes().fwd, -me.dist);
+      me.yaw += dx * 0.006; me.pitch = Math.max(-1.5, Math.min(1.5, me.pitch + dy * 0.006));
+      me.center = eye; add(me.center, axes().fwd, me.dist);
+    } else {
+      if (!drag[2]) {   // right, first move: turn around the middle, from where the eye is now
+        drag[2] = true; const eye = me.center.slice(); add(eye, axes().fwd, -me.dist);
+        const d = [mid[0] - eye[0], mid[1] - eye[1], mid[2] - eye[2]], n = Math.hypot(...d) || 1;
+        me.dist = n; me.center = mid.slice(); me.pitch = Math.asin(Math.max(-1, Math.min(1, -d[1] / n))); me.yaw = Math.atan2(d[0], -d[2]);
+      }
+      me.yaw += dx * 0.01; me.pitch = Math.max(-1.5, Math.min(1.5, me.pitch + dy * 0.01));
+    }
+    draw();
+  });
+  cv.addEventListener('pointerup', e => {
+    const tap = down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) <= 4; down = null; drag = null;
+    if (tap && onTap) onTap(e);
+  });
+  cv.addEventListener('pointercancel', () => { drag = null; down = null; });   // (not lostpointercapture: it can come after the next press)
+  cv.addEventListener('contextmenu', e => e.preventDefault());
+  const step = Math.max(1, Math.max(mid[0], mid[2]) * 0.03);
+  cv.addEventListener('wheel', e => { e.preventDefault(); add(me.center, axes().fwd, -Math.sign(e.deltaY) * step); draw(); }, { passive: false });
+}
+const d3View = me => m4mul(m4mul(m4mul(m4t(0, 0, -me.dist), m4rx(me.pitch)), m4ry(me.yaw)), m4t(-me.center[0], -me.center[1], -me.center[2]));
+
 // roofs and ceilings off: in each column, the top blocks when there is air under them (a room), like the plan from above
 function d3NoCeilings(blocks) {
   const cols = new Map();
@@ -160,47 +205,10 @@ async function d3Open(S) {
     const cut = $('p3dcut'); cut.max = size[1] - 1; cut.value = size[1] - 1;
     $('p3droof').onchange = () => { R.setStructure(build(+cut.value)); d3Draw(); };
     let t = 0; cut.oninput = () => { clearTimeout(t); t = setTimeout(() => { R.setStructure(build(+cut.value)); d3Draw(); }, 120); };   // rebuilt when the slider stops
-    // camera: it looks at "center" from "dist" away. Left button: look around from where it stands; right button: turn around
-    // the structure's middle; wheel: walk forward or back (no stop)
-    const axes = () => { const M = m4mul(m4rx(me.pitch), m4ry(me.yaw)); return { fwd: [-M[2], -M[6], -M[10]], right: [M[0], M[4], M[8]], up: [M[1], M[5], M[9]] }; };
-    const add = (a, v, k) => { a[0] += v[0] * k; a[1] += v[1] * k; a[2] += v[2] * k; };
-    let drag = null;
-    const mid = [size[0] / 2, size[1] / 2, size[2] / 2];
-    let down = null;   // the numbers let the mouse through (dragging over one still turns the view): a click without moving picks the one under it
-    cv.addEventListener('pointerdown', e => {
-      down = [e.clientX, e.clientY];
-      drag = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId);
-    });
-    cv.addEventListener('pointermove', e => {
-      if (!drag) return;
-      const look = e.buttons & 1, turn = !look && (e.buttons & 2);   // left: look around in place; right: turn around the middle
-      if (!look && !turn) { drag = null; return; }   // the button was let go outside the view
-      const dx = e.clientX - drag[0], dy = e.clientY - drag[1]; drag[0] = e.clientX; drag[1] = e.clientY;
-      if (look) {   // the eye stays put, the point it looks at moves around it
-        const eye = me.center.slice(); add(eye, axes().fwd, -me.dist);
-        me.yaw += dx * 0.006; me.pitch = Math.max(-1.5, Math.min(1.5, me.pitch + dy * 0.006));
-        me.center = eye; add(me.center, axes().fwd, me.dist);
-      } else {
-        if (!drag[2]) {   // right, first move: turn around the structure's middle, from where the eye is now 
-          drag[2] = true; const eye = me.center.slice(); add(eye, axes().fwd, -me.dist);
-          const d = [mid[0] - eye[0], mid[1] - eye[1], mid[2] - eye[2]], n = Math.hypot(...d) || 1;
-          me.dist = n; me.center = mid.slice(); me.pitch = Math.asin(Math.max(-1, Math.min(1, -d[1] / n))); me.yaw = Math.atan2(d[0], -d[2]);
-        }
-        me.yaw += dx * 0.01; me.pitch = Math.max(-1.5, Math.min(1.5, me.pitch + dy * 0.01));
-      }
-      d3Draw();
-    });
-    const stop = () => { drag = null; };
-    cv.addEventListener('pointerup', e => {
-      if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) { down = null; return; }
-      down = null;
+    d3Controls(me, cv, [size[0] / 2, size[1] / 2, size[2] / 2], d3Draw, e => {   // a click without moving: the chest number under it
       const hit = [...$('p3dmarks').querySelectorAll('[data-chest3]')].find(b => { if (b.hidden) return false; const r = b.getBoundingClientRect(); return e.clientX >= r.left - 2 && e.clientX <= r.right + 2 && e.clientY >= r.top - 2 && e.clientY <= r.bottom + 2; });
       if (hit) { planSel = +hit.dataset.chest3; renderPlan(); d3Draw(); }   // its contents, on the right
     });
-    cv.addEventListener('pointerup', stop); cv.addEventListener('pointercancel', stop);   // (not lostpointercapture: it can come after the next press)
-    cv.addEventListener('contextmenu', e => e.preventDefault());
-    const step = Math.max(1, Math.max(size[0], size[2]) * 0.015);
-    cv.addEventListener('wheel', e => { e.preventDefault(); add(me.center, axes().fwd, -Math.sign(e.deltaY) * step); d3Draw(); }, { passive: false });
     me.ro = new ResizeObserver(() => d3Draw()); me.ro.observe(cv);
     d3Draw();
   } catch (e) {
@@ -216,7 +224,7 @@ function d3Draw() {
     const { cv, R } = me, w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     R.setViewport(0, 0, w, h);
-    const view = m4mul(m4mul(m4mul(m4t(0, 0, -me.dist), m4rx(me.pitch)), m4ry(me.yaw)), m4t(-me.center[0], -me.center[1], -me.center[2]));
+    const view = d3View(me);
     R.drawStructure(view);
     const p = me.chestPos && me.chestPos[planSel];   // the chest picked: outlined
     if (p) R.drawOutline(view, [p[0] - .5, p[1] - .5, p[2] - .5]);

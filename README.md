@@ -156,6 +156,10 @@ Dépose un schematic (ou clique pour en choisir un) : `.litematic` (Litematica),
 - Chaque ligne : icône en 3D comme dans l'inventaire du jeu, nom du jeu dans la langue du site, nombre, et en dessous en stacks / shulkers.
 - **Case à cocher** pour ce que tu as déjà ; barre de progression « 3 / 11 récupérés ». « Hide what I have » cache ce qui est coché, **Search** filtre (en français aussi), **Copy what's left** copie la liste de ce qui manque.
 - La liste et les coches restent dans ce navigateur (le dernier schematic ouvert).
+- **3D view** (en haut à droite) : le schematic en 3D au-dessus de la liste, avec les vrais modèles du jeu. Clic gauche glissé : regarder autour ; clic droit glissé : tourner autour ; molette : avancer / reculer.
+  - **Layer** : n'affiche que jusqu'à cette couche ; **This layer only** : cette couche seule, pour construire couche par couche.
+  - Vue ouverte, **un clic sur un objet de la liste** (pas sur sa case) entoure ses blocs en jaune (400 au plus) et donne leur nombre, sur la couche ou en tout ; **Only the picked block** cache le reste.
+  - Le fichier déposé est gardé dans ce navigateur (IndexedDB `basescout-schematic`) pour que la 3D marche encore après un rechargement.
 
 ## Icônes
 
@@ -229,6 +233,7 @@ Pour une modification, il suffit d'ouvrir le fichier concerné (pas tout le site
 | `js/13-tooltip.js` | La bulle du nom complet quand la souris reste 0,33 s sur un bouton ou une pastille, et la bulle des objets dans les coffres (tout de suite). |
 | `js/14-materials.js` | L'onglet Materials : lecture des schematics (NBT, Litematica, Sponge, structure, MCEdit), blocs → objets, liste avec cases à cocher. |
 | `js/13a-matnames.js` | Le nom anglais du jeu de chaque bloc et objet (fait par `i18n/mat_names.py` ; leurs traductions sont dans `i18n/game.json`). |
+| `js/14b-mat3d.js` | La vue 3D de l'onglet Materials : le schematic dans le moteur 3D des plans (`js/06i-3d.js`), couche par couche, blocs d'un objet entourés, fichier gardé dans IndexedDB. |
 | `js/13b-maticons.js` | Les icônes de l'onglet Materials, dessinées comme dans l'inventaire du jeu : modèles et atlas de textures 26.3 (misode/mcmeta), faces des cubes du modèle sur un canvas, éclairage de l'inventaire ; coffres et shulkers refaits en cubes depuis leur image. |
 | `js/11-i18n.js` | La langue du site : traduit les textes affichés (généré par `i18n/build_js.py`). |
 | `js/03c-fixed.js` | La case Fixed spots (structures et biomes à des coordonnées précises) et Crack the exact seed. |
@@ -395,3 +400,4 @@ Le script télécharge cubiomes (commit `e61f905`, sa dernière version), appliq
 | v108 | Carte : le niveau de netteté 16 × 16 blocs reste actif jusqu'à 20 000 blocs à l'écran (avant : 8 600), et le 64 × 64 jusqu'à 60 000 (avant : 34 500) |
 | v109 | Nouvel onglet **Materials** à côté de Villager : dépose un schematic (.litematic, .schem, .nbt, ancien .schematic) pour avoir la liste de tout ce qu'il faut récupérer (portes, lits, dalles doubles, torches murales, cultures… comptés comme des objets), avec cases à cocher, progression, recherche et copie de ce qui manque ; noms de tous les blocs et objets dans les 8 langues ; icônes en grand (48 px) |
 | v110 | Materials : chaque bloc est dessiné en 3D comme dans l'inventaire du jeu (escaliers, dalles, barrières, portes, lits, coffres, boîtes de shulker, herbe et feuilles teintées, verre…), à partir des vrais modèles et textures 26.3 (`js/13b-maticons.js`, téléchargés une fois depuis misode/mcmeta) ; les objets plats gardent leur image du jeu. Corrigé : avec une liste déjà gardée, l'onglet plantait au démarrage et tous les schematics donnaient « could not be read » (les fichiers des icônes et des noms se chargent maintenant avant celui de la liste : `13a-matnames.js`, `13b-maticons.js`) |
+| v111 | Materials : bouton **3D view**, le schematic en 3D avec les vrais modèles du jeu, couche par couche (« This layer only »), et un clic sur un objet de la liste entoure ses blocs (avec leur nombre sur la couche) ; le fichier est gardé dans le navigateur pour que la 3D marche après un rechargement. Les lecteurs de schematic gardent maintenant la place de chaque bloc. Icônes des coffres en cuivre (toutes oxydations, cirés ou non) et des statues de golem de cuivre. Les commandes de caméra 3D sont partagées avec la vue des structures (`d3Controls`) |

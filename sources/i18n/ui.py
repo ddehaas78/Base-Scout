@@ -437,4 +437,10 @@ UI = {
 "Copy failed": ["La copie a échoué", "No se pudo copiar", "Kopieren fehlgeschlagen", "Copia non riuscita", "Falha ao copiar", "Nie udało się skopiować", "Kopiëren mislukt"],
 "Oak, glass…": ["Chêne, verre…", "Roble, vidrio…", "Eiche, Glas…", "Quercia, vetro…", "Carvalho, vidro…", "Dąb, szkło…", "Eik, glas…"],
 "Schematic loaded": ["Schematic chargé", "Esquemático cargado", "Schematic geladen", "Schematic caricato", "Esquemático carregado", "Schemat wczytany", "Schematic geladen"],
+"Layer": ["Couche", "Capa", "Schicht", "Strato", "Camada", "Warstwa", "Laag"],
+"This layer only": ["Cette couche seule", "Solo esta capa", "Nur diese Schicht", "Solo questo strato", "Só esta camada", "Tylko ta warstwa", "Alleen deze laag"],
+"Only the picked block": ["Seulement le bloc choisi", "Solo el bloque elegido", "Nur der gewählte Block", "Solo il blocco scelto", "Só o bloco escolhido", "Tylko wybrany blok", "Alleen het gekozen blok"],
+"Click an item in the list: its blocks get outlined.": ["Clique un objet de la liste : ses blocs sont entourés.", "Haz clic en un objeto de la lista: sus bloques se marcan.", "Klicke ein Objekt in der Liste an: seine Blöcke werden umrandet.", "Clicca un oggetto della lista: i suoi blocchi vengono contornati.", "Clique num item da lista: os seus blocos ficam contornados.", "Kliknij przedmiot na liście: jego bloki zostaną obrysowane.", "Klik op een item in de lijst: de blokken worden omlijnd."],
+"Drop the schematic again to see it in 3D.": ["Redépose le schematic pour le voir en 3D.", "Vuelve a soltar el esquemático para verlo en 3D.", "Lege die Schematic erneut ab, um sie in 3D zu sehen.", "Rilascia di nuovo lo schematic per vederlo in 3D.", "Larga o esquemático outra vez para o ver em 3D.", "Upuść schemat ponownie, aby zobaczyć go w 3D.", "Sleep het schematic opnieuw hierheen om het in 3D te zien."],
+"on this layer": ["sur cette couche", "en esta capa", "auf dieser Schicht", "su questo strato", "nesta camada", "na tej warstwie", "op deze laag"],
 }

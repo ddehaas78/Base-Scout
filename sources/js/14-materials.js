@@ -45,26 +45,42 @@ function matState(s) {
   return [m[1], props];
 }
 
-// ---- the formats: each gives a Map "name|props" → count of blocks ----
-function matCountStates(get, n, pal) {   // pal: index → [name, props]
-  const counts = new Array(pal.length).fill(0);
-  for (let i = 0; i < n; i++) { const k = get(i); if (k < counts.length) counts[k]++; }
-  return pal.map((s, i) => [s[0], s[1], counts[i]]).filter(x => x[2]);
+// ---- the formats: each gives every block with its place, { pal: [[name, props]], X, Y, Z, S, n } (S: index in pal) ----
+function matGrid() {
+  let cap = 1 << 14, n = 0, X = new Int32Array(cap), Y = new Int32Array(cap), Z = new Int32Array(cap), S = new Int32Array(cap);
+  const grow = A => { const B = new Int32Array(cap); B.set(A); return B; };
+  return {
+    add(x, y, z, k) {
+      if (n === cap) { cap *= 2; X = grow(X); Y = grow(Y); Z = grow(Z); S = grow(S); }
+      X[n] = x; Y[n] = y; Z[n] = z; S[n++] = k;
+    },
+    done(pal) { return { pal, X: X.subarray(0, n), Y: Y.subarray(0, n), Z: Z.subarray(0, n), S: S.subarray(0, n), n }; },
+  };
 }
+const MAT_AIR = new Set(['air', 'cave_air', 'void_air', 'structure_void']);
+const matAirs = pal => pal.map(s => !s || MAT_AIR.has(s[0]));
 function matLitematic(root) {
-  const out = [];
+  const G = matGrid(), pal = [], key = new Map();
   for (const R of Object.values(root.Regions || {})) {
-    const pal = (R.BlockStatePalette || []).map(e => [String(e.Name).replace(/^minecraft:/, ''), e.Properties || {}]);
-    const n = Math.abs(R.Size.x * R.Size.y * R.Size.z), L = R.BlockStates.longs;
-    const bits = Math.max(2, 32 - Math.clz32(pal.length - 1)), mask = bits >= 32 ? 0xffffffff : (1 << bits) - 1;
+    const local = (R.BlockStatePalette || []).map(e => {   // regions have their own palettes: one for the whole file
+      const st = [String(e.Name).replace(/^minecraft:/, ''), e.Properties || {}], k = st[0] + JSON.stringify(st[1]);
+      if (!key.has(k)) { key.set(k, pal.length); pal.push(st); }
+      return key.get(k);
+    });
+    const air = matAirs(local.map(i => pal[i]));
+    const sx = R.Size.x, sy = R.Size.y, sz = R.Size.z, ax = Math.abs(sx), ay = Math.abs(sy), az = Math.abs(sz);
+    const P = R.Position || { x: 0, y: 0, z: 0 }, ox = P.x + (sx < 0 ? sx + 1 : 0), oy = P.y + (sy < 0 ? sy + 1 : 0), oz = P.z + (sz < 0 ? sz + 1 : 0);
+    const n = ax * ay * az, L = R.BlockStates.longs;
+    const bits = Math.max(2, 32 - Math.clz32(local.length - 1)), mask = bits >= 32 ? 0xffffffff : (1 << bits) - 1;
     const word = w => L[w] || 0;   // 32-bit words, lowest first
-    out.push(...matCountStates(i => {   // values packed one after the other, across longs (Litematica's way)
+    for (let i = 0; i < n; i++) {   // values packed one after the other, across longs (Litematica's way)
       const bit = i * bits, w = bit >>> 5, o = bit & 31;
-      const v = o + bits <= 32 ? word(w) >>> o : (word(w) >>> o) | (word(w + 1) << (32 - o));
-      return (v & mask) >>> 0;
-    }, n, pal));
+      const v = ((o + bits <= 32 ? word(w) >>> o : (word(w) >>> o) | (word(w + 1) << (32 - o))) & mask) >>> 0;
+      if (v >= local.length || air[v]) continue;
+      G.add(ox + i % ax, oy + Math.floor(i / (ax * az)), oz + Math.floor(i / ax) % az, local[v]);
+    }
   }
-  return out;
+  return G.done(pal);
 }
 function matSponge(root) {
   const S = root.Schematic || root;
@@ -73,38 +89,45 @@ function matSponge(root) {
   const data = B.Data || S.BlockData; if (!data) return null;
   const pal = []; for (const [k, i] of Object.entries(palObj)) pal[i] = matState(k);
   for (let i = 0; i < pal.length; i++) if (!pal[i]) pal[i] = ['air', {}];
-  const n = S.Width * S.Height * S.Length, vals = new Int32Array(n);
-  for (let i = 0, p = 0; i < n && p < data.length; i++) {   // varints
+  const air = matAirs(pal), W = S.Width, L = S.Length, n = W * S.Height * L, G = matGrid();
+  for (let i = 0, p = 0; i < n && p < data.length; i++) {   // varints, x first, then z, then y
     let v = 0, s = 0, byte;
     do { byte = data[p++] & 0xff; v |= (byte & 0x7f) << s; s += 7; } while (byte & 0x80);
-    vals[i] = v;
+    if (v < pal.length && !air[v]) G.add(i % W, Math.floor(i / (W * L)), Math.floor(i / W) % L, v);
   }
-  return matCountStates(i => vals[i], n, pal);
+  return G.done(pal);
 }
 function matStructure(root) {
   const palList = root.palette || (root.palettes && root.palettes[0]); if (!palList || !root.blocks) return null;
   const pal = palList.map(e => [String(e.Name || e.id).replace(/^minecraft:/, ''), e.Properties || e.properties || {}]);
-  return matCountStates(i => root.blocks[i].state, root.blocks.length, pal);
+  const air = matAirs(pal), G = matGrid();
+  for (const b of root.blocks) if (b.state < pal.length && !air[b.state]) G.add(b.pos[0], b.pos[1], b.pos[2], b.state);
+  return G.done(pal);
 }
 function matLegacy(root) {
   if (!root.Blocks || !root.Data) return null;
-  const ids = root.Blocks, data = root.Data, add = root.AddBlocks || root.Add;
+  const ids = root.Blocks, data = root.Data, add = root.AddBlocks || root.Add, W = root.Width, L = root.Length;
   let map = null;   // Schematica writes its own numbers → names
   if (root.SchematicaMapping) { map = {}; for (const [k, v] of Object.entries(root.SchematicaMapping)) map[v] = k.replace(/^minecraft:/, ''); }
-  const counts = new Map();
+  const pal = [], key = new Map(), G = matGrid();
   for (let i = 0; i < ids.length; i++) {
     let id = ids[i] & 0xff;
     if (add) id |= ((add[i >> 1] >> ((i & 1) ? 0 : 4)) & 0xf) << 8;
-    const key = id + ':' + (data[i] & 0xf);
-    counts.set(key, (counts.get(key) || 0) + 1);
+    const k = id * 16 + (data[i] & 0xf);
+    let s = key.get(k);
+    if (s === undefined) {
+      const d = data[i] & 0xf, st = map ? [map[id] || 'unknown_' + id, legacyProps(map[id], d)] : legacyState(id, d);
+      s = st && !MAT_AIR.has(st[0]) ? pal.push(st) - 1 : -1; key.set(k, s);
+    }
+    if (s >= 0) G.add(i % W, Math.floor(i / (W * L)), Math.floor(i / W) % L, s);
   }
-  const out = [];
-  for (const [key, c] of counts) {
-    const [id, d] = key.split(':').map(Number);
-    const s = map ? [map[id] || 'unknown_' + id, legacyProps(map[id], d)] : legacyState(id, d);
-    if (s) out.push([s[0], s[1], c]);
-  }
-  return out;
+  return G.done(pal);
+}
+// how many of each block state
+function matStates(g) {
+  const c = new Array(g.pal.length).fill(0);
+  for (let i = 0; i < g.n; i++) c[g.S[i]]++;
+  return g.pal.map((s, i) => [s[0], s[1], c[i]]).filter(x => x[2]);
 }
 
 // ---- old block numbers (before 1.13) → today's names (the usual building blocks) ----
@@ -173,40 +196,46 @@ const MAT_AS = {   // blocks placed with another item
   infested_cobblestone: 'cobblestone', infested_stone_bricks: 'stone_bricks', infested_deepslate: 'deepslate', redstone_lamp: 'redstone_lamp', lit_furnace: 'furnace',
   chorus_plant: 'chorus_fruit', water_cauldron: 'cauldron', lava_cauldron: 'cauldron', powder_snow_cauldron: 'cauldron', budding_amethyst: 'amethyst_block',
 };
+// one block → the items it is placed with: [[id, how many]]
+function matItemOf(name0, P) {
+  let name = name0;
+  if (MAT_SKIP.has(name) || name.startsWith('unknown_')) return [];
+  if (P.half === 'upper' || P.part === 'head') return [];   // doors, tall flowers, beds: counted once, by their lower part
+  if (name.startsWith('potted_')) { const f = name.slice(7); return [['flower_pot', 1], [f === 'azalea_bush' ? 'azalea' : f === 'flowering_azalea_bush' ? 'flowering_azalea' : f, 1]]; }
+  if (/_wall_sign$/.test(name)) name = name.replace('_wall_sign', '_sign');
+  else if (/_wall_hanging_sign$/.test(name)) name = name.replace('_wall_hanging_sign', '_hanging_sign');
+  else if (/_wall_banner$/.test(name)) name = name.replace('_wall_banner', '_banner');
+  else if (/_wall_head$|_wall_skull$/.test(name)) name = name.replace('_wall_', '_');
+  else if (/_wall_fan$/.test(name)) name = name.replace('_wall_fan', '_fan');
+  else if (MAT_AS[name]) name = MAT_AS[name];
+  let n = 1;
+  if (P.type === 'double' && /slab$/.test(name)) n = 2;
+  if (P.candles) n = +P.candles;
+  if (P.pickles) n = +P.pickles;
+  if (P.eggs) n = +P.eggs;
+  if (P.flower_amount) n = +P.flower_amount;
+  if (P.segment_amount) n = +P.segment_amount;
+  if (name === 'snow' && P.layers) n = +P.layers;
+  return [[name, n]];
+}
 function matItems(states) {
-  const items = new Map(), add = (id, n) => { if (n > 0) items.set(id, (items.get(id) || 0) + n); };
-  for (const [name0, P, c] of states) {
-    let name = name0;
-    if (MAT_SKIP.has(name) || name.startsWith('unknown_')) continue;
-    if (P.half === 'upper' || P.part === 'head') continue;   // doors, tall flowers, beds: counted once, by their lower part
-    if (name.startsWith('potted_')) { add('flower_pot', c); add(name.slice(7) === 'azalea_bush' ? 'azalea' : name.slice(7) === 'flowering_azalea_bush' ? 'flowering_azalea' : name.slice(7), c); continue; }
-    if (/_wall_sign$/.test(name)) name = name.replace('_wall_sign', '_sign');
-    else if (/_wall_hanging_sign$/.test(name)) name = name.replace('_wall_hanging_sign', '_hanging_sign');
-    else if (/_wall_banner$/.test(name)) name = name.replace('_wall_banner', '_banner');
-    else if (/_wall_head$|_wall_skull$/.test(name)) name = name.replace('_wall_', '_');
-    else if (/_wall_fan$/.test(name)) name = name.replace('_wall_fan', '_fan');
-    else if (MAT_AS[name]) name = MAT_AS[name];
-    let n = c;
-    if (P.type === 'double' && /slab$/.test(name)) n = 2 * c;
-    if (P.candles) n = c * +P.candles;
-    if (P.pickles) n = c * +P.pickles;
-    if (P.eggs) n = c * +P.eggs;
-    if (P.flower_amount) n = c * +P.flower_amount;
-    if (P.segment_amount) n = c * +P.segment_amount;
-    if (name === 'snow' && P.layers) n = c * +P.layers;
-    add(name, n);
-  }
+  const items = new Map();
+  for (const [name, P, c] of states) for (const [id, n] of matItemOf(name, P)) items.set(id, (items.get(id) || 0) + n * c);
   return [...items].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 }
 
 // ---- reading a dropped file ----
-async function matRead(file) {
-  const raw = await matUnzip(await file.arrayBuffer()), root = matNbt(raw);
-  const states = root.Regions ? matLitematic(root) : (root.Schematic || root.Palette || root.BlockData) ? matSponge(root)
+async function matParse(buf) {
+  const root = matNbt(await matUnzip(buf));
+  const grid = root.Regions ? matLitematic(root) : (root.Schematic || root.Palette || root.BlockData) ? matSponge(root)
     : (root.palette || root.palettes) && root.blocks ? matStructure(root) : matLegacy(root);
-  if (!states) throw new Error('Unknown schematic format');
+  if (!grid) throw new Error('Unknown schematic format');
+  return { root, grid };
+}
+async function matRead(file) {
+  const buf = await file.arrayBuffer(), { root, grid } = await matParse(buf);
   const meta = root.Metadata || {};
-  return { name: String(meta.Name || file.name.replace(/\.[^.]+$/, '')), file: file.name, items: matItems(states) };
+  return { name: String(meta.Name || file.name.replace(/\.[^.]+$/, '')), file: file.name, items: matItems(matStates(grid)), grid, buf };
 }
 
 // ---- the list ----
@@ -267,7 +296,10 @@ $('matList').addEventListener('change', e => {
 });
 async function matLoad(file) {
   if (!file) return;
-  try { const R = await matRead(file); MAT = { ...R, have: {} }; matSave(); renderMat(); toast('Schematic loaded'); }
+  try {
+    const { grid, buf, ...R } = await matRead(file);
+    MAT = { ...R, have: {} }; MATG = grid; matSave(); matKeep(buf); m3dClose(); renderMat(); toast('Schematic loaded');
+  }
   catch (err) { console.error(err); toast('This file could not be read as a schematic.', 'bad'); }
 }
 $('matFile').onchange = e => { matLoad(e.target.files[0]); e.target.value = ''; };
@@ -285,5 +317,5 @@ $('matCopy').onclick = () => {   // the list as text: what's left to gather
   const txt = MAT.name + '\n' + left.map(([id, n]) => `${tr(matName(id))}: ${n}`).join('\n');
   navigator.clipboard.writeText(txt).then(() => toast('List copied'), () => toast('Copy failed', 'bad'));
 };
-$('matClear').onclick = () => { MAT = null; matSave(); renderMat(); };
+$('matClear').onclick = () => { MAT = null; MATG = null; matSave(); matKeep(null); m3dClose(); renderMat(); };
 try { renderMat(); } catch (e) { console.error(e); }   // a list kept from last time: shown at once (a fault here must not stop the page)

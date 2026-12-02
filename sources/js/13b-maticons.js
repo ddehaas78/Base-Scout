@@ -124,12 +124,25 @@ function miChestModel(tex) {
     elements: [el([1, 0, 1], [15, 10, 15], miBoxUV(0, 19, 14, 10, 14)), el([1, 9, 1], [15, 14, 15], miBoxUV(0, 0, 14, 5, 14)), el([7, 7, 0], [9, 11, 1], miBoxUV(0, 0, 2, 4, 1))] };
 }
 const MI_CHESTS = { chest: 'entity/chest/normal', trapped_chest: 'entity/chest/trapped', ender_chest: 'entity/chest/ender' };
+const miCopper = (id, what) => { const m = new RegExp('^(?:waxed_)?(?:(exposed|weathered|oxidized)_)?copper_' + what + '$').exec(id); return m ? (m[1] ? '_' + m[1] : '') : null; };
+// the copper golem statue, from its entity picture (64 px), standing
+function miGolemModel(tex) {
+  const el = (from, to, uv) => ({ from, to, faces: Object.fromEntries(Object.entries(uv).map(([f, u]) => [f, { texture: '#c', uv: u.map(v => v / 4) }])) });
+  return { textures: { c: tex }, gui: null, elements: [
+    el([4, 0, 6], [8, 5, 10], miBoxUV(0, 27, 4, 5, 4)), el([8, 0, 6], [12, 5, 10], miBoxUV(16, 27, 4, 5, 4)),   // legs
+    el([4, 5, 5], [12, 11, 11], miBoxUV(0, 15, 8, 6, 6)),   // body
+    el([1, 1, 6], [4, 11, 10], miBoxUV(36, 16, 3, 10, 4)), el([12, 1, 6], [15, 11, 10], miBoxUV(50, 16, 3, 10, 4)),   // arms
+    el([4, 11, 3], [12, 16, 13], miBoxUV(0, 0, 8, 5, 10)) ] };   // head
+}
 const MI_CACHE = new Map();
 async function miIcon(id) {   // → data URL, or null when the game draws it some other way
   if (MI_CACHE.has(id)) return MI_CACHE.get(id);
   const R = await miResources(), def = R.items[id];
   let url = null;
-  if (MI_CHESTS[id] && R.uv[MI_CHESTS[id]]) url = miDraw3d(R, [{ M: miChestModel(MI_CHESTS[id]) }]);
+  const cc = miCopper(id, 'chest'), cg = miCopper(id, 'golem_statue');
+  const chest = MI_CHESTS[id] || (cc != null && 'entity/chest/copper' + cc), golem = cg != null && 'entity/copper_golem/copper_golem' + cg;
+  if (chest && R.uv[chest]) url = miDraw3d(R, [{ M: miChestModel(chest) }]);
+  else if (golem && R.uv[golem]) url = miDraw3d(R, [{ M: miGolemModel(golem) }]);
   else if (/shulker_box$/.test(id) && R.uv['block/' + id]) {   // shulker boxes: a cube of their own colour
     const t = 'block/' + id;
     url = miDraw3d(R, [{ M: { textures: { a: t }, gui: null, elements: [{ from: [0, 0, 0], to: [16, 16, 16], faces: Object.fromEntries(['up', 'down', 'north', 'south', 'east', 'west'].map(f => [f, { texture: '#a' }])) }] } }]);
