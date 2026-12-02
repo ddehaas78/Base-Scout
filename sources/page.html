@@ -15,6 +15,7 @@
       <button type="button" role="tab" id="tabMap" aria-selected="false" aria-controls="paneMap">Seed map</button>
       <button type="button" role="tab" id="tabFind" aria-selected="true" aria-controls="paneFind">Spot finder</button>
       <button type="button" role="tab" id="tabLib" aria-selected="false" aria-controls="paneLib">Villager</button>
+      <button type="button" role="tab" id="tabMat" aria-selected="false" aria-controls="paneMat">Materials</button>
     </nav>
     <div class="seedbar">
       <label class="fld" for="ver">Java version <select id="ver" title="The version the world was made in. Generation follows it."></select></label>
@@ -185,6 +186,29 @@
       </div>
     </div>
     <p class="caveat">Maps follow the Java version picked at the top. Each colour is a biome; hover to read its name. Drag to move, scroll or pinch to zoom. In the End, dark is void: the main island is exact, outer islands are drawn from their biomes, so small floating islands don't show.</p>
+  </section>
+
+  <section class="pane" id="paneMat" role="tabpanel" aria-labelledby="tabMat" hidden>
+    <div class="libwrap matwrap">
+      <aside class="panel">
+        <div class="sec">
+          <h2>Schematic</h2>
+          <label class="matdrop" id="matDrop"><input type="file" id="matFile" accept=".litematic,.schem,.schematic,.nbt">
+            <b>Drop a schematic here</b><span>or click to pick one</span><small>.litematic · .schem · .schematic · .nbt</small></label>
+          <p class="hint">Everything you need to build it, as items: one door for its two halves, two slabs for a double slab, seeds for crops. Water, lava and air are left out. Your ticks are kept in this browser.</p>
+        </div>
+        <div class="sec" id="matTools">
+          <label class="fld"><span>Search</span><input id="matFind" placeholder="Oak, glass…" autocomplete="off"></label>
+          <label class="check"><input type="checkbox" id="matHide"> Hide what I have</label>
+          <div class="minibtns"><button type="button" id="matAll">Tick all</button><button type="button" id="matNone">Untick all</button><button type="button" id="matCopy" title="Copy what's left to gather, as text">Copy what's left</button><button type="button" id="matClear">Close</button></div>
+        </div>
+      </aside>
+      <div class="panel matright">
+        <div id="matHead" hidden><h2 id="matTitle"></h2><div class="matprog"><span id="matProgress"></span><div class="matbar"><i id="matBar"></i></div></div></div>
+        <p class="hint" id="matEmpty">No schematic yet: drop one on the left.</p>
+        <div class="matlist" id="matList"></div>
+      </div>
+    </div>
   </section>
 
   <section class="pane" id="paneLib" role="tabpanel" aria-labelledby="tabLib" hidden>

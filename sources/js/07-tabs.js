@@ -2,10 +2,10 @@
 let curTab = 'find', ready = false;
 function setTab(t) {
   curTab = t;
-  $('tabFind').setAttribute('aria-selected', t === 'find'); $('tabMap').setAttribute('aria-selected', t === 'map'); $('tabLib').setAttribute('aria-selected', t === 'lib');
-  $('paneFind').hidden = t !== 'find'; $('paneMap').hidden = t !== 'map'; $('paneLib').hidden = t !== 'lib';
+  for (const [id, k] of [['Find', 'find'], ['Map', 'map'], ['Lib', 'lib'], ['Mat', 'mat']]) { $('tab' + id).setAttribute('aria-selected', t === k); $('pane' + id).hidden = t !== k; }
   try { localStorage.setItem('basescout.tab', t); } catch {}
   if (t === 'lib') { renderLib(); return; }
+  if (t === 'mat') return;   // Materials: js/14-materials.js
   const M = t === 'map' ? xMap : findMap;
   M.size();
   if (t === 'map' && xRestore) { xMap.view.s = xRestore.s; xMap.centerOn(xRestore.x, xRestore.z); xRestore = null; xFirst = false; }
@@ -15,6 +15,7 @@ function setTab(t) {
 $('tabFind').onclick = () => setTab('find');
 $('tabMap').onclick = () => setTab('map');
 $('tabLib').onclick = () => setTab('lib');
+$('tabMat').onclick = () => setTab('mat');
 
 // ---------- seed changes ----------
 let lastSeed = null, seedT;
