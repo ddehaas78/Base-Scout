@@ -107,11 +107,11 @@ function miDraw3d(R, parts) {
   }
   return c.toDataURL();
 }
-function miDrawFlat(R, M) {
-  const layers = Object.keys(M.textures).filter(k => /^layer\d+$/.test(k)).sort().map(k => R.uv[miBare(miRef(M.textures[k]))]).filter(Boolean);
+function miDrawFlat(R, M, tint) {   // tint: the colour of the first layer (grass, vines, lily pads…)
+  const layers = Object.keys(M.textures).filter(k => /^layer\d+$/.test(k)).sort().map(k => [k, R.uv[miBare(miRef(M.textures[k]))]]).filter(l => l[1]);
   if (!layers.length) return null;
   const c = document.createElement('canvas'); c.width = c.height = MI_SIZE; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
-  for (const [x, y, w, h] of layers) g.drawImage(R.atlas, x, y, w, Math.min(w, h), 0, 0, MI_SIZE, MI_SIZE);
+  for (const [k, [x, y, w, h]] of layers) g.drawImage(k === 'layer0' && tint != null ? miShade(R, 1, tint) : R.atlas, x, y, w, Math.min(w, h), 0, 0, MI_SIZE, MI_SIZE);
   return c.toDataURL();
 }
 // chests are drawn by the game's own code from their entity picture: the same shape, as cubes (the picture is 64 px: uv = px / 4)
@@ -187,7 +187,7 @@ async function miIcon(id) {   // → data URL, or null when the game draws it so
   else if (def) {
     const parts = miParts(def.model).map(p => ({ ...p, M: miModel(R, p.model) }));
     const solid = parts.filter(p => p.M.elements);
-    url = solid.length ? miDraw3d(R, solid) : parts[0] ? miDrawFlat(R, parts[0].M) : null;
+    url = solid.length ? miDraw3d(R, solid) : parts[0] ? miDrawFlat(R, parts[0].M, parts[0].tint) : null;
   }
   MI_CACHE.set(id, url); return url;
 }

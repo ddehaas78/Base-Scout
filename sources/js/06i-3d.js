@@ -155,21 +155,15 @@ function d3Controls(me, cv, mid, draw, onTap) {
   cv.addEventListener('contextmenu', e => e.preventDefault());
   const step = Math.max(1, Math.max(mid[0], mid[2]) * 0.03);
   cv.addEventListener('wheel', e => { e.preventDefault(); add(me.center, axes().fwd, -Math.sign(e.deltaY) * step); draw(); }, { passive: false });
-  // keys, like flying in creative: Z Q S D on a French keyboard (W A S D elsewhere: the key's place counts, not its letter),
-  // arrows too, space up, shift down, ctrl faster. The view takes the keys once clicked
+  // Z (W on a QWERTY keyboard: the key's place counts, not its letter) or the up arrow: walk forward where the view looks
   cv.tabIndex = 0;
   cv.addEventListener('pointerdown', () => cv.focus({ preventScroll: true }));
-  const held = new Set(), KEYS = { KeyW: 1, ArrowUp: 1, KeyS: 1, ArrowDown: 1, KeyA: 1, ArrowLeft: 1, KeyD: 1, ArrowRight: 1, Space: 1, ShiftLeft: 1, ShiftRight: 1, ControlLeft: 1, ControlRight: 1 };
+  const held = new Set(), KEYS = { KeyW: 1, ArrowUp: 1 };
   let last = 0;
   const fly = t => {
     if (!held.size || !cv.isConnected) { last = 0; return; }
     const dt = last ? Math.min(0.1, (t - last) / 1000) : 0; last = t;
-    const f = axes().fwd, h = Math.hypot(f[0], f[2]) || 1, fw = [f[0] / h, 0, f[2] / h], rt = [-fw[2], 0, fw[0]];
-    const v = Math.max(6, Math.max(mid[0], mid[2]) * 0.6) * (held.has('ControlLeft') || held.has('ControlRight') ? 3 : 1) * dt;
-    const k = (...c) => c.some(x => held.has(x)) ? 1 : 0;
-    add(me.center, fw, (k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown')) * v);
-    add(me.center, rt, (k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft')) * v);
-    me.center[1] += (k('Space') - k('ShiftLeft', 'ShiftRight')) * v;
+    add(me.center, axes().fwd, Math.max(6, Math.max(mid[0], mid[2]) * 0.6) * dt);
     draw(); requestAnimationFrame(fly);
   };
   cv.addEventListener('keydown', e => {
@@ -216,7 +210,7 @@ async function d3Open(S) {
   if (!await d3Ask(v)) return;
   d3Close();
   const box = document.createElement('div'); box.className = 'p3d'; box.id = 'p3d';
-  box.innerHTML = `<canvas id="p3dc"></canvas><p class="p3dkeys">${escH(tr('Click the view, then Z Q S D (W A S D) to move, space and shift to go up and down, ctrl to go faster.'))}</p><div class="p3dmarks" id="p3dmarks"></div><p class="p3dmsg" id="p3dmsg">${escH(tr('Loading the 3D view…'))}</p>
+  box.innerHTML = `<canvas id="p3dc"></canvas><p class="p3dkeys">${escH(tr('Click the view, then hold Z (W on a QWERTY keyboard) to move forward.'))}</p><div class="p3dmarks" id="p3dmarks"></div><p class="p3dmsg" id="p3dmsg">${escH(tr('Loading the 3D view…'))}</p>
     <div class="p3dbar"><label class="check" for="p3droof"><input type="checkbox" id="p3droof" checked> <span>${escH(tr('No ceilings'))}</span></label><label>${escH(tr('Cut above'))} <input type="range" id="p3dcut" min="0" max="1" value="1"></label><button type="button" id="p3dback">${escH(tr('Top view'))}</button></div>`;
   v.append(box);
   $('p3dback').onclick = d3Close;
