@@ -806,7 +806,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 #matTools { display: grid; gap: 8px; }
 .matright { display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 8px; min-width: 0; min-height: 0; }
 #matHead[hidden], #matEmpty[hidden] { display: none; }
-#matHead h2 { margin: 0 0 6px; }
+#matHead h2 { margin: 0 0 6px; color: #fff; font-size: 18px; }
 .matprog { display: grid; gap: 4px; font: 13px var(--mc); color: #e0e0e0; } .matprog b { color: #55ff55; font-weight: normal; }
 .matbar { height: 8px; background: #2b2b2b; box-shadow: inset 0 0 0 1px #000; } .matbar i { display: block; height: 100%; width: 0; background: #55ff55; transition: width .2s; }
 .matlist { min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 4px; align-content: start; padding-right: 4px;
@@ -827,10 +827,12 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .mattop { display: flex; align-items: center; gap: 12px; }
 .mattop h2 { flex: 1; min-width: 0; margin: 0; color: #fff; font-size: 18px; }
 #mat3dBtn.on { color: #ffff55; }
-.mat3d { position: relative; height: min(62vh, 640px); margin: 10px 0 12px; background: #0b0d10; border: 2px solid #000; }
+.mat3d { position: relative; height: min(62vh, 640px); background: #0b0d10; border: 2px solid #000; }
+.mat3dbtn { display: block; width: 100%; margin-top: 8px; }
 .mat3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
 .m3dbar { flex-wrap: wrap; }
 .m3dbar input[type=range] { width: 220px; }
+.m3dbar { justify-content: flex-start; row-gap: 4px; }
 .m3dbar b { font: 13px var(--mc); color: #ffff55; min-width: 64px; display: inline-block; }
 .m3dinfo { font-size: 12px; color: #e0e0e0; }
 .matrow.sel { outline: 3px solid #ffff55; outline-offset: -3px; }
@@ -1038,10 +1040,11 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
           <label class="fld"><span>Search</span><input id="matFind" placeholder="Oak, glass…" autocomplete="off"></label>
           <label class="check"><input type="checkbox" id="matHide"> Hide what I have</label>
           <div class="minibtns"><button type="button" id="matAll">Tick all</button><button type="button" id="matNone">Untick all</button><button type="button" id="matCopy" title="Copy what's left to gather, as text">Copy what's left</button><button type="button" id="matClear">Close</button></div>
+          <button type="button" id="mat3dBtn" class="mat3dbtn">3D view</button>
         </div>
       </aside>
       <div class="panel matright">
-        <div id="matHead" hidden><div class="mattop"><h2 id="matTitle"></h2><button type="button" id="mat3dBtn">3D view</button></div><div class="matprog"><span id="matProgress"></span><div class="matbar"><i id="matBar"></i></div></div></div>
+        <div id="matHead" hidden><h2 id="matTitle"></h2><div class="matprog"><span id="matProgress"></span><div class="matbar"><i id="matBar"></i></div></div></div>
         <p class="hint" id="matEmpty">No schematic yet: drop one on the left.</p>
         <div class="matlist" id="matList"></div>
       </div>
@@ -5647,7 +5650,7 @@ const m4rx = a => { const c = Math.cos(a), s = Math.sin(a); return new Float32Ar
 const m4ry = a => { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1]); };
 
 // the camera: it looks at "center" from "dist" away. Left button: look around from where it stands; right button: turn around
-// the middle ("mid"); wheel: walk forward or back (no stop). onTap: a click without moving
+// the point it looks at (no jump, even after walking with Z); wheel: walk forward or back (no stop). onTap: a click without moving
 function d3Controls(me, cv, mid, draw, onTap) {
   const axes = () => { const M = m4mul(m4rx(me.pitch), m4ry(me.yaw)); return { fwd: [-M[2], -M[6], -M[10]] }; };
   const add = (a, v, k) => { a[0] += v[0] * k; a[1] += v[1] * k; a[2] += v[2] * k; };
@@ -5662,12 +5665,7 @@ function d3Controls(me, cv, mid, draw, onTap) {
       const eye = me.center.slice(); add(eye, axes().fwd, -me.dist);
       me.yaw += dx * 0.006; me.pitch = Math.max(-1.5, Math.min(1.5, me.pitch + dy * 0.006));
       me.center = eye; add(me.center, axes().fwd, me.dist);
-    } else {
-      if (!drag[2]) {   // right, first move: turn around the middle, from where the eye is now
-        drag[2] = true; const eye = me.center.slice(); add(eye, axes().fwd, -me.dist);
-        const d = [mid[0] - eye[0], mid[1] - eye[1], mid[2] - eye[2]], n = Math.hypot(...d) || 1;
-        me.dist = n; me.center = mid.slice(); me.pitch = Math.asin(Math.max(-1, Math.min(1, -d[1] / n))); me.yaw = Math.atan2(d[0], -d[2]);
-      }
+    } else {   // right: the point looked at stays put, the eye goes round it
       me.yaw += dx * 0.01; me.pitch = Math.max(-1.5, Math.min(1.5, me.pitch + dy * 0.01));
     }
     draw();
@@ -7600,7 +7598,7 @@ async function m3dOpen() {
     <label class="check" for="m3donly"><input type="checkbox" id="m3donly"> <span>${escH(tr('This layer only'))}</span></label>
     <label class="check" for="m3dpick" hidden id="m3dpickL"><input type="checkbox" id="m3dpick"> <span>${escH(tr('Only the picked block'))}</span></label>
     <span id="m3dinfo" class="m3dinfo">${escH(tr('Click an item in the list: its blocks get outlined.'))}</span></div>`;
-  $('matHead').after(box); $('mat3dBtn').classList.add('on');
+  $('matHead').after(box);   // above the list $('mat3dBtn').classList.add('on');
   const me = M3 = { pick: null };
   try {
     const [res, g] = await Promise.all([d3Resources(), matGridNow()]);

@@ -124,7 +124,7 @@ const m4rx = a => { const c = Math.cos(a), s = Math.sin(a); return new Float32Ar
 const m4ry = a => { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1]); };
 
 // the camera: it looks at "center" from "dist" away. Left button: look around from where it stands; right button: turn around
-// the middle ("mid"); wheel: walk forward or back (no stop). onTap: a click without moving
+// the point it looks at (no jump, even after walking with Z); wheel: walk forward or back (no stop). onTap: a click without moving
 function d3Controls(me, cv, mid, draw, onTap) {
   const axes = () => { const M = m4mul(m4rx(me.pitch), m4ry(me.yaw)); return { fwd: [-M[2], -M[6], -M[10]] }; };
   const add = (a, v, k) => { a[0] += v[0] * k; a[1] += v[1] * k; a[2] += v[2] * k; };
@@ -139,12 +139,7 @@ function d3Controls(me, cv, mid, draw, onTap) {
       const eye = me.center.slice(); add(eye, axes().fwd, -me.dist);
       me.yaw += dx * 0.006; me.pitch = Math.max(-1.5, Math.min(1.5, me.pitch + dy * 0.006));
       me.center = eye; add(me.center, axes().fwd, me.dist);
-    } else {
-      if (!drag[2]) {   // right, first move: turn around the middle, from where the eye is now
-        drag[2] = true; const eye = me.center.slice(); add(eye, axes().fwd, -me.dist);
-        const d = [mid[0] - eye[0], mid[1] - eye[1], mid[2] - eye[2]], n = Math.hypot(...d) || 1;
-        me.dist = n; me.center = mid.slice(); me.pitch = Math.asin(Math.max(-1, Math.min(1, -d[1] / n))); me.yaw = Math.atan2(d[0], -d[2]);
-      }
+    } else {   // right: the point looked at stays put, the eye goes round it
       me.yaw += dx * 0.01; me.pitch = Math.max(-1.5, Math.min(1.5, me.pitch + dy * 0.01));
     }
     draw();

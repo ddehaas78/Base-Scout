@@ -26,7 +26,7 @@ async function m3dOpen() {
     <label class="check" for="m3donly"><input type="checkbox" id="m3donly"> <span>${escH(tr('This layer only'))}</span></label>
     <label class="check" for="m3dpick" hidden id="m3dpickL"><input type="checkbox" id="m3dpick"> <span>${escH(tr('Only the picked block'))}</span></label>
     <span id="m3dinfo" class="m3dinfo">${escH(tr('Click an item in the list: its blocks get outlined.'))}</span></div>`;
-  $('matHead').after(box); $('mat3dBtn').classList.add('on');
+  $('matHead').after(box);   // above the list $('mat3dBtn').classList.add('on');
   const me = M3 = { pick: null };
   try {
     const [res, g] = await Promise.all([d3Resources(), matGridNow()]);

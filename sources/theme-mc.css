@@ -429,7 +429,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 #matTools { display: grid; gap: 8px; }
 .matright { display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 8px; min-width: 0; min-height: 0; }
 #matHead[hidden], #matEmpty[hidden] { display: none; }
-#matHead h2 { margin: 0 0 6px; }
+#matHead h2 { margin: 0 0 6px; color: #fff; font-size: 18px; }
 .matprog { display: grid; gap: 4px; font: 13px var(--mc); color: #e0e0e0; } .matprog b { color: #55ff55; font-weight: normal; }
 .matbar { height: 8px; background: #2b2b2b; box-shadow: inset 0 0 0 1px #000; } .matbar i { display: block; height: 100%; width: 0; background: #55ff55; transition: width .2s; }
 .matlist { min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 4px; align-content: start; padding-right: 4px;
@@ -450,10 +450,12 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .mattop { display: flex; align-items: center; gap: 12px; }
 .mattop h2 { flex: 1; min-width: 0; margin: 0; color: #fff; font-size: 18px; }
 #mat3dBtn.on { color: #ffff55; }
-.mat3d { position: relative; height: min(62vh, 640px); margin: 10px 0 12px; background: #0b0d10; border: 2px solid #000; }
+.mat3d { position: relative; height: min(62vh, 640px); background: #0b0d10; border: 2px solid #000; }
+.mat3dbtn { display: block; width: 100%; margin-top: 8px; }
 .mat3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
 .m3dbar { flex-wrap: wrap; }
 .m3dbar input[type=range] { width: 220px; }
+.m3dbar { justify-content: flex-start; row-gap: 4px; }
 .m3dbar b { font: 13px var(--mc); color: #ffff55; min-width: 64px; display: inline-block; }
 .m3dinfo { font-size: 12px; color: #e0e0e0; }
 .matrow.sel { outline: 3px solid #ffff55; outline-offset: -3px; }
