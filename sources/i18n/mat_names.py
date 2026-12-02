@@ -3,7 +3,7 @@
 
     python3 i18n/mat_names.py <folder with en_us.json, fr_fr.json, …>
 
-Writes js/14a-matnames.js (id → English name, the game's own) and adds those names to i18n/game.json
+Writes js/13a-matnames.js (id → English name, the game's own) and adds those names to i18n/game.json
 (English name → the 7 other languages), so the list shows them in the site's language.
 The lang files are the game's (misode/mcmeta, tag 26.3-assets, assets/minecraft/lang).
 """
@@ -19,7 +19,7 @@ for k, v in L['en_us'].items():
     if len(p) == 3 and p[0] in ('block', 'item') and p[1] == 'minecraft':
         if p[0] == 'item' or p[2] not in names: names[p[2]] = (k, v)   # an item's own name wins over its block's (e.g. seeds)
 out = {i: v for i, (k, v) in sorted(names.items())}
-js = os.path.join(HERE, '..', 'js', '14a-matnames.js')
+js = os.path.join(HERE, '..', 'js', '13a-matnames.js')
 with open(js, 'w', encoding='utf-8') as f:
     f.write('// every block and item: id → the game\'s English name, for the Materials tab (built by i18n/mat_names.py)\n')
     f.write('const MAT_NAMES = ' + json.dumps(out, ensure_ascii=False, separators=(',', ':')) + ';\n')

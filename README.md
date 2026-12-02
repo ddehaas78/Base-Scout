@@ -153,7 +153,7 @@ En 26.1 et plus, les offres des villageois viennent de suites fixes, déterminé
 Dépose un schematic (ou clique pour en choisir un) : `.litematic` (Litematica), `.schem` (WorldEdit / Sponge 1 à 3), `.nbt` (bloc structure du jeu) ou ancien `.schematic` (MCEdit / Schematica, numéros de blocs d'avant 1.13).
 
 - La liste donne **tout ce qu'il faut récupérer**, en objets : une porte pour ses deux moitiés, un lit pour ses deux parties, deux dalles pour une dalle double, une torche pour une torche murale, des graines pour le blé, un pot et une fleur pour un pot fleuri, le nombre de bougies ou de cornichons de mer posés ensemble… L'eau, la lave, l'air, le feu et les portails ne comptent pas.
-- Chaque ligne : icône, nom du jeu dans la langue du site, nombre, et en dessous en stacks / shulkers.
+- Chaque ligne : icône en 3D comme dans l'inventaire du jeu, nom du jeu dans la langue du site, nombre, et en dessous en stacks / shulkers.
 - **Case à cocher** pour ce que tu as déjà ; barre de progression « 3 / 11 récupérés ». « Hide what I have » cache ce qui est coché, **Search** filtre (en français aussi), **Copy what's left** copie la liste de ce qui manque.
 - La liste et les coches restent dans ce navigateur (le dernier schematic ouvert).
 
@@ -228,7 +228,8 @@ Pour une modification, il suffit d'ouvrir le fichier concerné (pas tout le site
 | `js/06f-biomeshow.js` | Seed map, onglet Biomes de « Show on map » : liste des biomes et contour jaune sur la carte. |
 | `js/13-tooltip.js` | La bulle du nom complet quand la souris reste 0,33 s sur un bouton ou une pastille, et la bulle des objets dans les coffres (tout de suite). |
 | `js/14-materials.js` | L'onglet Materials : lecture des schematics (NBT, Litematica, Sponge, structure, MCEdit), blocs → objets, liste avec cases à cocher. |
-| `js/14a-matnames.js` | Le nom anglais du jeu de chaque bloc et objet (fait par `i18n/mat_names.py` ; leurs traductions sont dans `i18n/game.json`). |
+| `js/13a-matnames.js` | Le nom anglais du jeu de chaque bloc et objet (fait par `i18n/mat_names.py` ; leurs traductions sont dans `i18n/game.json`). |
+| `js/13b-maticons.js` | Les icônes de l'onglet Materials, dessinées comme dans l'inventaire du jeu : modèles et atlas de textures 26.3 (misode/mcmeta), faces des cubes du modèle sur un canvas, éclairage de l'inventaire ; coffres et shulkers refaits en cubes depuis leur image. |
 | `js/11-i18n.js` | La langue du site : traduit les textes affichés (généré par `i18n/build_js.py`). |
 | `js/03c-fixed.js` | La case Fixed spots (structures et biomes à des coordonnées précises) et Crack the exact seed. |
 | `js/04-maps.js` | Le moteur de carte commun (`MapView` : tuiles de 128 × 128 cases calculées en parallèle par les moteurs de carte `MAPQ`, du centre vers les bords ; zoom, déplacement, un seul dessin par image) et le dessin des icônes. |
@@ -392,4 +393,5 @@ Le script télécharge cubiomes (commit `e61f905`, sa dernière version), appliq
 | v106 | Récif de corail : seulement les morceaux d'océan chaud où le jeu fait vraiment pousser du corail (même calcul que le jeu : un bruit fixe, le même dans tous les mondes, au-dessus de 0 dans le chunk) |
 | v107 | Nettoyage : code jamais utilisé enlevé (6 constantes), une règle CSS morte, et 68 traductions de textes qui n'existent plus |
 | v108 | Carte : le niveau de netteté 16 × 16 blocs reste actif jusqu'à 20 000 blocs à l'écran (avant : 8 600), et le 64 × 64 jusqu'à 60 000 (avant : 34 500) |
-| v109 | Nouvel onglet **Materials** à côté de Villager : dépose un schematic (.litematic, .schem, .nbt, ancien .schematic) pour avoir la liste de tout ce qu'il faut récupérer (portes, lits, dalles doubles, torches murales, cultures… comptés comme des objets), avec cases à cocher, progression, recherche et copie de ce qui manque ; noms de tous les blocs et objets dans les 8 langues |
+| v109 | Nouvel onglet **Materials** à côté de Villager : dépose un schematic (.litematic, .schem, .nbt, ancien .schematic) pour avoir la liste de tout ce qu'il faut récupérer (portes, lits, dalles doubles, torches murales, cultures… comptés comme des objets), avec cases à cocher, progression, recherche et copie de ce qui manque ; noms de tous les blocs et objets dans les 8 langues ; icônes en grand (48 px) |
+| v110 | Materials : chaque bloc est dessiné en 3D comme dans l'inventaire du jeu (escaliers, dalles, barrières, portes, lits, coffres, boîtes de shulker, herbe et feuilles teintées, verre…), à partir des vrais modèles et textures 26.3 (`js/13b-maticons.js`, téléchargés une fois depuis misode/mcmeta) ; les objets plats gardent leur image du jeu. Corrigé : avec une liste déjà gardée, l'onglet plantait au démarrage et tous les schematics donnaient « could not be read » (les fichiers des icônes et des noms se chargent maintenant avant celui de la liste : `13a-matnames.js`, `13b-maticons.js`) |

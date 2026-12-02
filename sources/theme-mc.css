@@ -433,14 +433,15 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .matprog { display: grid; gap: 4px; font: 13px var(--mc); color: #e0e0e0; } .matprog b { color: #55ff55; font-weight: normal; }
 .matbar { height: 8px; background: #2b2b2b; box-shadow: inset 0 0 0 1px #000; } .matbar i { display: block; height: 100%; width: 0; background: #55ff55; transition: width .2s; }
 .matlist { min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 4px; align-content: start; padding-right: 4px;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
-.matrow { display: grid; grid-template-columns: 20px 40px minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 8px; align-items: center; cursor: pointer;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.matrow { display: grid; grid-template-columns: 20px 60px minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 8px; align-items: center; cursor: pointer;
   padding: 4px 8px; background: rgba(0,0,0,.3); font-family: var(--mc); color: #fff; }
 .matrow:hover { background: rgba(255,255,255,.08); }
 .matrow input { grid-row: 1 / 3; width: 18px; height: 18px; accent-color: #55ff55; }
-.matrow .slot { grid-row: 1 / 3; width: 36px; height: 36px; }
-.matrow .slot img { width: 32px; height: 32px; } .matrow .slot img.none { visibility: hidden; }
-.matrow .mn { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.matrow .mc { font-size: 14px; color: #ffff55; text-align: right; }
-.matrow .ms { grid-column: 3 / 5; font-size: 11px; color: #a8a8a8; }
+.matrow .slot { grid-row: 1 / 3; width: 56px; height: 56px; }
+.matrow .slot img { width: 48px; height: 48px; } .matrow .slot img.none { visibility: hidden; }
+.matrow .mn { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.matrow .mc { font-size: 16px; color: #ffff55; text-align: right; }
+.matrow .ms { grid-column: 3 / 5; font-size: 12px; color: #a8a8a8; }
 .matrow.got { opacity: .55; } .matrow.got .mn { text-decoration: line-through; color: #55ff55; }
+.matrow .slot img.mi { width: 52px; height: 52px; image-rendering: auto; }   /* drawn like the game's inventory */

@@ -213,7 +213,7 @@ async function matRead(file) {
 let MAT = null;   // { name, file, items: [[id, count]], have: { id: 1 } }
 try { MAT = JSON.parse(localStorage.getItem('basescout.mats') || 'null'); } catch {}
 const matSave = () => { try { localStorage.setItem('basescout.mats', JSON.stringify(MAT)); } catch {} };
-const matName = id => (typeof MAT_NAMES !== 'undefined' && MAT_NAMES[id]) || id.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());   // the game's name (js/14a-matnames.js)
+const matName = id => (typeof MAT_NAMES !== 'undefined' && MAT_NAMES[id]) || id.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());   // the game's name (js/13a-matnames.js)
 function matStacks(n, id) {   // "3 stacks + 12", or in shulker boxes when it's a lot
   const S = MAT_16.has(id) || /_sign$|_banner$|snowball|ender_pearl|egg$|bucket$/.test(id) ? 16 : MAT_1.test(id) ? 1 : 64;
   if (S === 1) return '';
@@ -236,8 +236,10 @@ function matTex(id) {
   return out.map(t => texUrl(t));
 }
 function matImg(id) {
+  const drawn = typeof MI_CACHE !== 'undefined' && MI_CACHE.get(id);   // already drawn like the game's (js/13b-maticons.js)
+  if (drawn) return `<img alt="" class="mi" src="${drawn}">`;
   const list = matTex(id);
-  return `<img alt="" src="${list[0]}" data-alt="${escH(JSON.stringify(list.slice(1)))}" onerror="const a=JSON.parse(this.dataset.alt);if(a.length){this.src=a.shift();this.dataset.alt=JSON.stringify(a)}else{this.onerror=null;this.classList.add('none')}">`;
+  return `<img alt="" data-mi="${id}" src="${list[0]}" data-alt="${escH(JSON.stringify(list.slice(1)))}" onerror="const a=JSON.parse(this.dataset.alt);if(a.length){this.src=a.shift();this.dataset.alt=JSON.stringify(a)}else{this.onerror=null;this.classList.add('none')}">`;
 }
 function renderMat() {
   const box = $('matList'), on = !!(MAT && MAT.items.length);
@@ -255,6 +257,7 @@ function renderMat() {
     <input type="checkbox"${have[id] ? ' checked' : ''}><i class="slot">${matImg(id)}</i>
     <span class="mn">${escH(matName(id))}</span><span class="mc">${fmt(n)}</span><span class="ms">${matStacks(n, id)}</span></label>`).join('')
     || '<p class="hint">Nothing left to show.</p>';
+  if (typeof miUpgrade === 'function') miUpgrade(box);   // blocks in 3D, like in the game's inventory
 }
 $('matList').addEventListener('change', e => {
   const row = e.target.closest('.matrow'); if (!row || !MAT) return;
@@ -283,4 +286,4 @@ $('matCopy').onclick = () => {   // the list as text: what's left to gather
   navigator.clipboard.writeText(txt).then(() => toast('List copied'), () => toast('Copy failed', 'bad'));
 };
 $('matClear').onclick = () => { MAT = null; matSave(); renderMat(); };
-renderMat();
+try { renderMat(); } catch (e) { console.error(e); }   // a list kept from last time: shown at once (a fault here must not stop the page)
