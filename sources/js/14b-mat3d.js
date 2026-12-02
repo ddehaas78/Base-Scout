@@ -17,7 +17,7 @@ async function matGridNow() {
 }
 
 let M3 = null;   // the open view
-const m3dClose = () => { if (M3 && M3.ro) M3.ro.disconnect(); M3 = null; const b = $('mat3d'); if (b) b.remove(); $('mat3dBtn').classList.remove('on'); document.querySelectorAll('.matrow.sel').forEach(r => r.classList.remove('sel')); };
+const m3dClose = () => { if (M3 && M3.ro) M3.ro.disconnect(); if (M3) d3Free(M3.gl); M3 = null; const b = $('mat3d'); if (b) b.remove(); $('mat3dBtn').classList.remove('on'); document.querySelectorAll('.matrow.sel').forEach(r => r.classList.remove('sel')); };
 async function m3dOpen() {
   if (M3) return m3dClose();
   const box = document.createElement('div'); box.className = 'mat3d'; box.id = 'mat3d';
@@ -59,7 +59,7 @@ async function m3dOpen() {
     if (!gl) throw new Error('webgl');
     const res2 = { ...res, getBlockFlags: id => ({ opaque: res.isFull(id) }) };   // faces between full blocks are left out: big builds stay quick
     const R = new window.deepslate.StructureRenderer(gl, build(), res2, { chunkSize: 16, useInvisibleBlockBuffer: false });
-    Object.assign(me, { R, cv, yaw: 0.7, pitch: 0.6, dist: Math.max(size[0], size[1], size[2]) * 0.8 + 6, center: [size[0] / 2, size[1] / 2, size[2] / 2] });
+    Object.assign(me, { R, cv, gl, yaw: 0.7, pitch: 0.6, dist: Math.max(size[0], size[1], size[2]) * 0.8 + 6, center: [size[0] / 2, size[1] / 2, size[2] / 2] });
     me.rebuild = () => { R.setStructure(build()); m3dDraw(); };
     $('m3dmsg').remove();
     let t = 0; cut.oninput = () => { $('m3dlay').textContent = (+cut.value + 1) + ' / ' + size[1]; clearTimeout(t); t = setTimeout(me.rebuild, 120); };   // rebuilt when the slider stops

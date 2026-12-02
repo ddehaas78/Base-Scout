@@ -5543,8 +5543,8 @@ function d3Resources() {
   if (!D3_RES) D3_RES = (async () => {
     await d3Script(D3_LIB);
     const ds = window.deepslate, json = u => fetch(MCMETA + u).then(r => { if (!r.ok) throw new Error(u); return r.json(); });
-    const [states, models, uv, atlas] = await Promise.all([json('26.3-summary/assets/block_definition/data.min.json'), json('26.3-summary/assets/model/data.min.json'),
-      json('26.3-atlas/all/data.min.json'), new Promise((ok, bad) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = bad; i.src = MCMETA + '26.3-atlas/all/atlas.png'; })]);
+    // the models and the atlas are the icons' own (js/13b-maticons.js): loaded once for both
+    const [states, { models, uv, atlas }] = await Promise.all([json('26.3-summary/assets/block_definition/data.min.json'), miResources()]);
     const defs = {}, mods = {};
     for (const id in states) defs['minecraft:' + id] = ds.BlockDefinition.fromJson(states[id]);
     for (const id in models) mods['minecraft:' + id] = ds.BlockModel.fromJson(models[id]);
@@ -5561,12 +5561,14 @@ function d3Resources() {
       ds.SpecialRenderers.bsPatched = true;
     }
     Object.values(mods).forEach(m => m.flatten({ getBlockModel: id => mods[id] }));
-    let n = 1; while (n < Math.max(atlas.width, atlas.height)) n *= 2;
-    const c = document.createElement('canvas'); c.width = c.height = n;
-    const g = c.getContext('2d'); g.drawImage(atlas, 0, 0);
+    // the renderer wants power-of-two sides (each one on its own: 2048 × 4096, not a 4096 square, half the memory)
+    const p2 = v => { let n = 1; while (n < v) n *= 2; return n; }, W = p2(atlas.width), H = p2(atlas.height);
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(atlas, 0, 0);
     const map = {};
-    for (const id in uv) { const [u, v, du, dv] = uv[id], dv2 = du !== dv && id.startsWith('block/') ? du : dv; map[ds.Identifier.create(id).toString()] = [u / n, v / n, (u + du) / n, (v + dv2) / n]; }
-    const tex = new ds.TextureAtlas(g.getImageData(0, 0, n, n), map);
+    for (const id in uv) { const [u, v, du, dv] = uv[id], dv2 = du !== dv && id.startsWith('block/') ? du : dv; map[ds.Identifier.create(id).toString()] = [u / W, v / H, (u + du) / W, (v + dv2) / H]; }
+    const tex = new ds.TextureAtlas(g.getImageData(0, 0, W, H), map);
+    c.width = c.height = 0;   // the canvas is not needed any more
     // blocks that are a plain full cube whatever their state (stone, planks…): the faces they touch can't be seen
     const els = m => { for (let k = 0; m && k < 30; k++) { if (m.elements) return m.elements; m = models[String(m.parent || '').replace(/^minecraft:/, '')]; } return null; };
     const cube = name => { const e = els(models[String(name).replace(/^minecraft:/, '')]); return !!e && e.length === 1 && e[0].from.every(v => v === 0) && e[0].to.every(v => v === 16); };
@@ -5577,7 +5579,7 @@ function d3Resources() {
     }
     return { isFull: id => full.has(id.toString()),
       getBlockDefinition: id => defs[id.toString()], getBlockModel: id => mods[id.toString()],
-      getTextureUV: id => tex.getTextureUV(id), getTextureAtlas: () => tex.getTextureAtlas(), getPixelSize: () => tex.getPixelSize(),
+      getTextureUV: id => tex.getTextureUV(id), getTextureAtlas: () => tex.getTextureAtlas(), getPixelSize: () => 1 / W,
       getBlockFlags: () => ({ opaque: false }), getBlockProperties: () => null, getDefaultBlockProperties: () => null,
     };
   })().catch(e => { D3_RES = null; throw e; });
@@ -5754,7 +5756,7 @@ async function d3Open(S) {
     const at = new Map(); for (const b of blocks) if (/chest|barrel|shulker|decorated_pot|dispenser/.test(b[3])) at.set(b[0] + ',' + b[2], b[1]);
     me.chestPos = S.chests.map(c => { const y = c.y3 != null ? c.y3 : at.get(c.x + ',' + c.z); return y == null ? null : [c.x - lo[0] + .5, y - lo[1] + .5, c.z - lo[2] + .5]; });
     $('p3dmarks').innerHTML = S.chests.map((c, j) => `<button type="button" class="pchest${c.cart ? ' cart' : ''}" data-chest3="${j}" title="${escH(chestName(S, j))} ${j + 1}">${j + 1}</button>`).join('');
-    Object.assign(me, { R, cv, lo, size, yaw: 0.7, pitch: 0.6, dist: Math.max(size[0], size[2]) * 0.85 + 10, center: [size[0] / 2, size[1] / 2, size[2] / 2] });
+    Object.assign(me, { R, cv, gl, lo, size, yaw: 0.7, pitch: 0.6, dist: Math.max(size[0], size[2]) * 0.85 + 10, center: [size[0] / 2, size[1] / 2, size[2] / 2] });
     $('p3dmsg').remove();
     const cut = $('p3dcut'); cut.max = size[1] - 1; cut.value = size[1] - 1;
     $('p3droof').onchange = () => { R.setStructure(build(+cut.value)); d3Draw(); };
@@ -5793,8 +5795,11 @@ function d3Draw() {
     });
   });
 }
+// a closed view gives its graphics memory back at once (the browser would keep it until it runs out)
+const d3Free = gl => { try { const x = gl && gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch {} };
 function d3Close() {
   if (D3 && D3.ro) D3.ro.disconnect();
+  if (D3) d3Free(D3.gl);
   D3 = null; const b = $('p3d'); if (b) b.remove();
 }
 // ---------- tabs ----------
@@ -7078,15 +7083,16 @@ function miParts(d) {   // the models an item definition draws: [{ model, tr, ti
   if (t === 'special' && d.base) return [{ model: d.base }];
   return [];
 }
-// the atlas, darker for side faces and tinted for grass and leaves: one copy per shade and colour
-function miShade(R, light, tint) {
-  const k = light + '|' + tint; let c = R.shades.get(k); if (c) return c;
-  c = document.createElement('canvas'); c.width = R.atlas.width; c.height = R.atlas.height;
-  const g = c.getContext('2d'); g.drawImage(R.atlas, 0, 0);
+// one picture of the atlas, darker for side faces and tinted for grass and leaves: a small canvas per picture, shade and colour
+// (not a copy of the whole atlas: that was 17 MB each). → [canvas, its x and y in the atlas]
+function miShade(R, light, tint, box) {
+  const [x, y, w, h0] = box, h = Math.min(w, h0), k = x + ',' + y + '|' + light + '|' + tint; let c = R.shades.get(k); if (c) return c;
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const g = cv.getContext('2d'); g.drawImage(R.atlas, x, y, w, h, 0, 0, w, h);
   const r = tint != null ? ((tint >> 16) & 255) / 255 : 1, gg = tint != null ? ((tint >> 8) & 255) / 255 : 1, b = tint != null ? (tint & 255) / 255 : 1;
-  g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgb(${255 * r * light},${255 * gg * light},${255 * b * light})`; g.fillRect(0, 0, c.width, c.height);
-  g.globalCompositeOperation = 'destination-in'; g.drawImage(R.atlas, 0, 0);
-  R.shades.set(k, c); return c;
+  g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgb(${255 * r * light},${255 * gg * light},${255 * b * light})`; g.fillRect(0, 0, w, h);
+  g.globalCompositeOperation = 'destination-in'; g.drawImage(R.atlas, x, y, w, h, 0, 0, w, h);
+  c = [cv, x, y]; R.shades.set(k, c); return c;
 }
 const MI_LIGHT = { up: 1, down: .5, north: .8, south: .8, east: .6, west: .6 };
 const MI_FACES = {   // corner at uv (0,0), direction of u, direction of v, as seen from outside
@@ -7130,7 +7136,7 @@ function miDraw3d(R, parts) {
   quads.sort((a, b) => a.depth - b.depth);
   const px = (x, y) => [(.5 - x) * MI_SIZE, (.5 - y) * MI_SIZE];   // seen from the inventory's side: fronts on the left, like the game
   for (const q of quads) {
-    const src = miShade(R, q.light, q.tint), [bx, by, bw, bh] = q.box, k = bw / 16, kh = (bh > bw ? bw : bh) / 16;
+    const [src, ox, oy] = miShade(R, q.light, q.tint, q.box), [bx, by, bw, bh] = q.box, k = bw / 16, kh = (bh > bw ? bw : bh) / 16;
     let [u0, v0, u1, v1] = q.uv;
     // the face's corners in atlas pixels, turned if the face says so
     let A = [bx + u0 * k, by + v0 * kh], B = [bx + u1 * k, by + v0 * kh], C = [bx + u0 * k, by + v1 * kh];
@@ -7145,7 +7151,7 @@ function miDraw3d(R, parts) {
     g.setTransform(a, b, cc, d, s0[0] - a * A[0] - cc * A[1], s0[1] - b * A[0] - d * A[1]);
     const x0 = Math.min(A[0], B[0], C[0], B[0] + C[0] - A[0]), y0 = Math.min(A[1], B[1], C[1], B[1] + C[1] - A[1]);
     const x1 = Math.max(A[0], B[0], C[0], B[0] + C[0] - A[0]), y1 = Math.max(A[1], B[1], C[1], B[1] + C[1] - A[1]);
-    g.drawImage(src, x0, y0, x1 - x0, y1 - y0, x0 - .02, y0 - .02, x1 - x0 + .04, y1 - y0 + .04);   // a hair bigger: no seams between faces
+    g.drawImage(src, x0 - ox, y0 - oy, x1 - x0, y1 - y0, x0 - .02, y0 - .02, x1 - x0 + .04, y1 - y0 + .04);   // a hair bigger: no seams between faces
     g.restore();
   }
   return c.toDataURL();
@@ -7154,7 +7160,8 @@ function miDrawFlat(R, M, tint) {   // tint: the colour of the first layer (gras
   const layers = Object.keys(M.textures).filter(k => /^layer\d+$/.test(k)).sort().map(k => [k, R.uv[miBare(miRef(M.textures[k]))]]).filter(l => l[1]);
   if (!layers.length) return null;
   const c = document.createElement('canvas'); c.width = c.height = MI_SIZE; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
-  for (const [k, [x, y, w, h]] of layers) g.drawImage(k === 'layer0' && tint != null ? miShade(R, 1, tint) : R.atlas, x, y, w, Math.min(w, h), 0, 0, MI_SIZE, MI_SIZE);
+  for (const [k, [x, y, w, h]] of layers) if (k === 'layer0' && tint != null) g.drawImage(miShade(R, 1, tint, [x, y, w, h])[0], 0, 0, w, Math.min(w, h), 0, 0, MI_SIZE, MI_SIZE);
+    else g.drawImage(R.atlas, x, y, w, Math.min(w, h), 0, 0, MI_SIZE, MI_SIZE);
   return c.toDataURL();
 }
 // chests are drawn by the game's own code from their entity picture: the same shape, as cubes (the picture is 64 px: uv = px / 4)
@@ -7241,6 +7248,7 @@ async function miUpgrade(root) {
     const id = img.dataset.mi; img.removeAttribute('data-mi');
     try { const u = await miIcon(id); if (u) { img.onerror = null; img.src = u; img.classList.remove('none'); img.classList.add('mi'); } } catch (e) { console.error(id, e); }
   }
+  R.shades.clear();   // the shaded pictures were only needed while drawing
 }
 // ---------- Materials tab: drop a schematic, get the list of what to gather, tick what you have ----------
 // Reads .litematic (Litematica), .schem (WorldEdit / Sponge 1-3), .nbt (the game's structure blocks) and old
@@ -7583,7 +7591,7 @@ async function matGridNow() {
 }
 
 let M3 = null;   // the open view
-const m3dClose = () => { if (M3 && M3.ro) M3.ro.disconnect(); M3 = null; const b = $('mat3d'); if (b) b.remove(); $('mat3dBtn').classList.remove('on'); document.querySelectorAll('.matrow.sel').forEach(r => r.classList.remove('sel')); };
+const m3dClose = () => { if (M3 && M3.ro) M3.ro.disconnect(); if (M3) d3Free(M3.gl); M3 = null; const b = $('mat3d'); if (b) b.remove(); $('mat3dBtn').classList.remove('on'); document.querySelectorAll('.matrow.sel').forEach(r => r.classList.remove('sel')); };
 async function m3dOpen() {
   if (M3) return m3dClose();
   const box = document.createElement('div'); box.className = 'mat3d'; box.id = 'mat3d';
@@ -7625,7 +7633,7 @@ async function m3dOpen() {
     if (!gl) throw new Error('webgl');
     const res2 = { ...res, getBlockFlags: id => ({ opaque: res.isFull(id) }) };   // faces between full blocks are left out: big builds stay quick
     const R = new window.deepslate.StructureRenderer(gl, build(), res2, { chunkSize: 16, useInvisibleBlockBuffer: false });
-    Object.assign(me, { R, cv, yaw: 0.7, pitch: 0.6, dist: Math.max(size[0], size[1], size[2]) * 0.8 + 6, center: [size[0] / 2, size[1] / 2, size[2] / 2] });
+    Object.assign(me, { R, cv, gl, yaw: 0.7, pitch: 0.6, dist: Math.max(size[0], size[1], size[2]) * 0.8 + 6, center: [size[0] / 2, size[1] / 2, size[2] / 2] });
     me.rebuild = () => { R.setStructure(build()); m3dDraw(); };
     $('m3dmsg').remove();
     let t = 0; cut.oninput = () => { $('m3dlay').textContent = (+cut.value + 1) + ' / ' + size[1]; clearTimeout(t); t = setTimeout(me.rebuild, 120); };   // rebuilt when the slider stops
