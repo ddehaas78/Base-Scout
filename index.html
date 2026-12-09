@@ -821,8 +821,11 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .matrow .mc { font-size: 16px; color: #ffff55; text-align: right; }
 .matrow .ms { grid-column: 3 / 5; font-size: 12px; color: #a8a8a8; }
 .matrow.part { background: rgba(255,140,30,.38); box-shadow: inset 0 0 0 2px rgba(255,160,60,.7); } .matrow.part .mc { color: #ffb347; }
+.matask .p3daskbox { display: grid; grid-template-columns: auto 1fr; column-gap: 16px; max-width: 560px; }   /* the item's icon on the left */
+.matask .p3daskbox > * { grid-column: 2; } .matask .p3daskbox > .slot { grid-column: 1; grid-row: 1 / 4; align-self: center; width: 72px; height: 72px; }
+.matask .slot img { width: 64px; height: 64px; } .matask .slot img.mi { image-rendering: auto; }
 .matask { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(0,0,0,.55); padding: 14px; }
-.matnum { font: 16px var(--mc); color: #fff; display: flex; gap: 8px; align-items: center; } .matnum input { width: 80px; font: 16px var(--mc); }
+.matnum { white-space: nowrap; font: 16px var(--mc); color: #fff; display: flex; gap: 8px; align-items: center; } .matnum input { width: 80px; font: 16px var(--mc); }
 .matrow.got { opacity: .55; } .matrow.got .mn { text-decoration: line-through; color: #55ff55; }
 .matrow .slot img.mi { width: 52px; height: 52px; image-rendering: auto; }   /* drawn like the game's inventory */
 
@@ -7589,7 +7592,7 @@ $('matList').addEventListener('dblclick', e => {
   const id = row.dataset.id;
   const S = matStack(id), n = (MAT.items.find(x => x[0] === id) || [])[1] || 0, now = (MAT.have || {})[id] ? n : (MAT.part || {})[id] || 0;
   const a = document.createElement('div'); a.className = 'matask';
-  a.innerHTML = `<div class="panel p3daskbox" role="dialog" aria-labelledby="mataskT"><h3 id="mataskT">${escH(tr(matName(id)))}</h3>
+  a.innerHTML = `<div class="panel p3daskbox" role="dialog" aria-labelledby="mataskT">${row.querySelector('.slot').outerHTML}<h3 id="mataskT">${escH(tr(matName(id)))}</h3>
     <p>${escH(tr('How many do you have?'))}</p><p class="matnum">${S > 1 ? `<input type="number" id="mataskS" min="0" value="${Math.floor(now / S)}"> ${escH(tr('stacks'))} +` : ''}
       <input type="number" id="mataskN" min="0" value="${S > 1 ? now % S : now}"> ${escH(tr('blocks'))} / ${fmt(n)}</p>
     <div class="p3daskbtns"><button type="button" id="mataskOk">OK</button><button type="button" id="mataskNo">${escH(tr('Cancel'))}</button></div></div>`;

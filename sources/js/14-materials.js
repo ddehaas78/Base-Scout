@@ -323,7 +323,7 @@ $('matList').addEventListener('dblclick', e => {
   const id = row.dataset.id;
   const S = matStack(id), n = (MAT.items.find(x => x[0] === id) || [])[1] || 0, now = (MAT.have || {})[id] ? n : (MAT.part || {})[id] || 0;
   const a = document.createElement('div'); a.className = 'matask';
-  a.innerHTML = `<div class="panel p3daskbox" role="dialog" aria-labelledby="mataskT"><h3 id="mataskT">${escH(tr(matName(id)))}</h3>
+  a.innerHTML = `<div class="panel p3daskbox" role="dialog" aria-labelledby="mataskT">${row.querySelector('.slot').outerHTML}<h3 id="mataskT">${escH(tr(matName(id)))}</h3>
     <p>${escH(tr('How many do you have?'))}</p><p class="matnum">${S > 1 ? `<input type="number" id="mataskS" min="0" value="${Math.floor(now / S)}"> ${escH(tr('stacks'))} +` : ''}
       <input type="number" id="mataskN" min="0" value="${S > 1 ? now % S : now}"> ${escH(tr('blocks'))} / ${fmt(n)}</p>
     <div class="p3daskbtns"><button type="button" id="mataskOk">OK</button><button type="button" id="mataskNo">${escH(tr('Cancel'))}</button></div></div>`;
