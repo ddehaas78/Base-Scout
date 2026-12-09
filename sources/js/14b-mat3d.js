@@ -16,6 +16,18 @@ async function matGridNow() {
   return MATG = (await matParse(buf)).grid;
 }
 
+// blocks not ticked yet are drawn like Litematica's ghost: see-through, light blue. Same atlas, its pixels paled and
+// made half transparent (made once, the first time it is needed)
+let M3_GHOST = null;
+function m3dGhost(res) {
+  if (!M3_GHOST) {
+    const a = res.getTextureAtlas(), d = new Uint8ClampedArray(a.data);
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3]) { d[i] = d[i] * 0.45 + 95; d[i + 1] = d[i + 1] * 0.45 + 125; d[i + 2] = d[i + 2] * 0.45 + 140; d[i + 3] = d[i + 3] * 0.5; }
+    const g = new ImageData(d, a.width, a.height);
+    M3_GHOST = { ...res, getTextureAtlas: () => g };
+  }
+  return M3_GHOST;
+}
 let M3 = null;   // the open view
 const m3dClose = () => { if (M3 && M3.ro) M3.ro.disconnect(); if (M3) d3Free(M3.gl); M3 = null; const b = $('mat3d'); if (b) b.remove(); $('mat3dBtn').classList.remove('on'); document.querySelectorAll('.matrow.sel').forEach(r => r.classList.remove('sel')); };
 async function m3dOpen() {
@@ -41,16 +53,17 @@ async function m3dOpen() {
     cut.max = size[1] - 1; cut.value = size[1] - 1;
     const shown = (i, y) => y <= +cut.value && (!only.checked || y === +cut.value);
     const isPick = i => me.pick && items[g.S[i]].includes(me.pick);
+    const got = i => items[g.S[i]].length && items[g.S[i]].every(id => MAT && MAT.have && MAT.have[id]);   // all its items ticked in the list
     const build = () => {
-      const st = new window.deepslate.Structure(size), marks = []; let count = 0;
+      const st = new window.deepslate.Structure(size), ghost = new window.deepslate.Structure(size), marks = []; let count = 0;
       for (let i = 0; i < g.n; i++) {
         const y = g.Y[i] - lo[1]; if (!shown(i, y)) continue;
         const p = isPick(i);
         if (p) { count++; if (marks.length < 400) marks.push([g.X[i] - lo[0], y, g.Z[i] - lo[2]]); }
         if (pickOnly.checked && me.pick && !p) continue;
-        st.addBlock([g.X[i] - lo[0], y, g.Z[i] - lo[2]], names[g.S[i]], g.pal[g.S[i]][1]);
+        (got(i) ? st : ghost).addBlock([g.X[i] - lo[0], y, g.Z[i] - lo[2]], names[g.S[i]], g.pal[g.S[i]][1]);
       }
-      me.marks = marks;
+      me.marks = marks; me.ghost = ghost;
       $('m3dlay').textContent = (+cut.value + 1) + ' / ' + size[1];
       $('m3dinfo').textContent = me.pick ? `${tr(matName(me.pick))}: ${fmt(count)} ${tr(only.checked ? 'on this layer' : 'blocks')}` : tr('Click an item in the list: its blocks get outlined.');
       return st;
@@ -59,8 +72,9 @@ async function m3dOpen() {
     if (!gl) throw new Error('webgl');
     const res2 = { ...res, getBlockFlags: id => ({ opaque: res.isFull(id) }) };   // faces between full blocks are left out: big builds stay quick
     const R = new window.deepslate.StructureRenderer(gl, build(), res2, { chunkSize: 16, useInvisibleBlockBuffer: false });
-    Object.assign(me, { R, cv, gl, yaw: 0.7, pitch: 0.6, dist: Math.max(size[0], size[1], size[2]) * 0.8 + 6, center: [size[0] / 2, size[1] / 2, size[2] / 2] });
-    me.rebuild = () => { R.setStructure(build()); m3dDraw(); };
+    const RG = new window.deepslate.StructureRenderer(gl, me.ghost, m3dGhost(res2), { chunkSize: 16, useInvisibleBlockBuffer: false });
+    Object.assign(me, { R, RG, cv, gl, yaw: 0.7, pitch: 0.6, dist: Math.max(size[0], size[1], size[2]) * 0.8 + 6, center: [size[0] / 2, size[1] / 2, size[2] / 2] });
+    me.rebuild = () => { R.setStructure(build()); RG.setStructure(me.ghost); m3dDraw(); };
     $('m3dmsg').remove();
     let t = 0; cut.oninput = () => { $('m3dlay').textContent = (+cut.value + 1) + ' / ' + size[1]; clearTimeout(t); t = setTimeout(me.rebuild, 120); };   // rebuilt when the slider stops
     only.onchange = me.rebuild; pickOnly.onchange = me.rebuild;
@@ -89,6 +103,7 @@ function m3dDraw() {
     R.setViewport(0, 0, w, h);
     const view = d3View(me);
     R.drawStructure(view);
+    if (me.RG) me.RG.drawStructure(view);   // the ghost blocks after the solid ones, so the solid ones show through
     for (const p of me.marks || []) R.drawOutline(view, p);
   });
 }

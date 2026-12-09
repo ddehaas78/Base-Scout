@@ -407,3 +407,4 @@ The script downloads cubiomes (commit `e61f905`, its latest version), applies th
 | v113 | 3D: right-click turns around the point looked at instead of re-centring on the middle (no more jump after moving with Z); Materials: the 3D view button goes on the left under Tick all and the others, on its own full line; the view stays above the list |
 | v114 | Memory on reload: it went up by about 15 MB at each F5 (Chrome kept a decoded copy of the texture image); the image is now decoded by the site (ImageBitmap) and freed when leaving the page, icons are drawn on 3 reused canvases instead of thousands, and 3D views and workers are stopped when leaving the page. Tested: stable over 15 reloads. 3D: right-click always turns around the middle of the build, without a jump |
 | v115 | README written in English |
+| v116 | Materials 3D view: blocks not ticked yet are drawn like Litematica's ghost (see-through, light blue); ticking an item in the list makes its blocks solid |

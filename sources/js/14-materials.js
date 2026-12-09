@@ -294,6 +294,7 @@ $('matList').addEventListener('change', e => {
   const id = row.dataset.id; MAT.have = MAT.have || {};
   if (e.target.checked) MAT.have[id] = 1; else delete MAT.have[id];
   matSave(); renderMat();
+  if (typeof M3 !== 'undefined' && M3 && M3.rebuild) M3.rebuild();   // the 3D view: ticked blocks turn solid
 });
 async function matLoad(file) {
   if (!file) return;
