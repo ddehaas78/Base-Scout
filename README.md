@@ -410,3 +410,5 @@ The script downloads cubiomes (commit `e61f905`, its latest version), applies th
 | v116 | Materials 3D view: blocks not ticked yet are drawn like Litematica's ghost (see-through, light blue); ticking an item in the list makes its blocks solid |
 | v117 | Materials: a click anywhere on an item ticks it, also with the 3D view open; the "click an item to outline its blocks" option is gone |
 | v118 | Materials: Tick all / Untick all now update the 3D view too; Close replaced by Revert (undoes the last change to the ticks, e.g. a Tick all by mistake); layer slider and "This layer only" removed from the 3D view; ticking an item is instant (only its row is redrawn, the 3D view follows right after) |
+| v119 | Materials: Revert goes back step by step (up to 50 changes), so Tick all then Untick all can both be undone |
+| v120 | Materials: darker background behind each item of the list, so the rows stand out |

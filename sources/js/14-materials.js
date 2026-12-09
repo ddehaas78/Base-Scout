@@ -277,10 +277,11 @@ function matCount() {   // "3 / 13 gathered" and the bar
   $('matProgress').innerHTML = `<b>${got}</b> / ${total} <span>gathered</span> · ${fmt(blocks)} <span>blocks</span>`;
   $('matBar').style.width = (total ? 100 * got / total : 0) + '%';
 }
-// every change of the ticks: one step back kept for Revert; the 3D view redrawn after the list has shown the tick
-let matBefore = null;
-function matSet(have, full) {
-  matBefore = { ...(MAT.have || {}) }; $('matUndo').disabled = false;
+// every change of the ticks: kept for Revert (up to 50 steps back); the 3D view redrawn after the list has shown the tick
+let matBefore = [];
+function matSet(have, full, undo) {
+  if (!undo) { matBefore.push({ ...(MAT.have || {}) }); if (matBefore.length > 50) matBefore.shift(); }
+  $('matUndo').disabled = !matBefore.length;
   MAT.have = have; matSave();
   if (full) renderMat(); else matCount();
   if (typeof M3 !== 'undefined' && M3 && M3.rebuild) setTimeout(M3.rebuild, 30);   // the ticked blocks turn solid
@@ -311,7 +312,7 @@ async function matLoad(file) {
   if (!file) return;
   try {
     const { grid, buf, ...R } = await matRead(file);
-    MAT = { ...R, have: {} }; MATG = grid; matBefore = null; $('matUndo').disabled = true; matSave(); matKeep(buf); m3dClose(); renderMat(); toast('Schematic loaded');
+    MAT = { ...R, have: {} }; MATG = grid; matBefore = []; $('matUndo').disabled = true; matSave(); matKeep(buf); m3dClose(); renderMat(); toast('Schematic loaded');
   }
   catch (err) { console.error(err); toast('This file could not be read as a schematic.', 'bad'); }
 }
@@ -324,7 +325,7 @@ $('matFind').oninput = renderMat;
 $('matHide').onchange = renderMat;
 $('matAll').onclick = () => { if (MAT) matSet(Object.fromEntries(MAT.items.map(([id]) => [id, 1])), true); };
 $('matNone').onclick = () => { if (MAT) matSet({}, true); };
-$('matUndo').onclick = () => { if (!MAT || !matBefore) return; const back = matBefore; matSet(back, true); matBefore = null; $('matUndo').disabled = true; };
+$('matUndo').onclick = () => { if (MAT && matBefore.length) matSet(matBefore.pop(), true, true); };
 $('matCopy').onclick = () => {   // the list as text: what's left to gather
   if (!MAT) return;
   const left = MAT.items.filter(([id]) => !(MAT.have || {})[id]);

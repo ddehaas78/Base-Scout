@@ -812,7 +812,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .matlist { min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 4px; align-content: start; padding-right: 4px;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
 .matrow { display: grid; grid-template-columns: 20px 60px minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 8px; align-items: center; cursor: pointer;
-  padding: 4px 8px; background: rgba(0,0,0,.3); font-family: var(--mc); color: #fff; }
+  padding: 4px 8px; background: rgba(0,0,0,.55); font-family: var(--mc); color: #fff; }
 .matrow:hover { background: rgba(255,255,255,.08); }
 .matrow input { grid-row: 1 / 3; width: 18px; height: 18px; accent-color: #55ff55; }
 .matrow .slot { grid-row: 1 / 3; width: 56px; height: 56px; }
@@ -7540,10 +7540,11 @@ function matCount() {   // "3 / 13 gathered" and the bar
   $('matProgress').innerHTML = `<b>${got}</b> / ${total} <span>gathered</span> · ${fmt(blocks)} <span>blocks</span>`;
   $('matBar').style.width = (total ? 100 * got / total : 0) + '%';
 }
-// every change of the ticks: one step back kept for Revert; the 3D view redrawn after the list has shown the tick
-let matBefore = null;
-function matSet(have, full) {
-  matBefore = { ...(MAT.have || {}) }; $('matUndo').disabled = false;
+// every change of the ticks: kept for Revert (up to 50 steps back); the 3D view redrawn after the list has shown the tick
+let matBefore = [];
+function matSet(have, full, undo) {
+  if (!undo) { matBefore.push({ ...(MAT.have || {}) }); if (matBefore.length > 50) matBefore.shift(); }
+  $('matUndo').disabled = !matBefore.length;
   MAT.have = have; matSave();
   if (full) renderMat(); else matCount();
   if (typeof M3 !== 'undefined' && M3 && M3.rebuild) setTimeout(M3.rebuild, 30);   // the ticked blocks turn solid
@@ -7574,7 +7575,7 @@ async function matLoad(file) {
   if (!file) return;
   try {
     const { grid, buf, ...R } = await matRead(file);
-    MAT = { ...R, have: {} }; MATG = grid; matBefore = null; $('matUndo').disabled = true; matSave(); matKeep(buf); m3dClose(); renderMat(); toast('Schematic loaded');
+    MAT = { ...R, have: {} }; MATG = grid; matBefore = []; $('matUndo').disabled = true; matSave(); matKeep(buf); m3dClose(); renderMat(); toast('Schematic loaded');
   }
   catch (err) { console.error(err); toast('This file could not be read as a schematic.', 'bad'); }
 }
@@ -7587,7 +7588,7 @@ $('matFind').oninput = renderMat;
 $('matHide').onchange = renderMat;
 $('matAll').onclick = () => { if (MAT) matSet(Object.fromEntries(MAT.items.map(([id]) => [id, 1])), true); };
 $('matNone').onclick = () => { if (MAT) matSet({}, true); };
-$('matUndo').onclick = () => { if (!MAT || !matBefore) return; const back = matBefore; matSet(back, true); matBefore = null; $('matUndo').disabled = true; };
+$('matUndo').onclick = () => { if (MAT && matBefore.length) matSet(matBefore.pop(), true, true); };
 $('matCopy').onclick = () => {   // the list as text: what's left to gather
   if (!MAT) return;
   const left = MAT.items.filter(([id]) => !(MAT.have || {})[id]);
