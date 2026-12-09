@@ -33,9 +33,10 @@ const m3dClose = () => { if (M3 && M3.ro) M3.ro.disconnect(); if (M3) d3Free(M3.
 async function m3dOpen() {
   if (M3) return m3dClose();
   const box = document.createElement('div'); box.className = 'mat3d'; box.id = 'mat3d';
-  box.innerHTML = `<canvas id="m3dc"></canvas><p class="p3dkeys">${escH(tr('Click the view, then hold Z (W on a QWERTY keyboard) to move forward.'))}</p><p class="p3dmsg" id="m3dmsg">${escH(tr('Loading the 3D view…'))}</p>`;
+  box.innerHTML = `<canvas id="m3dc"></canvas><p class="p3dkeys">${escH(tr('Click the view, then hold Z (W on a QWERTY keyboard) to move forward.'))}</p><button type="button" class="m3dall" id="m3dAll">${escH(tr('Whole build'))}</button><p class="p3dmsg" id="m3dmsg">${escH(tr('Loading the 3D view…'))}</p>`;
   $('matHead').after(box);   // above the list $('mat3dBtn').classList.add('on');
   const me = M3 = {};
+  $('m3dAll').onclick = () => { me.all = !me.all; $('m3dAll').classList.toggle('on', me.all); if (me.rebuild) me.rebuild(); };   // every block solid, as if all gathered
   try {
     const [res, g] = await Promise.all([d3Resources(), matGridNow()]);
     if (M3 !== me) return;
@@ -45,7 +46,7 @@ async function m3dOpen() {
     const size = [hi[0] - lo[0] + 1, hi[1] - lo[1] + 1, hi[2] - lo[2] + 1];
     const names = g.pal.map(p => 'minecraft:' + p[0]);
     const items = g.pal.map(([n, P]) => { const { half, part, ...q } = P; return matItemOf(n, half === 'upper' || part === 'head' ? q : P).map(x => x[0]); });   // each block → its items (both halves of a door)
-    const got = i => items[g.S[i]].every(id => MAT && MAT.have && MAT.have[id]);   // all its items ticked in the list (none to gather: solid)
+    const got = i => me.all || items[g.S[i]].every(id => MAT && MAT.have && MAT.have[id]);   // all its items ticked in the list (none to gather: solid)
     const build = () => {
       const st = new window.deepslate.Structure(size), ghost = new window.deepslate.Structure(size);
       for (let i = 0; i < g.n; i++) {

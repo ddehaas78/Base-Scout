@@ -445,4 +445,5 @@ UI = {
 "How many do you have?": ["Combien en as-tu ?", "¿Cuántos tienes?", "Wie viele hast du?", "Quanti ne hai?", "Quantos você tem?", "Ile masz?", "Hoeveel heb je er?"],
 "Double-click to say how many you have": ["Double-clic pour dire combien tu en as", "Doble clic para decir cuántos tienes", "Doppelklick, um anzugeben, wie viele du hast", "Doppio clic per dire quanti ne hai", "Clique duas vezes para dizer quantos você tem", "Kliknij dwukrotnie, by podać, ile masz", "Dubbelklik om te zeggen hoeveel je er hebt"],
 "left": ["restants", "restantes", "übrig", "rimasti", "restantes", "zostało", "over"],
+"Whole build": ["Construction entière", "Construcción completa", "Ganzer Bau", "Costruzione intera", "Construção inteira", "Cała budowla", "Hele bouwwerk"],
 }
