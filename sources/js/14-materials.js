@@ -240,12 +240,13 @@ async function matRead(file) {
 }
 
 // ---- the list ----
-let MAT = null;   // { name, file, items: [[id, count]], have: { id: 1 } }
+let MAT = null;   // { name, file, items: [[id, count]], have: { id: 1 }, part: { id: how many gathered so far } }
 try { MAT = JSON.parse(localStorage.getItem('basescout.mats') || 'null'); } catch {}
 const matSave = () => { try { localStorage.setItem('basescout.mats', JSON.stringify(MAT)); } catch {} };
 const matName = id => (typeof MAT_NAMES !== 'undefined' && MAT_NAMES[id]) || id.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());   // the game's name (js/13a-matnames.js)
+const matStack = id => MAT_16.has(id) || /_sign$|_banner$|snowball|ender_pearl|egg$|bucket$/.test(id) ? 16 : MAT_1.test(id) ? 1 : 64;
 function matStacks(n, id) {   // "3 stacks + 12", or in shulker boxes when it's a lot
-  const S = MAT_16.has(id) || /_sign$|_banner$|snowball|ender_pearl|egg$|bucket$/.test(id) ? 16 : MAT_1.test(id) ? 1 : 64;
+  const S = matStack(id);
   if (S === 1) return '';
   const sh = Math.floor(n / (27 * S)), st = Math.floor((n % (27 * S)) / S), r = n % S, out = [];
   if (sh) out.push(`${sh} <span>${sh > 1 ? 'shulker boxes' : 'shulker box'}</span>`);
@@ -279,10 +280,10 @@ function matCount() {   // "3 / 13 gathered" and the bar
 }
 // every change of the ticks: kept for Revert (up to 50 steps back); the 3D view redrawn after the list has shown the tick
 let matBefore = [];
-function matSet(have, full, undo) {
-  if (!undo) { matBefore.push({ ...(MAT.have || {}) }); if (matBefore.length > 50) matBefore.shift(); }
+function matSet(have, full, undo, part = MAT.part || {}) {
+  if (!undo) { matBefore.push({ have: { ...(MAT.have || {}) }, part: { ...(MAT.part || {}) } }); if (matBefore.length > 50) matBefore.shift(); }
   $('matUndo').disabled = !matBefore.length;
-  MAT.have = have; matSave();
+  MAT.have = have; MAT.part = part; matSave();
   if (full) renderMat(); else matCount();
   if (typeof M3 !== 'undefined' && M3 && M3.rebuild) setTimeout(M3.rebuild, 30);   // the ticked blocks turn solid
 }
@@ -290,23 +291,56 @@ function renderMat() {
   const box = $('matList'), on = !!(MAT && MAT.items.length);
   $('matHead').hidden = !on; $('matEmpty').hidden = on;
   if (!on) { box.innerHTML = ''; return; }
-  const have = MAT.have || (MAT.have = {}), q = $('matFind').value.trim().toLowerCase(), hide = $('matHide').checked;
+  const have = MAT.have || (MAT.have = {}), part = MAT.part || {}, q = $('matFind').value.trim().toLowerCase(), hide = $('matHide').checked;
   $('matTitle').textContent = MAT.name;
   matCount();
   const shown = id => (typeof tr === 'function' ? tr(matName(id)) : matName(id)).toLowerCase();
   const rows = MAT.items.filter(([id]) => (!hide || !have[id]) && (!q || id.includes(q.replace(/ /g, '_')) || matName(id).toLowerCase().includes(q) || shown(id).includes(q)));
-  box.innerHTML = rows.map(([id, n]) => `<label class="matrow${have[id] ? ' got' : ''}" data-id="${id}">
+  box.innerHTML = rows.map(([id, n]) => { const p = !have[id] && part[id];   // some gathered already: orange, what's left
+    return `<label class="matrow${have[id] ? ' got' : p ? ' part' : ''}" data-id="${id}" title="Double-click to say how many you have">
     <input type="checkbox"${have[id] ? ' checked' : ''}><i class="slot">${matImg(id)}</i>
-    <span class="mn">${escH(matName(id))}</span><span class="mc">${fmt(n)}</span><span class="ms">${matStacks(n, id)}</span></label>`).join('')
+    <span class="mn">${escH(matName(id))}</span><span class="mc">${p ? fmt(p) + ' / ' : ''}${fmt(n)}</span><span class="ms">${matStacks(p ? n - p : n, id)}${p ? ' <span>left</span>' : ''}</span></label>`; }).join('')
     || '<p class="hint">Nothing left to show.</p>';
   if (typeof miUpgrade === 'function') miUpgrade(box);   // blocks in 3D, like in the game's inventory
 }
 $('matList').addEventListener('change', e => {
   const row = e.target.closest('.matrow'); if (!row || !MAT) return;
-  const id = row.dataset.id, have = { ...(MAT.have || {}) };
+  const id = row.dataset.id, have = { ...(MAT.have || {}) }, part = { ...(MAT.part || {}) }, wasPart = id in part;
   if (e.target.checked) have[id] = 1; else delete have[id];
+  delete part[id];   // ticked or unticked: no longer partly gathered
   row.classList.toggle('got', e.target.checked);   // only this row changes (redrawing the whole list was slow)
-  matSet(have, $('matHide').checked);
+  matSet(have, $('matHide').checked || wasPart, false, part);
+});
+// a click ticks the item a moment later, so that a double-click (how many you have, below) never ticks and unticks it
+let matClick = 0;
+$('matList').addEventListener('click', e => {
+  const row = e.target.closest('.matrow'); if (!row || !e.detail) return;   // detail 0: the keyboard, ticked at once
+  e.preventDefault(); clearTimeout(matClick);
+  if (e.detail === 1) matClick = setTimeout(() => { const c = row.querySelector('input'); c.checked = !c.checked; c.dispatchEvent(new Event('change', { bubbles: true })); }, 230);
+}, true);
+$('matList').addEventListener('dblclick', e => {
+  const row = e.target.closest('.matrow'); if (!row || !MAT) return;
+  const id = row.dataset.id;
+  const S = matStack(id), n = (MAT.items.find(x => x[0] === id) || [])[1] || 0, now = (MAT.have || {})[id] ? n : (MAT.part || {})[id] || 0;
+  const a = document.createElement('div'); a.className = 'matask';
+  a.innerHTML = `<div class="panel p3daskbox" role="dialog" aria-labelledby="mataskT"><h3 id="mataskT">${escH(tr(matName(id)))}</h3>
+    <p>${escH(tr('How many do you have?'))}</p><p class="matnum">${S > 1 ? `<input type="number" id="mataskS" min="0" value="${Math.floor(now / S)}"> ${escH(tr('stacks'))} +` : ''}
+      <input type="number" id="mataskN" min="0" value="${S > 1 ? now % S : now}"> ${escH(tr('blocks'))} / ${fmt(n)}</p>
+    <div class="p3daskbtns"><button type="button" id="mataskOk">OK</button><button type="button" id="mataskNo">${escH(tr('Cancel'))}</button></div></div>`;
+  document.body.append(a);
+  const inp = $('mataskN'), inS = $('mataskS'), first = inS || inp; first.focus(); first.select();
+  const end = ok => {
+    if (ok) {
+      const v = Math.max(0, Math.min(n, Math.floor((inS ? +inS.value * S : 0) + (+inp.value || 0)))), have = { ...(MAT.have || {}) }, part = { ...(MAT.part || {}) };
+      delete have[id]; delete part[id];
+      if (v >= n) have[id] = 1; else if (v > 0) part[id] = v;
+      matSet(have, true, false, part);
+    }
+    a.remove();
+  };
+  $('mataskOk').onclick = () => end(true); $('mataskNo').onclick = () => end(false);
+  a.addEventListener('pointerdown', ev => { if (ev.target === a) end(false); });
+  a.addEventListener('keydown', ev => { if (ev.key === 'Enter') end(true); else if (ev.key === 'Escape') { ev.stopPropagation(); end(false); } });
 });
 async function matLoad(file) {
   if (!file) return;
@@ -324,12 +358,12 @@ dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('over
 $('matFind').oninput = renderMat;
 $('matHide').onchange = renderMat;
 $('matAll').onclick = () => { if (MAT) matSet(Object.fromEntries(MAT.items.map(([id]) => [id, 1])), true); };
-$('matNone').onclick = () => { if (MAT) matSet({}, true); };
-$('matUndo').onclick = () => { if (MAT && matBefore.length) matSet(matBefore.pop(), true, true); };
+$('matNone').onclick = () => { if (MAT) matSet({}, true, false, {}); };
+$('matUndo').onclick = () => { if (MAT && matBefore.length) { const b = matBefore.pop(); matSet(b.have, true, true, b.part); } };
 $('matCopy').onclick = () => {   // the list as text: what's left to gather
   if (!MAT) return;
-  const left = MAT.items.filter(([id]) => !(MAT.have || {})[id]);
-  const txt = MAT.name + '\n' + left.map(([id, n]) => `${tr(matName(id))}: ${n}`).join('\n');
+  const left = MAT.items.filter(([id]) => !(MAT.have || {})[id]), part = MAT.part || {};
+  const txt = MAT.name + '\n' + left.map(([id, n]) => `${tr(matName(id))}: ${n - (part[id] || 0)}`).join('\n');
   navigator.clipboard.writeText(txt).then(() => toast('List copied'), () => toast('Copy failed', 'bad'));
 };
 
