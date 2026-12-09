@@ -453,9 +453,5 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .mat3d { position: relative; height: min(62vh, 640px); background: #0b0d10; border: 2px solid #000; }
 .mat3dbtn { display: block; width: 100%; margin-top: 8px; }
 .mat3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
-.m3dbar { flex-wrap: wrap; }
-.m3dbar input[type=range] { width: 220px; }
-.m3dbar { justify-content: flex-start; row-gap: 4px; }
-.m3dbar b { font: 13px var(--mc); color: #ffff55; min-width: 64px; display: inline-block; }
 .p3dkeys { position: absolute; top: 6px; left: 8px; right: 8px; margin: 0; pointer-events: none; font: 11px var(--mc); color: #bbb; text-shadow: 1px 1px 0 #000; }
 .p3d canvas:focus, .mat3d canvas:focus { outline: none; }

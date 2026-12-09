@@ -438,7 +438,8 @@ UI = {
 "Oak, glass…": ["Chêne, verre…", "Roble, vidrio…", "Eiche, Glas…", "Quercia, vetro…", "Carvalho, vidro…", "Dąb, szkło…", "Eik, glas…"],
 "Schematic loaded": ["Schematic chargé", "Esquemático cargado", "Schematic geladen", "Schematic caricato", "Esquemático carregado", "Schemat wczytany", "Schematic geladen"],
 "Layer": ["Couche", "Capa", "Schicht", "Strato", "Camada", "Warstwa", "Laag"],
-"This layer only": ["Cette couche seule", "Solo esta capa", "Nur diese Schicht", "Solo questo strato", "Só esta camada", "Tylko ta warstwa", "Alleen deze laag"],
 "Drop the schematic again to see it in 3D.": ["Redépose le schematic pour le voir en 3D.", "Vuelve a soltar el esquemático para verlo en 3D.", "Lege die Schematic erneut ab, um sie in 3D zu sehen.", "Rilascia di nuovo lo schematic per vederlo in 3D.", "Larga o esquemático outra vez para o ver em 3D.", "Upuść schemat ponownie, aby zobaczyć go w 3D.", "Sleep het schematic opnieuw hierheen om het in 3D te zien."],
 "Click the view, then hold Z (W on a QWERTY keyboard) to move forward.": ["Clique dans la vue, puis garde Z appuyé pour avancer.", "Haz clic en la vista y mantén Z (W en QWERTY) para avanzar.", "Klicke in die Ansicht und halte Z (W bei QWERTY), um vorwärts zu gehen.", "Clicca nella vista e tieni premuto Z (W su QWERTY) per avanzare.", "Clique na vista e mantém Z (W em QWERTY) para avançar.", "Kliknij widok i trzymaj Z (W na QWERTY), by iść do przodu.", "Klik in de weergave en houd Z (W op QWERTY) ingedrukt om vooruit te gaan."],
+"Revert": ["Annuler", "Deshacer", "Rückgängig", "Annulla", "Desfazer", "Cofnij", "Terugdraaien"],
+"Undo the last change to the ticks": ["Annule le dernier changement des coches", "Deshace el último cambio de las marcas", "Macht die letzte Änderung der Haken rückgängig", "Annulla l'ultima modifica delle spunte", "Desfaz a última mudança das marcas", "Cofa ostatnią zmianę zaznaczeń", "Draait de laatste wijziging van de vinkjes terug"],
 }

@@ -271,16 +271,27 @@ function matImg(id) {
   const list = matTex(id);
   return `<img alt="" data-mi="${id}" src="${list[0]}" data-alt="${escH(JSON.stringify(list.slice(1)))}" onerror="const a=JSON.parse(this.dataset.alt);if(a.length){this.src=a.shift();this.dataset.alt=JSON.stringify(a)}else{this.onerror=null;this.classList.add('none')}">`;
 }
+function matCount() {   // "3 / 13 gathered" and the bar
+  const have = MAT.have || {}, total = MAT.items.length, got = MAT.items.filter(([id]) => have[id]).length;
+  const blocks = MAT.items.reduce((s, [, n]) => s + n, 0);
+  $('matProgress').innerHTML = `<b>${got}</b> / ${total} <span>gathered</span> · ${fmt(blocks)} <span>blocks</span>`;
+  $('matBar').style.width = (total ? 100 * got / total : 0) + '%';
+}
+// every change of the ticks: one step back kept for Revert; the 3D view redrawn after the list has shown the tick
+let matBefore = null;
+function matSet(have, full) {
+  matBefore = { ...(MAT.have || {}) }; $('matUndo').disabled = false;
+  MAT.have = have; matSave();
+  if (full) renderMat(); else matCount();
+  if (typeof M3 !== 'undefined' && M3 && M3.rebuild) setTimeout(M3.rebuild, 30);   // the ticked blocks turn solid
+}
 function renderMat() {
   const box = $('matList'), on = !!(MAT && MAT.items.length);
   $('matHead').hidden = !on; $('matEmpty').hidden = on;
   if (!on) { box.innerHTML = ''; return; }
   const have = MAT.have || (MAT.have = {}), q = $('matFind').value.trim().toLowerCase(), hide = $('matHide').checked;
-  const total = MAT.items.length, got = MAT.items.filter(([id]) => have[id]).length;
-  const blocks = MAT.items.reduce((s, [, n]) => s + n, 0);
   $('matTitle').textContent = MAT.name;
-  $('matProgress').innerHTML = `<b>${got}</b> / ${total} <span>gathered</span> · ${fmt(blocks)} <span>blocks</span>`;
-  $('matBar').style.width = (total ? 100 * got / total : 0) + '%';
+  matCount();
   const shown = id => (typeof tr === 'function' ? tr(matName(id)) : matName(id)).toLowerCase();
   const rows = MAT.items.filter(([id]) => (!hide || !have[id]) && (!q || id.includes(q.replace(/ /g, '_')) || matName(id).toLowerCase().includes(q) || shown(id).includes(q)));
   box.innerHTML = rows.map(([id, n]) => `<label class="matrow${have[id] ? ' got' : ''}" data-id="${id}">
@@ -291,16 +302,16 @@ function renderMat() {
 }
 $('matList').addEventListener('change', e => {
   const row = e.target.closest('.matrow'); if (!row || !MAT) return;
-  const id = row.dataset.id; MAT.have = MAT.have || {};
-  if (e.target.checked) MAT.have[id] = 1; else delete MAT.have[id];
-  matSave(); renderMat();
-  if (typeof M3 !== 'undefined' && M3 && M3.rebuild) M3.rebuild();   // the 3D view: ticked blocks turn solid
+  const id = row.dataset.id, have = { ...(MAT.have || {}) };
+  if (e.target.checked) have[id] = 1; else delete have[id];
+  row.classList.toggle('got', e.target.checked);   // only this row changes (redrawing the whole list was slow)
+  matSet(have, $('matHide').checked);
 });
 async function matLoad(file) {
   if (!file) return;
   try {
     const { grid, buf, ...R } = await matRead(file);
-    MAT = { ...R, have: {} }; MATG = grid; matSave(); matKeep(buf); m3dClose(); renderMat(); toast('Schematic loaded');
+    MAT = { ...R, have: {} }; MATG = grid; matBefore = null; $('matUndo').disabled = true; matSave(); matKeep(buf); m3dClose(); renderMat(); toast('Schematic loaded');
   }
   catch (err) { console.error(err); toast('This file could not be read as a schematic.', 'bad'); }
 }
@@ -311,13 +322,14 @@ dz.addEventListener('dragleave', () => dz.classList.remove('over'));
 dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('over'); matLoad(e.dataTransfer.files[0]); });
 $('matFind').oninput = renderMat;
 $('matHide').onchange = renderMat;
-$('matAll').onclick = () => { if (!MAT) return; MAT.have = Object.fromEntries(MAT.items.map(([id]) => [id, 1])); matSave(); renderMat(); };
-$('matNone').onclick = () => { if (!MAT) return; MAT.have = {}; matSave(); renderMat(); };
+$('matAll').onclick = () => { if (MAT) matSet(Object.fromEntries(MAT.items.map(([id]) => [id, 1])), true); };
+$('matNone').onclick = () => { if (MAT) matSet({}, true); };
+$('matUndo').onclick = () => { if (!MAT || !matBefore) return; const back = matBefore; matSet(back, true); matBefore = null; $('matUndo').disabled = true; };
 $('matCopy').onclick = () => {   // the list as text: what's left to gather
   if (!MAT) return;
   const left = MAT.items.filter(([id]) => !(MAT.have || {})[id]);
   const txt = MAT.name + '\n' + left.map(([id, n]) => `${tr(matName(id))}: ${n}`).join('\n');
   navigator.clipboard.writeText(txt).then(() => toast('List copied'), () => toast('Copy failed', 'bad'));
 };
-$('matClear').onclick = () => { MAT = null; MATG = null; matSave(); matKeep(null); m3dClose(); renderMat(); };
+
 try { renderMat(); } catch (e) { console.error(e); }   // a list kept from last time: shown at once (a fault here must not stop the page)

@@ -1,4 +1,4 @@
-// ---------- Materials tab: the schematic in 3D, layer by layer ----------
+// ---------- Materials tab: the schematic in 3D ----------
 // Uses the plan's 3D renderer (js/06i-3d.js). The dropped file is kept in this browser (IndexedDB) so the view still
 // works after a reload.
 
@@ -33,10 +33,7 @@ const m3dClose = () => { if (M3 && M3.ro) M3.ro.disconnect(); if (M3) d3Free(M3.
 async function m3dOpen() {
   if (M3) return m3dClose();
   const box = document.createElement('div'); box.className = 'mat3d'; box.id = 'mat3d';
-  box.innerHTML = `<canvas id="m3dc"></canvas><p class="p3dkeys">${escH(tr('Click the view, then hold Z (W on a QWERTY keyboard) to move forward.'))}</p><p class="p3dmsg" id="m3dmsg">${escH(tr('Loading the 3D view…'))}</p>
-    <div class="p3dbar m3dbar"><label>${escH(tr('Layer'))} <input type="range" id="m3dcut" min="0" max="1" value="1"> <b id="m3dlay"></b></label>
-    <label class="check" for="m3donly"><input type="checkbox" id="m3donly"> <span>${escH(tr('This layer only'))}</span></label>
-</div>`;
+  box.innerHTML = `<canvas id="m3dc"></canvas><p class="p3dkeys">${escH(tr('Click the view, then hold Z (W on a QWERTY keyboard) to move forward.'))}</p><p class="p3dmsg" id="m3dmsg">${escH(tr('Loading the 3D view…'))}</p>`;
   $('matHead').after(box);   // above the list $('mat3dBtn').classList.add('on');
   const me = M3 = {};
   try {
@@ -48,18 +45,14 @@ async function m3dOpen() {
     const size = [hi[0] - lo[0] + 1, hi[1] - lo[1] + 1, hi[2] - lo[2] + 1];
     const names = g.pal.map(p => 'minecraft:' + p[0]);
     const items = g.pal.map(([n, P]) => { const { half, part, ...q } = P; return matItemOf(n, half === 'upper' || part === 'head' ? q : P).map(x => x[0]); });   // each block → its items (both halves of a door)
-    const cut = $('m3dcut'), only = $('m3donly');
-    cut.max = size[1] - 1; cut.value = size[1] - 1;
-    const shown = (i, y) => y <= +cut.value && (!only.checked || y === +cut.value);
-    const got = i => items[g.S[i]].length && items[g.S[i]].every(id => MAT && MAT.have && MAT.have[id]);   // all its items ticked in the list
+    const got = i => items[g.S[i]].every(id => MAT && MAT.have && MAT.have[id]);   // all its items ticked in the list (none to gather: solid)
     const build = () => {
       const st = new window.deepslate.Structure(size), ghost = new window.deepslate.Structure(size);
       for (let i = 0; i < g.n; i++) {
-        const y = g.Y[i] - lo[1]; if (!shown(i, y)) continue;
+        const y = g.Y[i] - lo[1];
         (got(i) ? st : ghost).addBlock([g.X[i] - lo[0], y, g.Z[i] - lo[2]], names[g.S[i]], g.pal[g.S[i]][1]);
       }
       me.ghost = ghost;
-      $('m3dlay').textContent = (+cut.value + 1) + ' / ' + size[1];
       return st;
     };
     const cv = $('m3dc'), gl = cv.getContext('webgl');
@@ -70,8 +63,6 @@ async function m3dOpen() {
     Object.assign(me, { R, RG, cv, gl, yaw: 0.7, pitch: 0.6, dist: Math.max(size[0], size[1], size[2]) * 0.8 + 6, center: [size[0] / 2, size[1] / 2, size[2] / 2] });
     me.rebuild = () => { R.setStructure(build()); RG.setStructure(me.ghost); m3dDraw(); };
     $('m3dmsg').remove();
-    let t = 0; cut.oninput = () => { $('m3dlay').textContent = (+cut.value + 1) + ' / ' + size[1]; clearTimeout(t); t = setTimeout(me.rebuild, 120); };   // rebuilt when the slider stops
-    only.onchange = me.rebuild;
     me.mid = [size[0] / 2, size[1] / 2, size[2] / 2];
     d3Controls(me, cv, me.mid, m3dDraw);
     me.ro = new ResizeObserver(() => m3dDraw()); me.ro.observe(cv);
