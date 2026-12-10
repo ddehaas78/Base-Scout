@@ -9,9 +9,18 @@
 <meta name="theme-color" content="#1c1610">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
+/* the fonts, kept with the site (fonts/, SIL Open Font License): Latin and Latin Extended (Polish…), each loaded only when used */
+@font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-display: swap; src: url("fonts/ibm-plex-sans-400.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-display: swap; src: url("fonts/ibm-plex-sans-ext-400.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 500; font-display: swap; src: url("fonts/ibm-plex-sans-500.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 500; font-display: swap; src: url("fonts/ibm-plex-sans-ext-500.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 600; font-display: swap; src: url("fonts/ibm-plex-sans-600.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 600; font-display: swap; src: url("fonts/ibm-plex-sans-ext-600.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "JetBrains Mono"; font-weight: 400; font-display: swap; src: url("fonts/jetbrains-mono-400.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "JetBrains Mono"; font-weight: 400; font-display: swap; src: url("fonts/jetbrains-mono-ext-400.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "JetBrains Mono"; font-weight: 600; font-display: swap; src: url("fonts/jetbrains-mono-600.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "JetBrains Mono"; font-weight: 600; font-display: swap; src: url("fonts/jetbrains-mono-ext-600.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
 /* Layout: shared seed bar + tabs. Spot finder: zone target + palette left, map and two result columns right.
    Seed map: toggles / go-to / picked point on the left, a large explorable map on the right. */
 :root {
@@ -380,10 +389,9 @@ button.go.stop { background: var(--raised); color: var(--ink); border-color: var
 }
 
 /* ---------- Minecraft look (mock-up) ----------
-   Real game textures, loaded at run time from the same mirror as the item icons (nothing is copied into the site).
-   Font: Monocraft (SIL Open Font License), a free font made after the game's. */
-@font-face { font-family: "Monocraft"; src: url("https://cdn.jsdelivr.net/gh/IdreesInc/Monocraft@main/dist/Monocraft-ttf/Monocraft.ttf") format("truetype"),
-  url("https://raw.githubusercontent.com/IdreesInc/Monocraft/main/dist/Monocraft-ttf/Monocraft.ttf") format("truetype"); font-display: swap; }
+   Real game textures, loaded at run time from the same mirror as the item icons (no game file is copied into the site).
+   Font: Monocraft (SIL Open Font License), a free font made after the game's, kept in fonts/ with its licence. */
+@font-face { font-family: "Monocraft"; src: url("fonts/monocraft.woff2") format("woff2"); font-display: swap; }
 :root {
   --tx: "https://raw.githubusercontent.com/InventivetalentDev/minecraft-assets/1.21.4/assets/minecraft/textures/";
   --mc: "Monocraft", var(--f-mono);
@@ -540,6 +548,12 @@ button, .chip { transition: none !important; }
 .brandrow h1 { white-space: nowrap; }   /* a narrow screen: the install button goes under, the name stays on one line */
 #lang { padding: 3px 8px !important; font-size: 13px !important; width: auto; }
 #installBtn { padding: 3px 10px; font-size: 13px; }
+.offnote { font: 12px var(--mc); color: #ffaa00; text-shadow: var(--shadow); border: 2px solid #ffaa00; padding: 1px 6px; }
+.offnote[hidden], .updbar[hidden] { display: none !important; }
+/* a new version took over (the app): at the bottom, until reloaded or closed */
+.updbar { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 200; display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px 8px 14px; font: 13px var(--mc); color: #fff; text-shadow: var(--shadow); max-width: calc(100vw - 24px); }
+.updbar button { padding: 3px 10px; }
 
 
 /* Librarian table: roll and rerolls first, then the trade, its price in emeralds, and the other trade */
@@ -660,6 +674,18 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .rstop button.rx { padding: 0 !important; width: 20px; height: 20px; font-size: 13px; line-height: 1; }
 .rtotal { margin-top: 4px; font-family: var(--mc); font-size: 12.5px; color: #c8c8c8; }
 .rtotal b { color: #ffff55; font-weight: normal; }
+.rstop .rne { display: block; font-style: normal; font-size: 11px; color: #ff6b5a; text-align: right; }   /* the Nether coordinates, under the Overworld ones */
+.rtotal .rne, .rtotal .rne b { color: #ff6b5a; }
+/* Picked point > Nearest: one row per kind of structure */
+.nearlist:empty { display: none; }
+.nearlist { display: grid; gap: 2px; margin-top: 6px; }
+.nearlist .hint { margin: 2px 0; }
+.nrow { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto auto; align-items: center; gap: 6px; padding: 2px 4px; cursor: pointer; color: #e0e0e0; font-size: 13px; }
+.nrow:hover, .nrow:focus-visible { background: rgba(255,255,85,.12); outline: none; }
+.nrow img.ico { width: 16px; height: 16px; image-rendering: pixelated; }
+.nrow .nn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nrow .nd { font-family: var(--mc); color: #ffff55; font-size: 12px; }
+.nrow .nxz { font-family: var(--mc); color: #c8c8c8; font-size: 11px; white-space: nowrap; }
 
 /* structure plan window (Seed map: double-click a desert pyramid) */
 .plandlg { position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,.6); display: grid; place-items: center; padding: 16px; }
@@ -858,7 +884,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 <div class="wrap">
   <header class="top">
     <div class="brand">
-      <div class="brandrow"><h1>Base Scout</h1><select id="lang" aria-label="Language" title="Language"></select><button type="button" id="installBtn" hidden title="Install Base Scout: it opens in its own window and works offline">Install the app</button></div>
+      <div class="brandrow"><h1>Base Scout</h1><select id="lang" aria-label="Language" title="Language"></select><button type="button" id="installBtn" hidden title="Install Base Scout: it opens in its own window and works offline">Install the app</button><span class="offnote" id="offNote" hidden title="No internet: the site works with what it has kept">Offline</span></div>
       <p>Find the best spot for your base, or explore your seed's map.</p>
     </div>
   <nav class="tabbar" role="tablist" aria-label="Tools">
@@ -1028,7 +1054,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
       <div class="mapbox big">
         <canvas id="xmap" aria-label="Seed map"></canvas>
         <div class="maptitle" id="xdim">Overworld</div>
-        <div class="zoomtools"><button type="button" id="zlink" class="fade" title="Copy a link to this seed and this place on the map (the seed is in the link)"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" shape-rendering="crispEdges"><path d="M2 4h5v1h-5zM9 4h5v1h-5zM1 5h6v1h-6zM9 5h6v1h-6zM0 6h2v4h-2zM14 6h2v4h-2zM4 7h8v2h-8zM1 10h6v1h-6zM9 10h6v1h-6zM2 11h5v1h-5zM9 11h5v1h-5z" fill="currentColor"/></svg></button><button type="button" id="zin" aria-label="Zoom in" title="Zoom in (+ key)">+</button><button type="button" id="zout" aria-label="Zoom out" title="Zoom out (− key)">−</button><button type="button" id="zxz" class="fade" aria-pressed="true" title="Show X above and Z below each structure">XZ</button><button type="button" id="zroute" class="fade route" aria-pressed="false" title="Route: click structures on the map to plan a path between them (R key)"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" shape-rendering="crispEdges"><path d="M3 12 L8 5 L13 10" fill="none" stroke="currentColor" stroke-width="2"/><rect x="1" y="10" width="4" height="4" fill="currentColor"/><rect x="6" y="3" width="4" height="4" fill="currentColor"/><rect x="11" y="8" width="4" height="4" fill="currentColor"/></svg></button></div>
+        <div class="zoomtools"><button type="button" id="zlink" class="fade" title="Copy a link to this seed and this place on the map (the seed is in the link)"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" shape-rendering="crispEdges"><path d="M2 4h5v1h-5zM9 4h5v1h-5zM1 5h6v1h-6zM9 5h6v1h-6zM0 6h2v4h-2zM14 6h2v4h-2zM4 7h8v2h-8zM1 10h6v1h-6zM9 10h6v1h-6zM2 11h5v1h-5zM9 11h5v1h-5z" fill="currentColor"/></svg></button><button type="button" id="zshot" class="fade route" title="Save the map as a picture (PNG)" aria-label="Save the map as a picture (PNG)"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" shape-rendering="crispEdges"><path d="M7 1h2v5h-2zM4 6h8v1h-8zM5 7h6v1h-6zM6 8h4v1h-4zM7 9h2v1h-2zM1 11h2v2h-2zM13 11h2v2h-2zM1 13h14v2h-14z" fill="currentColor"/></svg></button><button type="button" id="zin" aria-label="Zoom in" title="Zoom in (+ key)">+</button><button type="button" id="zout" aria-label="Zoom out" title="Zoom out (− key)">−</button><button type="button" id="zxz" class="fade" aria-pressed="true" title="Show X above and Z below each structure">XZ</button><button type="button" id="zroute" class="fade route" aria-pressed="false" title="Route: click structures on the map to plan a path between them (R key)"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" shape-rendering="crispEdges"><path d="M3 12 L8 5 L13 10" fill="none" stroke="currentColor" stroke-width="2"/><rect x="1" y="10" width="4" height="4" fill="currentColor"/><rect x="6" y="3" width="4" height="4" fill="currentColor"/><rect x="11" y="8" width="4" height="4" fill="currentColor"/></svg></button></div>
         <div class="mapnote" id="xnote" hidden></div>
         <div class="hud pick" id="xhud" hidden></div>
         <div class="hud mouse" id="xhov" hidden></div>
@@ -1135,6 +1161,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
   </section>
 </div>
 <div class="toast" id="toast" hidden></div>
+<div class="panel updbar" id="updBar" role="status" hidden><span>A new version of Base Scout is ready.</span><button type="button" id="updGo">Reload</button><button type="button" id="updNo" aria-label="Close">×</button></div>
 
 <script type="text/plain" id="wsrc">// ---- Base Scout background search (runs in a Web Worker; also loadable in node for tests) ----
 const CELL = 16, SAMPLE_Y = 80, TILE = 2048;
@@ -1886,7 +1913,7 @@ if (typeof module !== 'undefined') module.exports = { _E: () => E, BIOME_IDS, ch
 </div>
 <script src="gen.js?v=98edcfb7a4"></script>
 <script>   // the saved language's texts (lang/fr.js…) before the page's code runs, so it never shows in English first
-try { const l = localStorage.getItem('basescout.lang') || (navigator.language || '').slice(0, 2); if (/^(fr|es|de|it|pt|pl|nl)$/.test(l)) document.write('<script src="lang/' + l + '.js?v=033bb5ebab"><\/script>'); } catch {}
+try { const l = localStorage.getItem('basescout.lang') || (navigator.language || '').slice(0, 2); if (/^(fr|es|de|it|pt|pl|nl)$/.test(l)) document.write('<script src="lang/' + l + '.js?v=f3c395838d"><\/script>'); } catch {}
 </script>
 <script>
 // Original 16x16 pixel icons for each structure (drawn for Base Scout, not game textures).
@@ -2230,12 +2257,13 @@ async function loadItemTextures(onDone) {
   if (changed && onDone) onDone();
 }
 
-// ---- the real textures saved by the last visit (localStorage): shown straight away, before the download above finishes ----
+// ---- the real textures saved by the last visit (localStorage): shown straight away, after buildIcons(). When every
+// one is there, nothing is downloaded again (the mirror's textures never change) ----
 const ICON_CACHE = 'basescout.icons.v1';
-(() => {
+function restoreIcons() {
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(ICON_CACHE) || 'null'); } catch {}
-  if (!saved || saved.src !== TEX_SOURCES[0] || !saved.icons) return;
+  if (!saved || saved.src !== TEX_SOURCES[0] || !saved.icons) return false;
   for (const [key, url] of Object.entries(saved.icons)) {
     if (!ICONS[key] || typeof url !== 'string' || !url.startsWith('data:image/png')) continue;
     const c = ICONS[key].canvas, im = new Image();
@@ -2243,11 +2271,12 @@ const ICON_CACHE = 'basescout.icons.v1';
     im.onload = () => { const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); x.imageSmoothingEnabled = false; x.drawImage(im, 0, 0, c.width, c.height); };   // the map icon: redrawn in place
     im.src = url;
   }
-})();
+  return Object.keys(TEX_FOR).every(k => ICONS[k] && ICONS[k].real);
+}
 
 </script>
 <script>
-const LANG_V = '033bb5ebab';   // the version of lang/*.js (build.py): a new one is fetched only when they change
+const LANG_V = 'f3c395838d';   // the version of lang/*.js (build.py): a new one is fetched only when they change
 const $ = id => document.getElementById(id);
 // interface size (--ui in style.css): the page is zoomed, so things drawn on the maps are scaled to match
 // CSS values are read many times per map frame: keep them until the next frame (theme or size may change after)
@@ -2596,7 +2625,10 @@ function onMsg(m) {
     applyRestoredResults(); return;
   }
   if (m.type === 'error') { toast('Search hit a problem: ' + m.message); setRunning(false); return; }
-  if (m.type === 'area') { const M = maps[String(m.tag).split(':')[0]]; if (M) M.onArea(m); return; }
+  if (m.type === 'area') {   // a map's tile, or an answer for Nearest (js/06j-nearest.js)
+    if (String(m.tag).startsWith('near:')) { nearOnArea(m); return; }
+    const M = maps[String(m.tag).split(':')[0]]; if (M) M.onArea(m); return;
+  }
   if (m.type === 'info') { if (m.seed === parseSeed($('seed').value)) { xSpawn = m.spawn; xMap.draw(); } return; }
   if (m.token !== undefined && m.token !== token) return;   // left over from an earlier search
   if (m.type === 'begin') {
@@ -3275,7 +3307,7 @@ function iconBack(sz, d) {
   return b;
 }
 // igloos with a basement (a zombie villager and a golden apple in the chest): a small golden apple on the icon
-const APPLE = new Image();
+const APPLE = new Image(); APPLE.crossOrigin = 'anonymous';   // readable, so the map can be saved as a picture
 APPLE.onerror = () => { if (!APPLE.dataset.f) { APPLE.dataset.f = 1; APPLE.src = TEX_SOURCES[1] + 'item/golden_apple.png'; } };
 APPLE.onload = () => { if (typeof xMap !== 'undefined') xMap.draw(); if (typeof findMap !== 'undefined') findMap.draw(); };
 APPLE.src = TEX_SOURCES[0] + 'item/golden_apple.png';
@@ -3673,7 +3705,10 @@ function renderPin() {
     <div class="sub">${[pin.label, biome, fmt(Math.hypot(pin.x, pin.z)) + ' from 0, 0'].filter(Boolean).join(' · ')}</div>
     <div class="actions">${jump}
       ${pin.q && LOOT_KEYS.has(pin.q.key) ? `<button type="button" id="pinPlan" title="Plan from above and what is in each chest (or double-click the structure)">Chests</button>` : ''}
-      ${pin.q && typeof isDone === 'function' ? `<button type="button" id="pinDone"${isDone(pin.q.key, pin.q) ? ' class="on" title="Click to undo">✓ Done' : ' title="Mark this structure as done (or right-click it)">Done'}</button>` : ''}</div>`;
+      ${pin.q && typeof isDone === 'function' ? `<button type="button" id="pinDone"${isDone(pin.q.key, pin.q) ? ' class="on" title="Click to undo">✓ Done' : ' title="Mark this structure as done (or right-click it)">Done'}</button>` : ''}
+      <button type="button" id="pinNear" title="The closest structure of each kind to this point">Nearest</button></div>
+    <div class="nearlist" id="nearList"></div>`;
+  $('pinNear').onclick = () => nearestFrom(pin);
   if ($('pinDone')) $('pinDone').onclick = () => { setDone(pin.q.key, pin.q, !isDone(pin.q.key, pin.q)); renderPin(); };
   box.querySelectorAll('[data-copy]').forEach(b => { b.onclick = () => copy(b.dataset.copy); b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); copy(b.dataset.copy); } }; });
   if ($('pinPlan')) $('pinPlan').onclick = () => openPlan(pin.q);
@@ -3732,6 +3767,21 @@ $('zlink').onclick = () => {
   const r = seedRoute.stops();   // the route too: x,z,key;… (base 36)
   if (r.length) q.set('r', r.map(p => Math.round(p.x).toString(36) + ',' + Math.round(p.z).toString(36) + (p.key ? ',' + p.key : '')).join(';'));
   copy(location.href.split('#')[0] + '#' + q, 'Link copied');
+};
+// the map as a picture (what's on screen, with the route): seed, dimension and place in the file's name
+$('zshot').onclick = () => {
+  if (!xMap.layers.length) { toast('Type a seed first.', 'bad'); return; }
+  const [x, z] = xMap.center(), dim = ['overworld', 'nether', 'end'][[0, -1, 1].indexOf(xDim)];
+  const name = `basescout-${$('seed').value.trim()}-${dim}-${Math.round(x)}_${Math.round(z)}`.replace(/[^\w.-]+/g, '_').slice(0, 120) + '.png';
+  const fail = () => toast('The map could not be saved.', 'bad');
+  try {
+    xMap.cv.toBlob(b => {
+      if (!b) return fail();
+      const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      toast('Map saved as a picture');
+    }, 'image/png');
+  } catch { fail(); }   // a picture from elsewhere that can't be read was drawn on it
 };
 $('zxz').setAttribute('aria-pressed', xCoords);
 $('zxz').onclick = () => {
@@ -4000,6 +4050,9 @@ function routeBestOrder(list) {   // shortest way through every stop, starting a
 const routeLen = list => list.reduce((t, p, i) => i ? t + Math.hypot(p.x - list[i - 1].x, p.z - list[i - 1].z) : 0, 0);
 
 // cfg: map (MapView), id (prefix of the page elements), store (localStorage key), seed() / dim() / keys() for that map
+// an Overworld place in the Nether (÷ 8, rounded down like the game), and a route's length when travelled there
+const netherXZ = p => [Math.floor(p.x / 8), Math.floor(p.z / 8)];
+const netherLen = list => routeLen(list.map(p => { const [x, z] = netherXZ(p); return { x, z }; }));
 function makeRoute(cfg) {
   const R = { on: false, data: {} }, el = s => $(cfg.id + s), M = cfg.map;
   try { R.data = JSON.parse(localStorage.getItem(cfg.store) || '{}') || {}; } catch {}
@@ -4031,12 +4084,13 @@ function makeRoute(cfg) {
     el('Best').disabled = list.length < 4; el('Copy').disabled = !list.length; el('Mod').disabled = !list.length; el('Wp').disabled = !list.length; el('Clear').disabled = !list.length;
     if (el('Done')) { const st = list.filter(p => p.key); el('Done').disabled = !st.length; el('Done').setAttribute('aria-pressed', st.length > 0 && st.every(p => isDone(p.key, p))); }
     const icon = p => p.key && ICONS[p.key] ? `<img class="ico" alt="" src="${ICONS[p.key].url}">` : '<span class="rdot"></span>';
+    const ne = cfg.dim() === 0;   // an Overworld route: each stop's Nether coordinates too (where its portal goes), in red
     el('List').innerHTML = list.map((p, i) => `<div class="rstop" data-i="${i}" title="Show it on the map">
         <span class="rn">${i + 1}</span>${icon(p)}<span class="rname">${escH(p.name)}</span>
-        <span class="rxz">${p.x}, ${p.z}</span>
+        <span class="rxz">${p.x}, ${p.z}${ne ? `<i class="rne" title="In the Nether: build the portal here">${netherXZ(p).join(', ')}</i>` : ''}</span>
         <span class="rd">${i ? '+' + fmt(Math.hypot(p.x - list[i - 1].x, p.z - list[i - 1].z)) : ''}</span>
         <button type="button" class="rx" data-x="${i}" aria-label="Remove">×</button></div>`).join('')
-      + (list.length > 1 ? `<div class="rtotal"><span>Total</span> <b>${fmt(routeLen(list))}</b> <span>blocks</span></div>` : '');
+      + (list.length > 1 ? `<div class="rtotal"><span>Total</span> <b>${fmt(routeLen(list))}</b> <span>blocks</span>${ne ? ` · <span class="rne"><span>Nether</span> <b>${fmt(netherLen(list))}</b></span>` : ''}</div>` : '');
     el('List').querySelectorAll('.rstop').forEach(e => e.onclick = ev => {
       if (ev.target.closest('.rx')) return;
       const p = list[+e.dataset.i]; M.centerOn(p.x, p.z); M.changed();
@@ -4063,7 +4117,9 @@ function makeRoute(cfg) {
   };
   el('Copy').onclick = () => {
     const list = R.stops();
-    copy(list.map((p, i) => `${i + 1}. ${p.name}: ${p.x} ~ ${p.z}`).join('\n') + (list.length > 1 ? `\nTotal: ${fmt(routeLen(list))} blocks` : ''));
+    const ne = cfg.dim() === 0;
+    copy(list.map((p, i) => `${i + 1}. ${p.name}: ${p.x} ~ ${p.z}` + (ne ? ` (Nether ${netherXZ(p).join(' ~ ')})` : '')).join('\n')
+      + (list.length > 1 ? `\nTotal: ${fmt(routeLen(list))} blocks` + (ne ? ` (Nether: ${fmt(netherLen(list))})` : '') : ''));
   };
   // the route for the Base Scout Route mod (its own project, BaseScout-Route): the whole command, short enough for the
   // game's chat (256 characters): /route paste B2 + o / n / e (dimension) + ':' + x,z,key;… (base 36). A longer route:
@@ -5887,6 +5943,50 @@ function d3Close() {
   if (D3) d3Free(D3.gl);
   D3 = null; const b = $('p3d'); if (b) b.remove();
 }
+// ---------- Seed map > Picked point > Nearest: the closest structure of each kind (this dimension and version) ----------
+// Asked to a map engine as squares around the point, bigger each time (1,024 blocks across, then twice as wide, up to
+// 65,536), and only for the kinds not settled yet: a structure nearer than half the square's side is the nearest one.
+// The answers come back like the map's tiles (js/03-search.js sends the tags "near:…" to nearOnArea).
+const NEAR_MAX = 32768;
+let nearJob = 0, nearOnArea = () => {};
+function nearestFrom(p) {
+  const seed = parseSeed($('seed').value), box = $('nearList');
+  if (seed === null || !box) return;
+  if (!mapReady || !mapWorker) { toast('The map is still starting.'); return; }
+  const id = ++nearJob, dim = xDim, found = {};
+  let todo = dimKeys(), half = 512;
+  const ask = () => mapWorker.postMessage({ type: 'area', seed, ver: curVer(), dim, tag: 'near:' + id, x: p.x, z: p.z,
+    scale: half > 4096 ? 256 : half > 1024 ? 64 : 16, halfX: half, halfZ: half, keys: todo, sig: '' });
+  nearOnArea = m => {
+    if (+String(m.tag).split(':')[1] !== nearJob || dim !== xDim || seed !== parseSeed($('seed').value)) return;   // another search, seed or dimension since
+    for (const k of todo) {
+      let best = null;
+      for (const q of (m.structs && m.structs[k]) || []) {
+        const d = Math.hypot(q.x - p.x, q.z - p.z);
+        if (d >= 1 && (!best || d < best.d)) best = { ...q, key: k, d };   // not the picked structure itself
+      }
+      if (best) found[k] = best;
+    }
+    todo = todo.filter(k => !(found[k] && found[k].d <= half));
+    if (todo.length && half < NEAR_MAX) { half *= 2; ask(); return; }
+    showNearest(box, Object.values(found).filter(q => !todo.includes(q.key)), todo);
+  };
+  box.innerHTML = '<p class="hint">Looking for the nearest structures…</p>';
+  ask();
+}
+function showNearest(box, list, missing) {
+  const name = k => (DIMS[xDim].structs.find(s => s.key === k) || {}).name || k;
+  list.sort((a, b) => a.d - b.d);
+  box.innerHTML = '<p class="hint">Distance in blocks. Click one to see it on the map.</p>'
+    + list.map((q, i) => `<div class="nrow" role="button" tabindex="0" data-i="${i}" title="Show it on the map">
+        <img class="ico" alt="" src="${ICONS[q.key] ? ICONS[q.key].url : ''}"><span class="nn">${escH(q.deep ? 'Deep fossil' : name(q.key))}</span>
+        <span class="nd">${fmt(q.d)}</span><span class="nxz">${q.x}, ${q.z}</span></div>`).join('')
+    + (missing.length ? `<p class="hint"><span>Not found within 32,768 blocks:</span> ${missing.map(k => `<span>${escH(name(k))}</span>`).join(', ')}</p>` : '');
+  box.querySelectorAll('.nrow').forEach(r => {
+    const go = () => { const q = list[+r.dataset.i]; xMap.centerOn(q.x, q.z); xMap.changed(); };
+    r.onclick = go; r.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
+  });
+}
 // ---------- tabs ----------
 let curTab = 'find', ready = false;
 function setTab(t) {
@@ -6773,8 +6873,8 @@ $('form').onsubmit = e => {
 };
 
 buildIcons();
-// swap in the real item textures once they arrive, then redraw everything that shows icons
-loadItemTextures(() => {
+// the real item textures: kept from the last visit, or fetched, then everything that shows icons is redrawn
+if (!restoreIcons()) loadItemTextures(() => {
   try { renderToggles(); } catch {}
   try { renderPalette(); renderTarget(); } catch {}
   try { xMap.draw(); findMap.draw(); } catch {}
@@ -6906,6 +7006,17 @@ setSeedsSub(seedsSub);   // Find seeds: the last kind of search used
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname)))
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready)
     .then(r => r.active && r.active.postMessage({ lang: uiLang })).catch(() => {}));   // this language, kept for offline
+// a new version (a new sw.js) took over while this page was open: offer to reload (not at the first visit, when the
+// worker arrives for the first time)
+if ('serviceWorker' in navigator) {
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) $('updBar').hidden = false; });
+}
+$('updGo').onclick = () => location.reload();
+$('updNo').onclick = () => { $('updBar').hidden = true; };
+// no internet: a small note at the top (the site keeps working with what it has)
+const netNote = () => { $('offNote').hidden = navigator.onLine; };
+addEventListener('online', netNote); addEventListener('offline', netNote); netNote();
 let installAsk = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installAsk = e; $('installBtn').hidden = false; });
 addEventListener('appinstalled', () => { installAsk = null; $('installBtn').hidden = true; });

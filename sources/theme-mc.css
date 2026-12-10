@@ -1,8 +1,7 @@
 /* ---------- Minecraft look (mock-up) ----------
-   Real game textures, loaded at run time from the same mirror as the item icons (nothing is copied into the site).
-   Font: Monocraft (SIL Open Font License), a free font made after the game's. */
-@font-face { font-family: "Monocraft"; src: url("https://cdn.jsdelivr.net/gh/IdreesInc/Monocraft@main/dist/Monocraft-ttf/Monocraft.ttf") format("truetype"),
-  url("https://raw.githubusercontent.com/IdreesInc/Monocraft/main/dist/Monocraft-ttf/Monocraft.ttf") format("truetype"); font-display: swap; }
+   Real game textures, loaded at run time from the same mirror as the item icons (no game file is copied into the site).
+   Font: Monocraft (SIL Open Font License), a free font made after the game's, kept in fonts/ with its licence. */
+@font-face { font-family: "Monocraft"; src: url("fonts/monocraft.woff2") format("woff2"); font-display: swap; }
 :root {
   --tx: "https://raw.githubusercontent.com/InventivetalentDev/minecraft-assets/1.21.4/assets/minecraft/textures/";
   --mc: "Monocraft", var(--f-mono);
@@ -159,6 +158,12 @@ button, .chip { transition: none !important; }
 .brandrow h1 { white-space: nowrap; }   /* a narrow screen: the install button goes under, the name stays on one line */
 #lang { padding: 3px 8px !important; font-size: 13px !important; width: auto; }
 #installBtn { padding: 3px 10px; font-size: 13px; }
+.offnote { font: 12px var(--mc); color: #ffaa00; text-shadow: var(--shadow); border: 2px solid #ffaa00; padding: 1px 6px; }
+.offnote[hidden], .updbar[hidden] { display: none !important; }
+/* a new version took over (the app): at the bottom, until reloaded or closed */
+.updbar { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 200; display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px 8px 14px; font: 13px var(--mc); color: #fff; text-shadow: var(--shadow); max-width: calc(100vw - 24px); }
+.updbar button { padding: 3px 10px; }
 
 
 /* Librarian table: roll and rerolls first, then the trade, its price in emeralds, and the other trade */
@@ -279,6 +284,18 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .rstop button.rx { padding: 0 !important; width: 20px; height: 20px; font-size: 13px; line-height: 1; }
 .rtotal { margin-top: 4px; font-family: var(--mc); font-size: 12.5px; color: #c8c8c8; }
 .rtotal b { color: #ffff55; font-weight: normal; }
+.rstop .rne { display: block; font-style: normal; font-size: 11px; color: #ff6b5a; text-align: right; }   /* the Nether coordinates, under the Overworld ones */
+.rtotal .rne, .rtotal .rne b { color: #ff6b5a; }
+/* Picked point > Nearest: one row per kind of structure */
+.nearlist:empty { display: none; }
+.nearlist { display: grid; gap: 2px; margin-top: 6px; }
+.nearlist .hint { margin: 2px 0; }
+.nrow { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto auto; align-items: center; gap: 6px; padding: 2px 4px; cursor: pointer; color: #e0e0e0; font-size: 13px; }
+.nrow:hover, .nrow:focus-visible { background: rgba(255,255,85,.12); outline: none; }
+.nrow img.ico { width: 16px; height: 16px; image-rendering: pixelated; }
+.nrow .nn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nrow .nd { font-family: var(--mc); color: #ffff55; font-size: 12px; }
+.nrow .nxz { font-family: var(--mc); color: #c8c8c8; font-size: 11px; white-space: nowrap; }
 
 /* structure plan window (Seed map: double-click a desert pyramid) */
 .plandlg { position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,.6); display: grid; place-items: center; padding: 16px; }

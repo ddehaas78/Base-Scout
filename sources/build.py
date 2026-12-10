@@ -9,6 +9,7 @@ search engine run as a Web Worker) and, next to it, the parts the browser keeps 
   gen.js        the world generator, wasm/finder.wasm gzipped (the page unzips it)
   lang/<code>.js  the texts of each language (made by i18n/build_js.py), only the one in use is loaded
   sw.js, manifest.webmanifest, icon-192.png, icon-512.png   the app (install, offline), from app/
+  fonts/        the fonts (woff2) and their licences, copied from fonts/
 """
 import base64, glob, gzip, hashlib, os, shutil, sys
 
@@ -46,8 +47,13 @@ def build(out, raw_wasm=False):
     open(out, 'w', encoding='utf-8').write(html)
     # the app: its worker carries this build's versions (a new worker, so a new set of kept files, at each change)
     for name in ('manifest.webmanifest', 'icon-192.png', 'icon-512.png'): shutil.copyfile(os.path.join(HERE, 'app', name), os.path.join(outdir, name))
+    fonts = sorted(os.listdir(os.path.join(HERE, 'fonts')))
+    os.makedirs(os.path.join(outdir, 'fonts'), exist_ok=True)
+    for name in fonts: shutil.copyfile(os.path.join(HERE, 'fonts', name), os.path.join(outdir, 'fonts', name))
     appb = b''.join(open(os.path.join(HERE, 'app', n), 'rb').read() for n in ('manifest.webmanifest', 'icon-192.png', 'icon-512.png'))
+    appb += b''.join(open(os.path.join(HERE, 'fonts', n), 'rb').read() for n in fonts)
     sw = read('app/sw.js').replace('__SITE_V__', hashlib.md5(html.encode() + appb).hexdigest()[:10])
+    sw = sw.replace("'__FONTS__'", ', '.join(repr('fonts/' + n) for n in fonts if n.endswith('.woff2')))
     for marker, v in ver.items(): sw = sw.replace(marker, v)
     open(os.path.join(outdir, 'sw.js'), 'w', encoding='utf-8').write(sw)
     print(f'{out}: {len(html.encode()):,} bytes, gen.js {len(gen):,}, lang/ {sum(len(t.encode()) for t in packs.values()):,}')

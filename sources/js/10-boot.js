@@ -27,8 +27,8 @@ $('form').onsubmit = e => {
 };
 
 buildIcons();
-// swap in the real item textures once they arrive, then redraw everything that shows icons
-loadItemTextures(() => {
+// the real item textures: kept from the last visit, or fetched, then everything that shows icons is redrawn
+if (!restoreIcons()) loadItemTextures(() => {
   try { renderToggles(); } catch {}
   try { renderPalette(); renderTarget(); } catch {}
   try { xMap.draw(); findMap.draw(); } catch {}
@@ -160,6 +160,17 @@ setSeedsSub(seedsSub);   // Find seeds: the last kind of search used
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname)))
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready)
     .then(r => r.active && r.active.postMessage({ lang: uiLang })).catch(() => {}));   // this language, kept for offline
+// a new version (a new sw.js) took over while this page was open: offer to reload (not at the first visit, when the
+// worker arrives for the first time)
+if ('serviceWorker' in navigator) {
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) $('updBar').hidden = false; });
+}
+$('updGo').onclick = () => location.reload();
+$('updNo').onclick = () => { $('updBar').hidden = true; };
+// no internet: a small note at the top (the site keeps working with what it has)
+const netNote = () => { $('offNote').hidden = navigator.onLine; };
+addEventListener('online', netNote); addEventListener('offline', netNote); netNote();
 let installAsk = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installAsk = e; $('installBtn').hidden = false; });
 addEventListener('appinstalled', () => { installAsk = null; $('installBtn').hidden = true; });

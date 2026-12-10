@@ -24,6 +24,9 @@ function routeBestOrder(list) {   // shortest way through every stop, starting a
 const routeLen = list => list.reduce((t, p, i) => i ? t + Math.hypot(p.x - list[i - 1].x, p.z - list[i - 1].z) : 0, 0);
 
 // cfg: map (MapView), id (prefix of the page elements), store (localStorage key), seed() / dim() / keys() for that map
+// an Overworld place in the Nether (÷ 8, rounded down like the game), and a route's length when travelled there
+const netherXZ = p => [Math.floor(p.x / 8), Math.floor(p.z / 8)];
+const netherLen = list => routeLen(list.map(p => { const [x, z] = netherXZ(p); return { x, z }; }));
 function makeRoute(cfg) {
   const R = { on: false, data: {} }, el = s => $(cfg.id + s), M = cfg.map;
   try { R.data = JSON.parse(localStorage.getItem(cfg.store) || '{}') || {}; } catch {}
@@ -55,12 +58,13 @@ function makeRoute(cfg) {
     el('Best').disabled = list.length < 4; el('Copy').disabled = !list.length; el('Mod').disabled = !list.length; el('Wp').disabled = !list.length; el('Clear').disabled = !list.length;
     if (el('Done')) { const st = list.filter(p => p.key); el('Done').disabled = !st.length; el('Done').setAttribute('aria-pressed', st.length > 0 && st.every(p => isDone(p.key, p))); }
     const icon = p => p.key && ICONS[p.key] ? `<img class="ico" alt="" src="${ICONS[p.key].url}">` : '<span class="rdot"></span>';
+    const ne = cfg.dim() === 0;   // an Overworld route: each stop's Nether coordinates too (where its portal goes), in red
     el('List').innerHTML = list.map((p, i) => `<div class="rstop" data-i="${i}" title="Show it on the map">
         <span class="rn">${i + 1}</span>${icon(p)}<span class="rname">${escH(p.name)}</span>
-        <span class="rxz">${p.x}, ${p.z}</span>
+        <span class="rxz">${p.x}, ${p.z}${ne ? `<i class="rne" title="In the Nether: build the portal here">${netherXZ(p).join(', ')}</i>` : ''}</span>
         <span class="rd">${i ? '+' + fmt(Math.hypot(p.x - list[i - 1].x, p.z - list[i - 1].z)) : ''}</span>
         <button type="button" class="rx" data-x="${i}" aria-label="Remove">×</button></div>`).join('')
-      + (list.length > 1 ? `<div class="rtotal"><span>Total</span> <b>${fmt(routeLen(list))}</b> <span>blocks</span></div>` : '');
+      + (list.length > 1 ? `<div class="rtotal"><span>Total</span> <b>${fmt(routeLen(list))}</b> <span>blocks</span>${ne ? ` · <span class="rne"><span>Nether</span> <b>${fmt(netherLen(list))}</b></span>` : ''}</div>` : '');
     el('List').querySelectorAll('.rstop').forEach(e => e.onclick = ev => {
       if (ev.target.closest('.rx')) return;
       const p = list[+e.dataset.i]; M.centerOn(p.x, p.z); M.changed();
@@ -87,7 +91,9 @@ function makeRoute(cfg) {
   };
   el('Copy').onclick = () => {
     const list = R.stops();
-    copy(list.map((p, i) => `${i + 1}. ${p.name}: ${p.x} ~ ${p.z}`).join('\n') + (list.length > 1 ? `\nTotal: ${fmt(routeLen(list))} blocks` : ''));
+    const ne = cfg.dim() === 0;
+    copy(list.map((p, i) => `${i + 1}. ${p.name}: ${p.x} ~ ${p.z}` + (ne ? ` (Nether ${netherXZ(p).join(' ~ ')})` : '')).join('\n')
+      + (list.length > 1 ? `\nTotal: ${fmt(routeLen(list))} blocks` + (ne ? ` (Nether: ${fmt(netherLen(list))})` : '') : ''));
   };
   // the route for the Base Scout Route mod (its own project, BaseScout-Route): the whole command, short enough for the
   // game's chat (256 characters): /route paste B2 + o / n / e (dimension) + ':' + x,z,key;… (base 36). A longer route:

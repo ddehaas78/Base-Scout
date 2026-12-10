@@ -81,7 +81,10 @@ function onMsg(m) {
     applyRestoredResults(); return;
   }
   if (m.type === 'error') { toast('Search hit a problem: ' + m.message); setRunning(false); return; }
-  if (m.type === 'area') { const M = maps[String(m.tag).split(':')[0]]; if (M) M.onArea(m); return; }
+  if (m.type === 'area') {   // a map's tile, or an answer for Nearest (js/06j-nearest.js)
+    if (String(m.tag).startsWith('near:')) { nearOnArea(m); return; }
+    const M = maps[String(m.tag).split(':')[0]]; if (M) M.onArea(m); return;
+  }
   if (m.type === 'info') { if (m.seed === parseSeed($('seed').value)) { xSpawn = m.spawn; xMap.draw(); } return; }
   if (m.token !== undefined && m.token !== token) return;   // left over from an earlier search
   if (m.type === 'begin') {

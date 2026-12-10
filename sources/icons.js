@@ -339,12 +339,13 @@ async function loadItemTextures(onDone) {
   if (changed && onDone) onDone();
 }
 
-// ---- the real textures saved by the last visit (localStorage): shown straight away, before the download above finishes ----
+// ---- the real textures saved by the last visit (localStorage): shown straight away, after buildIcons(). When every
+// one is there, nothing is downloaded again (the mirror's textures never change) ----
 const ICON_CACHE = 'basescout.icons.v1';
-(() => {
+function restoreIcons() {
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(ICON_CACHE) || 'null'); } catch {}
-  if (!saved || saved.src !== TEX_SOURCES[0] || !saved.icons) return;
+  if (!saved || saved.src !== TEX_SOURCES[0] || !saved.icons) return false;
   for (const [key, url] of Object.entries(saved.icons)) {
     if (!ICONS[key] || typeof url !== 'string' || !url.startsWith('data:image/png')) continue;
     const c = ICONS[key].canvas, im = new Image();
@@ -352,4 +353,5 @@ const ICON_CACHE = 'basescout.icons.v1';
     im.onload = () => { const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); x.imageSmoothingEnabled = false; x.drawImage(im, 0, 0, c.width, c.height); };   // the map icon: redrawn in place
     im.src = url;
   }
-})();
+  return Object.keys(TEX_FOR).every(k => ICONS[k] && ICONS[k].real);
+}

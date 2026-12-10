@@ -189,7 +189,7 @@ function iconBack(sz, d) {
   return b;
 }
 // igloos with a basement (a zombie villager and a golden apple in the chest): a small golden apple on the icon
-const APPLE = new Image();
+const APPLE = new Image(); APPLE.crossOrigin = 'anonymous';   // readable, so the map can be saved as a picture
 APPLE.onerror = () => { if (!APPLE.dataset.f) { APPLE.dataset.f = 1; APPLE.src = TEX_SOURCES[1] + 'item/golden_apple.png'; } };
 APPLE.onload = () => { if (typeof xMap !== 'undefined') xMap.draw(); if (typeof findMap !== 'undefined') findMap.draw(); };
 APPLE.src = TEX_SOURCES[0] + 'item/golden_apple.png';

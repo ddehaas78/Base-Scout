@@ -164,7 +164,10 @@ function renderPin() {
     <div class="sub">${[pin.label, biome, fmt(Math.hypot(pin.x, pin.z)) + ' from 0, 0'].filter(Boolean).join(' · ')}</div>
     <div class="actions">${jump}
       ${pin.q && LOOT_KEYS.has(pin.q.key) ? `<button type="button" id="pinPlan" title="Plan from above and what is in each chest (or double-click the structure)">Chests</button>` : ''}
-      ${pin.q && typeof isDone === 'function' ? `<button type="button" id="pinDone"${isDone(pin.q.key, pin.q) ? ' class="on" title="Click to undo">✓ Done' : ' title="Mark this structure as done (or right-click it)">Done'}</button>` : ''}</div>`;
+      ${pin.q && typeof isDone === 'function' ? `<button type="button" id="pinDone"${isDone(pin.q.key, pin.q) ? ' class="on" title="Click to undo">✓ Done' : ' title="Mark this structure as done (or right-click it)">Done'}</button>` : ''}
+      <button type="button" id="pinNear" title="The closest structure of each kind to this point">Nearest</button></div>
+    <div class="nearlist" id="nearList"></div>`;
+  $('pinNear').onclick = () => nearestFrom(pin);
   if ($('pinDone')) $('pinDone').onclick = () => { setDone(pin.q.key, pin.q, !isDone(pin.q.key, pin.q)); renderPin(); };
   box.querySelectorAll('[data-copy]').forEach(b => { b.onclick = () => copy(b.dataset.copy); b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); copy(b.dataset.copy); } }; });
   if ($('pinPlan')) $('pinPlan').onclick = () => openPlan(pin.q);
@@ -223,6 +226,21 @@ $('zlink').onclick = () => {
   const r = seedRoute.stops();   // the route too: x,z,key;… (base 36)
   if (r.length) q.set('r', r.map(p => Math.round(p.x).toString(36) + ',' + Math.round(p.z).toString(36) + (p.key ? ',' + p.key : '')).join(';'));
   copy(location.href.split('#')[0] + '#' + q, 'Link copied');
+};
+// the map as a picture (what's on screen, with the route): seed, dimension and place in the file's name
+$('zshot').onclick = () => {
+  if (!xMap.layers.length) { toast('Type a seed first.', 'bad'); return; }
+  const [x, z] = xMap.center(), dim = ['overworld', 'nether', 'end'][[0, -1, 1].indexOf(xDim)];
+  const name = `basescout-${$('seed').value.trim()}-${dim}-${Math.round(x)}_${Math.round(z)}`.replace(/[^\w.-]+/g, '_').slice(0, 120) + '.png';
+  const fail = () => toast('The map could not be saved.', 'bad');
+  try {
+    xMap.cv.toBlob(b => {
+      if (!b) return fail();
+      const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      toast('Map saved as a picture');
+    }, 'image/png');
+  } catch { fail(); }   // a picture from elsewhere that can't be read was drawn on it
 };
 $('zxz').setAttribute('aria-pressed', xCoords);
 $('zxz').onclick = () => {

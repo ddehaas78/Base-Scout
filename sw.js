@@ -1,15 +1,24 @@
 // Base Scout offline (the installed app, and the site without internet): build.py writes it next to index.html with
-// this build's versions. The page comes from the internet when there is one, else from here; the other files are kept
-// once fetched: the page's own (gen.js, lang/*.js, a new set at each version) and the game's files, the 3D library and
-// the fonts (their addresses carry their version, so they never change: kept across versions).
-const SITE = 'bs-site-2045e4dc30', EXT = 'bs-ext-1', LANG_V = '033bb5ebab';
-const FIRST = ['./', 'gen.js?v=98edcfb7a4', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+// this build's versions. The page opens at once from what is kept here; a new version comes as a new worker (this file
+// changes with every build): it keeps the new page and its files, then takes over, and the page offers to reload.
+// The other files are kept once fetched: the page's own (lang/*.js, a new set at each version) and the game's files,
+// the 3D library (their addresses carry their version, so they never change: kept across versions).
+const SITE = 'bs-site-892031a52e', EXT = 'bs-ext-1', GEN_V = '98edcfb7a4', LANG_V = 'f3c395838d';
+const FIRST = ['gen.js?v=' + GEN_V, 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'fonts/ibm-plex-sans-400.woff2', 'fonts/ibm-plex-sans-500.woff2', 'fonts/ibm-plex-sans-600.woff2', 'fonts/ibm-plex-sans-ext-400.woff2', 'fonts/ibm-plex-sans-ext-500.woff2', 'fonts/ibm-plex-sans-ext-600.woff2', 'fonts/jetbrains-mono-400.woff2', 'fonts/jetbrains-mono-600.woff2', 'fonts/jetbrains-mono-ext-400.woff2', 'fonts/jetbrains-mono-ext-600.woff2', 'fonts/monocraft.woff2'];
 const HOME = new URL('./', location).pathname;   // the page: the folder's address, or index.html in it
-const HOSTS = ['raw.githubusercontent.com', 'cdn.jsdelivr.net', 'unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
+const HOSTS = ['raw.githubusercontent.com', 'cdn.jsdelivr.net', 'unpkg.com'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(SITE).then(c => c.addAll(FIRST.map(u => new Request(u, { cache: u === './' ? 'reload' : 'default' }))))
-    .then(() => self.skipWaiting()));
+  e.waitUntil((async () => {
+    // the page of this version: a server still giving the previous one (GitHub's cache, a few minutes) fails the
+    // install, and the browser tries again at the next visit
+    const res = await fetch(new Request('./', { cache: 'reload' }));
+    if (!res.ok || !(await res.clone().text()).includes('gen.js?v=' + GEN_V)) throw new Error('the page is not this version yet');
+    const c = await caches.open(SITE);
+    await c.put('./', res);
+    await c.addAll(FIRST);
+    await self.skipWaiting();
+  })());
 });
 self.addEventListener('activate', e => {   // the files of older versions go
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('bs-site-') && k !== SITE).map(k => caches.delete(k))))
@@ -23,12 +32,9 @@ self.addEventListener('message', e => {
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);
   if (r.method !== 'GET' || (r.cache === 'only-if-cached' && r.mode !== 'same-origin')) return;
-  if (r.mode === 'navigate') {
+  if (r.mode === 'navigate') {   // the kept page at once (the one of this version), the internet only without it
     if (u.pathname !== HOME && u.pathname !== HOME + 'index.html') return;
-    e.respondWith(fetch(r).then(res => {
-      if (res.ok) { const c = res.clone(); e.waitUntil(caches.open(SITE).then(k => k.put('./', c))); }
-      return res;
-    }).catch(() => caches.open(SITE).then(k => k.match('./')).then(m => m || Response.error())));
+    e.respondWith(caches.open(SITE).then(k => k.match('./')).then(m => m || fetch(r)));
   } else if (u.origin === location.origin) e.respondWith(keep(e, SITE, r));
   // fetched again as CORS: a readable answer is kept as it is (an opaque one would count for megabytes)
   else if (HOSTS.includes(u.hostname)) e.respondWith(keep(e, EXT, new Request(r.url, { mode: 'cors', credentials: 'omit' })));
