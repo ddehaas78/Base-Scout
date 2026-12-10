@@ -338,28 +338,19 @@ function areaOverworld(msg) {
   useSeed(msg.seed, msg.ver);
   const S = msg.scale || 4, hx = msg.halfX, hz = msg.halfZ;
   const cx0 = Math.floor((msg.x - hx) / S), cz0 = Math.floor((msg.z - hz) / S), W = Math.ceil(2 * hx / S), H = Math.ceil(2 * hz / S);
-  const grid = biomes(S, cx0, cz0, W, H, msg.y);
+  // with the relief: the biomes and the surface heights in one pass (the same biomes; js/04-maps.js shades with the heights)
+  let grid = null, hgt = null;
+  if (msg.relief) {
+    const p = E.alloc(W * H * 4), q = E.alloc((W + 2) * (H + 2) * 4);
+    if (!E.gen_rows_relief(S, cx0, cz0, W, H, msg.y ?? SAMPLE_Y, p, q)) {
+      grid = new Int32Array(E.memory.buffer, p, W * H).slice(); hgt = new Float32Array(E.memory.buffer, q, (W + 2) * (H + 2)).slice();
+    }
+    E.dealloc(p); E.dealloc(q);
+  }
+  if (!grid) grid = biomes(S, cx0, cz0, W, H, msg.y);
   const bx0 = cx0 * S, bz0 = cz0 * S, bx1 = bx0 + W * S, bz1 = bz0 + H * S;
   const structs = {};
   for (const k of (msg.keys || Object.keys(STRUCT_IDS))) structs[k] = structsIn(k, bx0, bz0, bx1, bz1);
-  // the map's relief: approximate surface heights, with one more cell all round so tiles shade seamlessly
-  // (sampled every other cell, the ones between filled in straight: 4 times fewer samples, the terrain is smooth at that size)
-  let hgt = null;
-  if (msg.relief) {
-    const cw = (W + 1 >> 1) + 2, ch = (H + 1 >> 1) + 2, p = E.alloc(cw * ch * 4);
-    if (!E.approx_heights(S, cx0 - 1, cz0 - 1, cw, ch, 2, p)) {
-      const c = new Float32Array(E.memory.buffer, p, cw * ch), W2 = W + 2;
-      hgt = new Float32Array(W2 * (H + 2));
-      for (let j = 0; j < H + 2; j++) {
-        const b = j >> 1, v = (j & 1) / 2;
-        for (let i = 0; i < W2; i++) {
-          const a = i >> 1, u = (i & 1) / 2, k = b * cw + a;
-          hgt[j * W2 + i] = (c[k] * (1 - u) + c[k + 1] * u) * (1 - v) + (c[k + cw] * (1 - u) + c[k + cw + 1] * u) * v;
-        }
-      }
-    }
-    E.dealloc(p);
-  }
   return { type: 'area', dim: 0, tag: msg.tag, sig: msg.sig, x: msg.x, z: msg.z, scale: S, cx0, cz0, W, H, grid, structs, hgt };
 }
 

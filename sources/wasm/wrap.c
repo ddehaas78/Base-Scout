@@ -136,27 +136,29 @@ int gen_rows(int scale, int x0, int z0, int w, int row0, int rows, int y, int *o
     return genBiomes(&g, out, r);
 }
 
-// Approximate surface height (y, in blocks) of the Overworld on a grid, for the map's relief: one sample at the middle of
-// every `step`-th cell of `scale` blocks; x0,z0 are in cells. The terrain "depth" of the biome noise, as in cubiomes' mapApproxHeight
-// (1.18 and later), with only the noises it needs (shift, continentalness, erosion, weirdness): hills and valleys are
-// right, the exact surface can be some blocks off (caves and the 3D noise are not included).
-float getSpline(const Spline *sp, const float *vals);   // cubiomes/biomenoise.c
-__attribute__((export_name("approx_heights")))
-int approx_heights(int scale, int x0, int z0, int w, int h, int step, float *out) {
-    if (mc < MC_1_18) return 1;
-    const BiomeNoise *bn = &g.bn;
-    for (int j = 0; j < h; j++)
+// The biome grid of gen_rows plus, for the map's relief, the approximate surface height (y, in blocks) of each cell,
+// in one pass: the biome noise works out the terrain "depth" for every cell anyway (cubiomes' mapApproxHeight reads the
+// same number), so the heights cost nearly nothing. The biomes are the very same as gen_rows' (same samples, same
+// order, same cache), 1.18 and later. hout gets (w+2) x (h+2) heights: one more cell all round, for seamless shading.
+// Hills and valleys are right; the exact surface can be some blocks off (caves and the 3D noise are not included).
+static float relief_height(const int64_t *np, int y) { return (np[NP_DEPTH] + 10000.0f * (y * 4) / 128.0f) / 76.0f; }   // the depth at y 0
+__attribute__((export_name("gen_rows_relief")))
+int gen_rows_relief(int scale, int x0, int z0, int w, int h, int y, int *out, float *hout) {
+    if (mc < MC_1_18 || scale < 4) return 1;
+    int opt = scale > 4, sc = opt ? scale / 4 : 1, mid = sc / 2, W2 = w + 2;
+    uint32_t flags = opt ? SAMPLE_NO_SHIFT : 0;
+    uint64_t dat = 0, dat2 = 0;
+    int64_t np[6];
+    for (int j = 0; j < h; j++)   // as genBiomeNoiseScaled / genBiomeNoise3D, scale 4 and over
         for (int i = 0; i < w; i++) {
-            int x = (int)((((int64_t)(x0 + i * step)) * scale + scale / 2) >> 2), z = (int)((((int64_t)(z0 + j * step)) * scale + scale / 2) >> 2);
-            double px = x + sampleDoublePerlin(&bn->climate[NP_SHIFT], x, 0, z) * 4.0;
-            double pz = z + sampleDoublePerlin(&bn->climate[NP_SHIFT], z, x, 0) * 4.0;
-            float c = sampleDoublePerlin(&bn->climate[NP_CONTINENTALNESS], px, 0, pz);
-            float e = sampleDoublePerlin(&bn->climate[NP_EROSION], px, 0, pz);
-            float wv = sampleDoublePerlin(&bn->climate[NP_WEIRDNESS], px, 0, pz);
-            float np_param[] = { c, e, -3.0F * (fabsf(fabsf(wv) - 0.6666667F) - 0.33333334F), wv };
-            double off = getSpline(bn->sp, np_param) + 0.015F;
-            float d = 1.0 - 83.0 / 160.0 + off;
-            out[j * w + i] = (int64_t)(10000.0F * d) / 76.0f;   // same numbers as mapApproxHeight
+            out[j * w + i] = sampleBiomeNoise(&g.bn, np, (x0 + i) * sc + mid, y, (z0 + j) * sc + mid, opt ? &dat : NULL, flags);
+            hout[(j + 1) * W2 + i + 1] = relief_height(np, y);
+        }
+    for (int j = -1; j <= h; j++)   // the ring around: heights only
+        for (int i = -1; i <= w; i++) {
+            if (j >= 0 && j < h && i >= 0 && i < w) continue;
+            sampleBiomeNoise(&g.bn, np, (x0 + i) * sc + mid, y, (z0 + j) * sc + mid, opt ? &dat2 : NULL, flags | SAMPLE_NO_BIOME);
+            hout[(j + 1) * W2 + i + 1] = relief_height(np, y);
         }
     return 0;
 }
