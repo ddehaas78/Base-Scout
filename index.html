@@ -680,6 +680,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .nearlist:empty { display: none; }
 .nearlist { display: grid; gap: 2px; margin-top: 6px; }
 .nearlist .hint { margin: 2px 0; }
+.nearlist .pdiv { color: #a8a8a8; margin: 6px 0 2px; text-transform: none; font-family: var(--mc); letter-spacing: 0; }
 .nrow { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto auto; align-items: center; gap: 6px; padding: 2px 4px; cursor: pointer; color: #e0e0e0; font-size: 13px; }
 .nrow:hover, .nrow:focus-visible { background: rgba(255,255,85,.12); outline: none; }
 .nrow img.ico { width: 16px; height: 16px; image-rendering: pixelated; }
@@ -791,6 +792,9 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 /* structures marked as done (js/06e-done.js) */
 .donebar { display: flex; align-items: center; gap: 8px; margin: 2px 0 6px; }
 .donebar .check { color: #55ff55; }
+.maplayers { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 0 0 6px; }
+.maplayers[hidden] { display: none; }
+.maplayers .check { color: #e0e0e0; }
 .donecount { margin-left: auto; font: 12px var(--mc); color: #a8a8a8; }
 #planDone { margin-left: auto; padding: 4px 12px; }
 #planDone[hidden] { display: none !important; }
@@ -1048,6 +1052,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
           <div class="toggles btoggles" id="btoggles" hidden></div>
           <p class="hint" id="bHint" hidden>Pick biomes: each one gets a yellow outline on the map. Click again to take it off.</p>
           <div class="donebar"><label class="check" title="Hide the structures you marked as done (right-click an icon, or the button in its chest window)"><input type="checkbox" id="doneHide"> Hide done</label><span class="donecount" id="doneCount"></span></div>
+          <div class="maplayers" id="mapLayers"><label class="check" title="Shade the land by its height (approximate: some blocks off)"><input type="checkbox" id="reliefOn"> Relief</label><label class="check" title="Chunks where slimes spawn below y 40, in green (zoom in to see them)"><input type="checkbox" id="slimeOn"> Slime chunks</label></div>
           <p class="hint" id="togHint">Structures appear once you zoom in to about 20,000 blocks across. Strongholds show at any zoom.</p>
         </div>
       </aside>
@@ -1507,7 +1512,14 @@ function areaOverworld(msg) {
   const bx0 = cx0 * S, bz0 = cz0 * S, bx1 = bx0 + W * S, bz1 = bz0 + H * S;
   const structs = {};
   for (const k of (msg.keys || Object.keys(STRUCT_IDS))) structs[k] = structsIn(k, bx0, bz0, bx1, bz1);
-  return { type: 'area', dim: 0, tag: msg.tag, sig: msg.sig, x: msg.x, z: msg.z, scale: S, cx0, cz0, W, H, grid, structs };
+  // the map's relief: approximate surface heights, with one more cell all round so tiles shade seamlessly
+  let hgt = null;
+  if (msg.relief) {
+    const n = (W + 2) * (H + 2), p = E.alloc(n * 4);
+    if (!E.approx_heights(S, cx0 - 1, cz0 - 1, W + 2, H + 2, p)) hgt = new Float32Array(E.memory.buffer, p, n).slice();
+    E.dealloc(p);
+  }
+  return { type: 'area', dim: 0, tag: msg.tag, sig: msg.sig, x: msg.x, z: msg.z, scale: S, cx0, cz0, W, H, grid, structs, hgt };
 }
 
 // ---- Nether and End maps (separate generators in the wasm, so a running search is never disturbed) ----
@@ -1899,7 +1911,7 @@ if (typeof self !== 'undefined' && typeof window === 'undefined' && typeof modul
         for (const [x, y, z] of m.pts) { E.gen_rows(4, x >> 2, z >> 2, 1, 0, 1, y >> 2, p); ids.push(new Int32Array(E.memory.buffer, p, 1)[0]); }
         E.dealloc(p); self.postMessage({ type: 'pts', id: m.id, ids });
       }
-      else if (m.type === 'area') { const a = m.dim ? areaDim(m) : area(m); self.postMessage(a, [a.grid.buffer]); }
+      else if (m.type === 'area') { const a = m.dim ? areaDim(m) : area(m); self.postMessage(a, a.hgt ? [a.grid.buffer, a.hgt.buffer] : [a.grid.buffer]); }
     } catch (err) { self.postMessage({ type: 'error', message: String(err && err.message || err) }); }
   };
 }
@@ -1911,9 +1923,9 @@ if (typeof module !== 'undefined') module.exports = { _E: () => E, BIOME_IDS, ch
     <div class="planbody"><div class="sec" id="planMap"></div><div class="sec" id="planChests"></div></div>
   </div>
 </div>
-<script src="gen.js?v=98edcfb7a4"></script>
+<script src="gen.js?v=75673d9a2e"></script>
 <script>   // the saved language's texts (lang/fr.js…) before the page's code runs, so it never shows in English first
-try { const l = localStorage.getItem('basescout.lang') || (navigator.language || '').slice(0, 2); if (/^(fr|es|de|it|pt|pl|nl)$/.test(l)) document.write('<script src="lang/' + l + '.js?v=f3c395838d"><\/script>'); } catch {}
+try { const l = localStorage.getItem('basescout.lang') || (navigator.language || '').slice(0, 2); if (/^(fr|es|de|it|pt|pl|nl)$/.test(l)) document.write('<script src="lang/' + l + '.js?v=90be2e4f9e"><\/script>'); } catch {}
 </script>
 <script>
 // Original 16x16 pixel icons for each structure (drawn for Base Scout, not game textures).
@@ -2276,7 +2288,7 @@ function restoreIcons() {
 
 </script>
 <script>
-const LANG_V = 'f3c395838d';   // the version of lang/*.js (build.py): a new one is fetched only when they change
+const LANG_V = '90be2e4f9e';   // the version of lang/*.js (build.py): a new one is fetched only when they change
 const $ = id => document.getElementById(id);
 // interface size (--ui in style.css): the page is zoomed, so things drawn on the maps are scaled to match
 // CSS values are read many times per map frame: keep them until the next frame (theme or size may change after)
@@ -3162,7 +3174,8 @@ function MapView(o) {
     const v = M.view, x0 = v.ox, z0 = v.oy, x1 = v.ox + cv.width / v.s, z1 = v.oy + cv.height / v.s;
     const span = Math.max(x1 - x0, z1 - z0), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
     const S = SCALES.find(q => span <= SCALE_SPAN[q]) || 256, dim = o.dim ? o.dim() : 0;
-    const keys = o.keys(S, span), sig = keys.join(',') + '|' + JSON.stringify(o.ver()) + '|' + dim, ver = o.ver();
+    const relief = !!(o.relief && o.relief());   // Seed map: terrain shading (asked with the tiles, so part of their key)
+    const keys = o.keys(S, span), sig = keys.join(',') + '|' + JSON.stringify(o.ver()) + '|' + dim + (relief ? '|r' : ''), ver = o.ver();
     for (const j of M.queue) M.tiles.delete(j.key);   // tiles waiting their turn: planned again below if still wanted
     const jobs = [];
     const plan = (sc, pad, first) => {   // the tiles of this scale over the screen (and a margin), nearest to the middle first
@@ -3173,7 +3186,7 @@ function MapView(o) {
         if (M.tiles.has(key)) continue;
         const cx = (tx + 0.5) * tw, cz = (tz + 0.5) * tw;
         list.push({ key, d: Math.hypot(cx - mx, cz - mz) - (first ? 1e12 : 0), msg: { type: 'area', seed, ver, dim, tag: M.name + ':' + M.gen + ':' + key,
-          x: cx, z: cz, scale: sc, halfX: tw / 2, halfZ: tw / 2, keys, sig } });
+          x: cx, z: cz, scale: sc, halfX: tw / 2, halfZ: tw / 2, keys, sig, relief } });
       }
       return list;
     };
@@ -3194,6 +3207,7 @@ function MapView(o) {
       const g = c.getContext('2d'), d = g.createImageData(m.W, m.H);
       const lut = paletteFor32(m.dim || 0), px = new Uint32Array(d.data.buffer), grid = m.grid;
       for (let k = 0, n = m.W * m.H; k < n; k++) { const b = grid[k]; px[k] = lut[b < 0 ? 256 : b]; }
+      if (m.hgt) shadeRelief(d.data, m.hgt, grid, m.W, m.H, m.scale);
       g.putImageData(d, 0, 0);
       const L = { scale: m.scale, cx0: m.cx0, cz0: m.cz0, W: m.W, H: m.H, grid: m.grid, img: c, sig: m.sig, n: ++M.n, key,
         bx0: m.cx0 * m.scale, bz0: m.cz0 * m.scale, bx1: (m.cx0 + m.W) * m.scale, bz1: (m.cz0 + m.H) * m.scale };
@@ -3270,6 +3284,21 @@ function MapView(o) {
   return M;
 }
 
+// Relief: each cell lit from the north-west by the slope of the approximate terrain (hgt: (W+2) × (H+2) heights, one more
+// cell all round), and a little brighter the higher it is. Water keeps its colour flat.
+const WATER_IDS = new Set([0, 7, 10, 11, 24, 44, 45, 46, 47, 48, 49, 50]);   // oceans and rivers
+function shadeRelief(px, hgt, grid, W, H, S) {
+  const W2 = W + 2;
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    if (WATER_IDS.has(grid[j * W + i])) continue;
+    const c = (j + 1) * W2 + i + 1, y = hgt[c];
+    const gx = (hgt[c + 1] - hgt[c - 1]) / (2 * S), gz = (hgt[c + W2] - hgt[c - W2]) / (2 * S);   // blocks up per block across
+    let f = 1 + 2.2 * (gx + gz) + (y - 64) / 700;
+    f = f < 0.5 ? 0.5 : f > 1.45 ? 1.45 : f;
+    const k = (j * W + i) * 4;
+    px[k] = Math.min(255, px[k] * f); px[k + 1] = Math.min(255, px[k + 1] * f); px[k + 2] = Math.min(255, px[k + 2] * f);
+  }
+}
 // Biome colours per dimension; slot 256 is the End's void. The End uses end-stone tones so islands read as land.
 const PAL = {};
 function paletteFor(dim) {
@@ -3542,8 +3571,8 @@ $('fzout').onclick = () => findMap.zoomAt(findMap.cv.width / 2, findMap.cv.heigh
 // ---------- seed map tab ----------
 let xSpawn = null, pin = null, xFirst = true;
 let goMark = null;   // the spot typed in Go to: a red dot of its own, kept when another point is picked
-let xDim = 0, xHover = null, xCoords = true;
-try { xCoords = localStorage.getItem('basescout.xz') !== '0'; } catch {}
+let xDim = 0, xHover = null, xCoords = true, xRelief = false, xSlime = false;
+try { xCoords = localStorage.getItem('basescout.xz') !== '0'; xRelief = localStorage.getItem('basescout.relief') === '1'; xSlime = localStorage.getItem('basescout.slime') === '1'; } catch {}
 // remember what is hidden, so structures added later start switched on
 let shownKeys = new Set(ALL_STRUCTS.filter(s => !s.minor).map(s => s.key));   // the smaller ones start hidden
 try {
@@ -3560,11 +3589,13 @@ const xMap = MapView({
   seed: () => parseSeed($('seed').value),
   dim: () => xDim,
   ver: () => curVer(),
+  relief: () => xRelief && xDim === 0,
   active: () => curTab === 'map',
   keys: (S, span) => dimKeys().filter(k => shownKeys.has(k) && spanOK(k, span)).sort(),
   overlay: M => {
     const { ctx, cv } = M, d = drawScale(), v = M.view;
     if (typeof drawBiomeOutlines === 'function') drawBiomeOutlines(M);   // Show on map > Biomes (js/06f-biomeshow.js)
+    const slimeFar = xSlime && xDim === 0 && M.layers.length && !drawSlime(M);   // slime chunks (js/06k-slime.js)
     $('xempty').hidden = !!M.layers.length;
     if (!$('xhov').textContent) setText($('xhov'), 'Point at the map to read its coordinates');
     $('xhud').hidden = !M.layers.length || !$('xhud').textContent; $('xhov').hidden = !M.layers.length;
@@ -3619,8 +3650,8 @@ const xMap = MapView({
       }
     }
     const hidden = dimKeys().some(k => shownKeys.has(k) && !spanOK(k, span));
-    $('xnote').hidden = !hidden;
-    setText($('xnote'), close ? 'Zoom in more to see the smaller structures' : 'Zoom in to see structures');
+    $('xnote').hidden = !hidden && !slimeFar;
+    setText($('xnote'), hidden ? (close ? 'Zoom in more to see the smaller structures' : 'Zoom in to see structures') : 'Zoom in to see slime chunks');
     if (xSpawn && xDim === 0) {   // spawn: white cross in a dark ring
       const [x, y] = M.scr(xSpawn.x, xSpawn.z);
       ctx.beginPath(); ctx.arc(x, y, 9 * d, 0, Math.PI * 2); ctx.fillStyle = 'rgba(10,14,12,.8)'; ctx.fill();
@@ -3706,7 +3737,7 @@ function renderPin() {
     <div class="actions">${jump}
       ${pin.q && LOOT_KEYS.has(pin.q.key) ? `<button type="button" id="pinPlan" title="Plan from above and what is in each chest (or double-click the structure)">Chests</button>` : ''}
       ${pin.q && typeof isDone === 'function' ? `<button type="button" id="pinDone"${isDone(pin.q.key, pin.q) ? ' class="on" title="Click to undo">✓ Done' : ' title="Mark this structure as done (or right-click it)">Done'}</button>` : ''}
-      <button type="button" id="pinNear" title="The closest structure of each kind to this point">Nearest</button></div>
+      <button type="button" id="pinNear" title="The closest structure of each kind to this point, and the closest rare biomes">Nearest</button></div>
     <div class="nearlist" id="nearList"></div>`;
   $('pinNear').onclick = () => nearestFrom(pin);
   if ($('pinDone')) $('pinDone').onclick = () => { setDone(pin.q.key, pin.q, !isDone(pin.q.key, pin.q)); renderPin(); };
@@ -3783,6 +3814,10 @@ $('zshot').onclick = () => {
     }, 'image/png');
   } catch { fail(); }   // a picture from elsewhere that can't be read was drawn on it
 };
+// Show on map: relief (the tiles are asked again with heights) and slime chunks (drawn over the map)
+$('reliefOn').checked = xRelief; $('slimeOn').checked = xSlime;
+$('reliefOn').onchange = () => { xRelief = $('reliefOn').checked; try { localStorage.setItem('basescout.relief', xRelief ? '1' : '0'); } catch {} xMap.reset(); xMap.request(); };   // fresh tiles: the old ones would stay on top
+$('slimeOn').onchange = () => { xSlime = $('slimeOn').checked; try { localStorage.setItem('basescout.slime', xSlime ? '1' : '0'); } catch {} xMap.draw(); };
 $('zxz').setAttribute('aria-pressed', xCoords);
 $('zxz').onclick = () => {
   xCoords = !xCoords; $('zxz').setAttribute('aria-pressed', xCoords);
@@ -3816,6 +3851,7 @@ function renderDimUI() {
   $('gNetherL').style.visibility = xDim === 1 ? 'hidden' : '';   // End: invisible but keeps its space, so the panel doesn't jump
   $('gNetherT').textContent = xDim === -1 ? 'These are Overworld coordinates' : 'These are Nether coordinates';
   $('goSpawn').hidden = xDim !== 0;
+  $('mapLayers').hidden = xDim !== 0;   // relief and slime chunks: Overworld only
   $('togHint').textContent = xDim === 0 ? 'Structures appear once you zoom in to about 20,000 blocks across. Strongholds show at any zoom.'
     : 'Structures appear once you zoom in to about 20,000 blocks across.';
 }
@@ -5943,18 +5979,24 @@ function d3Close() {
   if (D3) d3Free(D3.gl);
   D3 = null; const b = $('p3d'); if (b) b.remove();
 }
-// ---------- Seed map > Picked point > Nearest: the closest structure of each kind (this dimension and version) ----------
+// ---------- Seed map > Picked point > Nearest: the closest structure of each kind, and of some biomes (this dimension and version) ----------
 // Asked to a map engine as squares around the point, bigger each time (1,024 blocks across, then twice as wide, up to
 // 65,536), and only for the kinds not settled yet: a structure nearer than half the square's side is the nearest one.
 // The answers come back like the map's tiles (js/03-search.js sends the tags "near:…" to nearOnArea).
 const NEAR_MAX = 32768;
+// and the closest spot of these biomes (the rarer ones, and every Nether biome), read from the same squares' biome grids:
+// to within a few blocks up close, about 128 blocks far away (the grid there has one cell per 256 blocks)
+const NEAR_BIOMES = { 0: ['mushroom', 'cherry', 'pale', 'dappled', 'icespikes', 'badlands', 'jungle', 'bamboo', 'mangrove', 'flower', 'meadow', 'dark', 'warmocean'],
+  '-1': ['nwastes', 'soulsand', 'crimson', 'warped', 'basalt'] };
 let nearJob = 0, nearOnArea = () => {};
 function nearestFrom(p) {
   const seed = parseSeed($('seed').value), box = $('nearList');
   if (seed === null || !box) return;
   if (!mapReady || !mapWorker) { toast('The map is still starting.'); return; }
-  const id = ++nearJob, dim = xDim, found = {};
-  let todo = dimKeys(), half = 512;
+  const id = ++nearJob, dim = xDim, found = {}, bfound = {};
+  let todo = dimKeys(), half = 512, btodo = (NEAR_BIOMES[dim] || []).filter(k => inVer(k));
+  const idKeys = new Map();   // biome id → the chips it counts for
+  for (const k of btodo) for (const b of MAP_BIOME_IDS[k] || []) { if (!idKeys.has(b)) idKeys.set(b, []); idKeys.get(b).push(k); }
   const ask = () => mapWorker.postMessage({ type: 'area', seed, ver: curVer(), dim, tag: 'near:' + id, x: p.x, z: p.z,
     scale: half > 4096 ? 256 : half > 1024 ? 64 : 16, halfX: half, halfZ: half, keys: todo, sig: '' });
   nearOnArea = m => {
@@ -5968,24 +6010,94 @@ function nearestFrom(p) {
       if (best) found[k] = best;
     }
     todo = todo.filter(k => !(found[k] && found[k].d <= half));
-    if (todo.length && half < NEAR_MAX) { half *= 2; ask(); return; }
-    showNearest(box, Object.values(found).filter(q => !todo.includes(q.key)), todo);
+    if (btodo.length && m.grid) {
+      const S = m.scale;
+      for (let j = 0; j < m.H; j++) for (let i = 0; i < m.W; i++) {
+        const ks = idKeys.get(m.grid[j * m.W + i]); if (!ks) continue;
+        const x = (m.cx0 + i + 0.5) * S, z = (m.cz0 + j + 0.5) * S, d = Math.hypot(x - p.x, z - p.z);
+        for (const k of ks) if (!bfound[k] || d < bfound[k].d) bfound[k] = { key: k, x: Math.floor(x), z: Math.floor(z), d };
+      }
+      btodo = btodo.filter(k => !(bfound[k] && bfound[k].d <= half - S));   // nearer than the square's edge: nothing closer outside
+    }
+    if ((todo.length || btodo.length) && half < NEAR_MAX) { half *= 2; ask(); return; }
+    showNearest(box, Object.values(found).filter(q => !todo.includes(q.key)), todo, Object.values(bfound).filter(q => !btodo.includes(q.key)), btodo);
   };
   box.innerHTML = '<p class="hint">Looking for the nearest structures…</p>';
   ask();
 }
-function showNearest(box, list, missing) {
+function showNearest(box, list, missing, blist = [], bmissing = []) {
   const name = k => (DIMS[xDim].structs.find(s => s.key === k) || {}).name || k;
-  list.sort((a, b) => a.d - b.d);
+  const bmeta = k => meta({ kind: 'biome', key: k }) || { name: k, swatch: 0 };
+  list.sort((a, b) => a.d - b.d); blist.sort((a, b) => a.d - b.d);
+  const all = list.concat(blist), row = (q, i, icon, label) => `<div class="nrow" role="button" tabindex="0" data-i="${i}" title="Show it on the map">
+        ${icon}<span class="nn">${escH(label)}</span><span class="nd">${fmt(q.d)}</span><span class="nxz">${q.x}, ${q.z}</span></div>`;
+  const lost = missing.map(name).concat(bmissing.map(k => bmeta(k).name));
   box.innerHTML = '<p class="hint">Distance in blocks. Click one to see it on the map.</p>'
-    + list.map((q, i) => `<div class="nrow" role="button" tabindex="0" data-i="${i}" title="Show it on the map">
-        <img class="ico" alt="" src="${ICONS[q.key] ? ICONS[q.key].url : ''}"><span class="nn">${escH(q.deep ? 'Deep fossil' : name(q.key))}</span>
-        <span class="nd">${fmt(q.d)}</span><span class="nxz">${q.x}, ${q.z}</span></div>`).join('')
-    + (missing.length ? `<p class="hint"><span>Not found within 32,768 blocks:</span> ${missing.map(k => `<span>${escH(name(k))}</span>`).join(', ')}</p>` : '');
+    + list.map((q, i) => row(q, i, `<img class="ico" alt="" src="${ICONS[q.key] ? ICONS[q.key].url : ''}">`, q.deep ? 'Deep fossil' : name(q.key))).join('')
+    + (blist.length ? '<div class="pdiv">Biomes</div>' : '')
+    + blist.map((q, i) => { const m = bmeta(q.key); return row(q, list.length + i, `<span class="swatch" style="background:${m.color || rgb(m.swatch)}"></span>`, m.name); }).join('')
+    + (lost.length ? `<p class="hint"><span>Not found within 32,768 blocks:</span> ${lost.map(n => `<span>${escH(n)}</span>`).join(', ')}</p>` : '');
   box.querySelectorAll('.nrow').forEach(r => {
-    const go = () => { const q = list[+r.dataset.i]; xMap.centerOn(q.x, q.z); xMap.changed(); };
+    const go = () => { const q = all[+r.dataset.i]; xMap.centerOn(q.x, q.z); xMap.changed(); };
     r.onclick = go; r.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
   });
+}
+// ---------- Seed map > Show on map: slime chunks (Overworld) ----------
+// Java's formula: new Random(seed + (int)(x*x*4987142) + (int)(x*5947611) + (long)(z*z)*4392871 + (int)(z*389711) ^ 987234911)
+// .nextInt(10) == 0, for chunk x, z. Only the low 48 bits of the sum count (Random keeps 48), so it is done in exact Number
+// arithmetic, mod 2^48, in two 24-bit halves (checked against cubiomes' isSlimeChunk). Slimes spawn there below y 40.
+const SL48 = 2 ** 48, SL24 = 2 ** 24;
+const slMod = v => ((v % SL48) + SL48) % SL48;
+const slMul = (a, b) => { const al = a % SL24, ah = (a - al) / SL24, bl = b % SL24, bh = (b - bl) / SL24; return (al * bl + ((ah * bl + al * bh) % SL24) * SL24) % SL48; };
+const slXor = (a, b) => { const al = a % SL24, bl = b % SL24; return (((a - al) / SL24) ^ ((b - bl) / SL24)) * SL24 + ((al ^ bl) >>> 0); };
+function isSlimeChunk(seedLo, x, z) {
+  let s = slMod(seedLo + Math.imul(Math.imul(x, x), 4987142) + Math.imul(x, 5947611) + Math.imul(z, 389711));
+  s = (s + slMul(slMod(Math.imul(z, z)), 4392871)) % SL48;
+  s = slXor(slXor(s, 987234911), 0x5DEECE66D);   // the salt, then Random's scramble
+  for (;;) {
+    s = (slMul(s, 0x5DEECE66D) + 11) % SL48;
+    const bits = Math.floor(s / 131072), val = bits % 10;   // next(31), then nextInt(10)
+    if (bits - val + 9 < 2 ** 31) return val === 0;
+  }
+}
+// kept by squares of 16 × 16 chunks, one byte per chunk
+const SLIME_REG = new Map();
+let slimeCv = null;
+function slimeRegion(seed, rx, rz) {
+  const k = seed + '|' + rx + '|' + rz; let r = SLIME_REG.get(k);
+  if (r) return r;
+  if (SLIME_REG.size > 4000) SLIME_REG.clear();
+  const lo = Number(BigInt.asUintN(48, BigInt(seed)));
+  r = new Uint8Array(256);
+  for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) r[j * 16 + i] = isSlimeChunk(lo, rx * 16 + i, rz * 16 + j) ? 1 : 0;
+  SLIME_REG.set(k, r); return r;
+}
+// green squares on the slime chunks; returns false when zoomed out too far to show them
+function drawSlime(M) {
+  const seed = parseSeed($('seed').value); if (seed === null) return true;
+  const { ctx, cv } = M, s = M.view.s, d = drawScale();
+  if (s * 16 < 6) return false;   // a chunk under 6 pixels: too small to read
+  const [x0, z0] = M.toWorld(0, 0), [x1, z1] = M.toWorld(cv.width, cv.height);
+  const c0 = Math.floor(x0 / 16), d0 = Math.floor(z0 / 16), W = Math.floor(x1 / 16) - c0 + 1, H = Math.floor(z1 / 16) - d0 + 1;
+  if (!slimeCv) slimeCv = document.createElement('canvas');
+  if (slimeCv.width < W || slimeCv.height < H) { slimeCv.width = Math.max(W, slimeCv.width); slimeCv.height = Math.max(H, slimeCv.height); }
+  const g = slimeCv.getContext('2d'), img = g.createImageData(W, H), px = new Uint32Array(img.data.buffer);
+  const on = new Uint32Array(new Uint8Array([70, 230, 90, 120]).buffer)[0], list = [];
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const cx = c0 + i, cz = d0 + j, R = slimeRegion(seed, Math.floor(cx / 16), Math.floor(cz / 16));
+    if (R[(cz - Math.floor(cz / 16) * 16) * 16 + cx - Math.floor(cx / 16) * 16]) { px[j * W + i] = on; if (s * 16 >= 10) list.push(cx, cz); }
+  }
+  g.putImageData(img, 0, 0);
+  const [sx, sy] = M.scr(c0 * 16, d0 * 16);
+  ctx.save(); ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(slimeCv, 0, 0, W, H, sx, sy, W * 16 * s, H * 16 * s);
+  if (list.length) {   // close in: a dark green edge round each one
+    ctx.beginPath();
+    for (let k = 0; k < list.length; k += 2) { const [a, b] = M.scr(list[k] * 16, list[k + 1] * 16); ctx.rect(a + .5, b + .5, 16 * s - 1, 16 * s - 1); }
+    ctx.lineWidth = 1.5 * d; ctx.strokeStyle = 'rgba(20,110,40,.9)'; ctx.stroke();
+  }
+  ctx.restore();
+  return true;
 }
 // ---------- tabs ----------
 let curTab = 'find', ready = false;

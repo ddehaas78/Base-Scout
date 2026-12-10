@@ -342,7 +342,14 @@ function areaOverworld(msg) {
   const bx0 = cx0 * S, bz0 = cz0 * S, bx1 = bx0 + W * S, bz1 = bz0 + H * S;
   const structs = {};
   for (const k of (msg.keys || Object.keys(STRUCT_IDS))) structs[k] = structsIn(k, bx0, bz0, bx1, bz1);
-  return { type: 'area', dim: 0, tag: msg.tag, sig: msg.sig, x: msg.x, z: msg.z, scale: S, cx0, cz0, W, H, grid, structs };
+  // the map's relief: approximate surface heights, with one more cell all round so tiles shade seamlessly
+  let hgt = null;
+  if (msg.relief) {
+    const n = (W + 2) * (H + 2), p = E.alloc(n * 4);
+    if (!E.approx_heights(S, cx0 - 1, cz0 - 1, W + 2, H + 2, p)) hgt = new Float32Array(E.memory.buffer, p, n).slice();
+    E.dealloc(p);
+  }
+  return { type: 'area', dim: 0, tag: msg.tag, sig: msg.sig, x: msg.x, z: msg.z, scale: S, cx0, cz0, W, H, grid, structs, hgt };
 }
 
 // ---- Nether and End maps (separate generators in the wasm, so a running search is never disturbed) ----
@@ -734,7 +741,7 @@ if (typeof self !== 'undefined' && typeof window === 'undefined' && typeof modul
         for (const [x, y, z] of m.pts) { E.gen_rows(4, x >> 2, z >> 2, 1, 0, 1, y >> 2, p); ids.push(new Int32Array(E.memory.buffer, p, 1)[0]); }
         E.dealloc(p); self.postMessage({ type: 'pts', id: m.id, ids });
       }
-      else if (m.type === 'area') { const a = m.dim ? areaDim(m) : area(m); self.postMessage(a, [a.grid.buffer]); }
+      else if (m.type === 'area') { const a = m.dim ? areaDim(m) : area(m); self.postMessage(a, a.hgt ? [a.grid.buffer, a.hgt.buffer] : [a.grid.buffer]); }
     } catch (err) { self.postMessage({ type: 'error', message: String(err && err.message || err) }); }
   };
 }

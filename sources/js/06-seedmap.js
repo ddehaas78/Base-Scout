@@ -1,8 +1,8 @@
 // ---------- seed map tab ----------
 let xSpawn = null, pin = null, xFirst = true;
 let goMark = null;   // the spot typed in Go to: a red dot of its own, kept when another point is picked
-let xDim = 0, xHover = null, xCoords = true;
-try { xCoords = localStorage.getItem('basescout.xz') !== '0'; } catch {}
+let xDim = 0, xHover = null, xCoords = true, xRelief = false, xSlime = false;
+try { xCoords = localStorage.getItem('basescout.xz') !== '0'; xRelief = localStorage.getItem('basescout.relief') === '1'; xSlime = localStorage.getItem('basescout.slime') === '1'; } catch {}
 // remember what is hidden, so structures added later start switched on
 let shownKeys = new Set(ALL_STRUCTS.filter(s => !s.minor).map(s => s.key));   // the smaller ones start hidden
 try {
@@ -19,11 +19,13 @@ const xMap = MapView({
   seed: () => parseSeed($('seed').value),
   dim: () => xDim,
   ver: () => curVer(),
+  relief: () => xRelief && xDim === 0,
   active: () => curTab === 'map',
   keys: (S, span) => dimKeys().filter(k => shownKeys.has(k) && spanOK(k, span)).sort(),
   overlay: M => {
     const { ctx, cv } = M, d = drawScale(), v = M.view;
     if (typeof drawBiomeOutlines === 'function') drawBiomeOutlines(M);   // Show on map > Biomes (js/06f-biomeshow.js)
+    const slimeFar = xSlime && xDim === 0 && M.layers.length && !drawSlime(M);   // slime chunks (js/06k-slime.js)
     $('xempty').hidden = !!M.layers.length;
     if (!$('xhov').textContent) setText($('xhov'), 'Point at the map to read its coordinates');
     $('xhud').hidden = !M.layers.length || !$('xhud').textContent; $('xhov').hidden = !M.layers.length;
@@ -78,8 +80,8 @@ const xMap = MapView({
       }
     }
     const hidden = dimKeys().some(k => shownKeys.has(k) && !spanOK(k, span));
-    $('xnote').hidden = !hidden;
-    setText($('xnote'), close ? 'Zoom in more to see the smaller structures' : 'Zoom in to see structures');
+    $('xnote').hidden = !hidden && !slimeFar;
+    setText($('xnote'), hidden ? (close ? 'Zoom in more to see the smaller structures' : 'Zoom in to see structures') : 'Zoom in to see slime chunks');
     if (xSpawn && xDim === 0) {   // spawn: white cross in a dark ring
       const [x, y] = M.scr(xSpawn.x, xSpawn.z);
       ctx.beginPath(); ctx.arc(x, y, 9 * d, 0, Math.PI * 2); ctx.fillStyle = 'rgba(10,14,12,.8)'; ctx.fill();
@@ -165,7 +167,7 @@ function renderPin() {
     <div class="actions">${jump}
       ${pin.q && LOOT_KEYS.has(pin.q.key) ? `<button type="button" id="pinPlan" title="Plan from above and what is in each chest (or double-click the structure)">Chests</button>` : ''}
       ${pin.q && typeof isDone === 'function' ? `<button type="button" id="pinDone"${isDone(pin.q.key, pin.q) ? ' class="on" title="Click to undo">✓ Done' : ' title="Mark this structure as done (or right-click it)">Done'}</button>` : ''}
-      <button type="button" id="pinNear" title="The closest structure of each kind to this point">Nearest</button></div>
+      <button type="button" id="pinNear" title="The closest structure of each kind to this point, and the closest rare biomes">Nearest</button></div>
     <div class="nearlist" id="nearList"></div>`;
   $('pinNear').onclick = () => nearestFrom(pin);
   if ($('pinDone')) $('pinDone').onclick = () => { setDone(pin.q.key, pin.q, !isDone(pin.q.key, pin.q)); renderPin(); };
@@ -242,6 +244,10 @@ $('zshot').onclick = () => {
     }, 'image/png');
   } catch { fail(); }   // a picture from elsewhere that can't be read was drawn on it
 };
+// Show on map: relief (the tiles are asked again with heights) and slime chunks (drawn over the map)
+$('reliefOn').checked = xRelief; $('slimeOn').checked = xSlime;
+$('reliefOn').onchange = () => { xRelief = $('reliefOn').checked; try { localStorage.setItem('basescout.relief', xRelief ? '1' : '0'); } catch {} xMap.reset(); xMap.request(); };   // fresh tiles: the old ones would stay on top
+$('slimeOn').onchange = () => { xSlime = $('slimeOn').checked; try { localStorage.setItem('basescout.slime', xSlime ? '1' : '0'); } catch {} xMap.draw(); };
 $('zxz').setAttribute('aria-pressed', xCoords);
 $('zxz').onclick = () => {
   xCoords = !xCoords; $('zxz').setAttribute('aria-pressed', xCoords);
@@ -275,6 +281,7 @@ function renderDimUI() {
   $('gNetherL').style.visibility = xDim === 1 ? 'hidden' : '';   // End: invisible but keeps its space, so the panel doesn't jump
   $('gNetherT').textContent = xDim === -1 ? 'These are Overworld coordinates' : 'These are Nether coordinates';
   $('goSpawn').hidden = xDim !== 0;
+  $('mapLayers').hidden = xDim !== 0;   // relief and slime chunks: Overworld only
   $('togHint').textContent = xDim === 0 ? 'Structures appear once you zoom in to about 20,000 blocks across. Strongholds show at any zoom.'
     : 'Structures appear once you zoom in to about 20,000 blocks across.';
 }

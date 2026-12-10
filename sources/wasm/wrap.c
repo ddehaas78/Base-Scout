@@ -136,6 +136,31 @@ int gen_rows(int scale, int x0, int z0, int w, int row0, int rows, int y, int *o
     return genBiomes(&g, out, r);
 }
 
+// Approximate surface height (y, in blocks) of the Overworld on a grid, for the map's relief: one sample at the middle of
+// each cell of `scale` blocks; x0,z0 are in cells. The terrain "depth" of the biome noise, as in cubiomes' mapApproxHeight
+// (1.18 and later), with only the noises it needs (shift, continentalness, erosion, weirdness): hills and valleys are
+// right, the exact surface can be some blocks off (caves and the 3D noise are not included).
+float getSpline(const Spline *sp, const float *vals);   // cubiomes/biomenoise.c
+__attribute__((export_name("approx_heights")))
+int approx_heights(int scale, int x0, int z0, int w, int h, float *out) {
+    if (mc < MC_1_18) return 1;
+    const BiomeNoise *bn = &g.bn;
+    for (int j = 0; j < h; j++)
+        for (int i = 0; i < w; i++) {
+            int x = (int)((((int64_t)(x0 + i)) * scale + scale / 2) >> 2), z = (int)((((int64_t)(z0 + j)) * scale + scale / 2) >> 2);
+            double px = x + sampleDoublePerlin(&bn->climate[NP_SHIFT], x, 0, z) * 4.0;
+            double pz = z + sampleDoublePerlin(&bn->climate[NP_SHIFT], z, x, 0) * 4.0;
+            float c = sampleDoublePerlin(&bn->climate[NP_CONTINENTALNESS], px, 0, pz);
+            float e = sampleDoublePerlin(&bn->climate[NP_EROSION], px, 0, pz);
+            float wv = sampleDoublePerlin(&bn->climate[NP_WEIRDNESS], px, 0, pz);
+            float np_param[] = { c, e, -3.0F * (fabsf(fabsf(wv) - 0.6666667F) - 0.33333334F), wv };
+            double off = getSpline(bn->sp, np_param) + 0.015F;
+            float d = 1.0 - 83.0 / 160.0 + off;
+            out[j * w + i] = (int64_t)(10000.0F * d) / 76.0f;   // same numbers as mapApproxHeight
+        }
+    return 0;
+}
+
 // All viable structures of a type inside the block box. out: x,z pairs. Returns count.
 __attribute__((export_name("find_structs")))
 int find_structs(int stype, int bx0, int bz0, int bx1, int bz1, int *out, int max) {

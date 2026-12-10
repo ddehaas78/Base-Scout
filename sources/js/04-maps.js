@@ -44,7 +44,8 @@ function MapView(o) {
     const v = M.view, x0 = v.ox, z0 = v.oy, x1 = v.ox + cv.width / v.s, z1 = v.oy + cv.height / v.s;
     const span = Math.max(x1 - x0, z1 - z0), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
     const S = SCALES.find(q => span <= SCALE_SPAN[q]) || 256, dim = o.dim ? o.dim() : 0;
-    const keys = o.keys(S, span), sig = keys.join(',') + '|' + JSON.stringify(o.ver()) + '|' + dim, ver = o.ver();
+    const relief = !!(o.relief && o.relief());   // Seed map: terrain shading (asked with the tiles, so part of their key)
+    const keys = o.keys(S, span), sig = keys.join(',') + '|' + JSON.stringify(o.ver()) + '|' + dim + (relief ? '|r' : ''), ver = o.ver();
     for (const j of M.queue) M.tiles.delete(j.key);   // tiles waiting their turn: planned again below if still wanted
     const jobs = [];
     const plan = (sc, pad, first) => {   // the tiles of this scale over the screen (and a margin), nearest to the middle first
@@ -55,7 +56,7 @@ function MapView(o) {
         if (M.tiles.has(key)) continue;
         const cx = (tx + 0.5) * tw, cz = (tz + 0.5) * tw;
         list.push({ key, d: Math.hypot(cx - mx, cz - mz) - (first ? 1e12 : 0), msg: { type: 'area', seed, ver, dim, tag: M.name + ':' + M.gen + ':' + key,
-          x: cx, z: cz, scale: sc, halfX: tw / 2, halfZ: tw / 2, keys, sig } });
+          x: cx, z: cz, scale: sc, halfX: tw / 2, halfZ: tw / 2, keys, sig, relief } });
       }
       return list;
     };
@@ -76,6 +77,7 @@ function MapView(o) {
       const g = c.getContext('2d'), d = g.createImageData(m.W, m.H);
       const lut = paletteFor32(m.dim || 0), px = new Uint32Array(d.data.buffer), grid = m.grid;
       for (let k = 0, n = m.W * m.H; k < n; k++) { const b = grid[k]; px[k] = lut[b < 0 ? 256 : b]; }
+      if (m.hgt) shadeRelief(d.data, m.hgt, grid, m.W, m.H, m.scale);
       g.putImageData(d, 0, 0);
       const L = { scale: m.scale, cx0: m.cx0, cz0: m.cz0, W: m.W, H: m.H, grid: m.grid, img: c, sig: m.sig, n: ++M.n, key,
         bx0: m.cx0 * m.scale, bz0: m.cz0 * m.scale, bx1: (m.cx0 + m.W) * m.scale, bz1: (m.cz0 + m.H) * m.scale };
@@ -152,6 +154,21 @@ function MapView(o) {
   return M;
 }
 
+// Relief: each cell lit from the north-west by the slope of the approximate terrain (hgt: (W+2) × (H+2) heights, one more
+// cell all round), and a little brighter the higher it is. Water keeps its colour flat.
+const WATER_IDS = new Set([0, 7, 10, 11, 24, 44, 45, 46, 47, 48, 49, 50]);   // oceans and rivers
+function shadeRelief(px, hgt, grid, W, H, S) {
+  const W2 = W + 2;
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    if (WATER_IDS.has(grid[j * W + i])) continue;
+    const c = (j + 1) * W2 + i + 1, y = hgt[c];
+    const gx = (hgt[c + 1] - hgt[c - 1]) / (2 * S), gz = (hgt[c + W2] - hgt[c - W2]) / (2 * S);   // blocks up per block across
+    let f = 1 + 2.2 * (gx + gz) + (y - 64) / 700;
+    f = f < 0.5 ? 0.5 : f > 1.45 ? 1.45 : f;
+    const k = (j * W + i) * 4;
+    px[k] = Math.min(255, px[k] * f); px[k + 1] = Math.min(255, px[k + 1] * f); px[k + 2] = Math.min(255, px[k + 2] * f);
+  }
+}
 // Biome colours per dimension; slot 256 is the End's void. The End uses end-stone tones so islands read as land.
 const PAL = {};
 function paletteFor(dim) {
