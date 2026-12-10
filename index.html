@@ -3572,8 +3572,8 @@ $('fzout').onclick = () => findMap.zoomAt(findMap.cv.width / 2, findMap.cv.heigh
 // ---------- seed map tab ----------
 let xSpawn = null, pin = null, xFirst = true;
 let goMark = null;   // the spot typed in Go to: a red dot of its own, kept when another point is picked
-let xDim = 0, xHover = null, xCoords = true, xRelief = false, xSlime = false;
-try { xCoords = localStorage.getItem('basescout.xz') !== '0'; xRelief = localStorage.getItem('basescout.relief') === '1'; xSlime = localStorage.getItem('basescout.slime') === '1'; } catch {}
+let xDim = 0, xHover = null, xCoords = true, xRelief = true, xSlime = false;   // relief on unless turned off
+try { xCoords = localStorage.getItem('basescout.xz') !== '0'; xRelief = localStorage.getItem('basescout.relief') !== '0'; xSlime = localStorage.getItem('basescout.slime') === '1'; } catch {}
 // remember what is hidden, so structures added later start switched on
 let shownKeys = new Set(ALL_STRUCTS.filter(s => !s.minor).map(s => s.key));   // the smaller ones start hidden
 try {
