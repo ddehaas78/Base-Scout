@@ -54,10 +54,12 @@ function d3Resources() {
       const v = states[id].variants; if (!v || /glass|leaves|ice$|slime|honey|spawner|vault|trial|barrier|roots|grate|beacon|scaffold/.test(id)) continue;
       if (Object.values(v).every(x => (Array.isArray(x) ? x : [x]).every(m => cube(m.model)))) full.add('minecraft:' + id);
     }
-    return { isFull: id => full.has(id.toString()),
+    // a face against a full block is left out (about 4 times fewer faces to build and draw on a big build)
+    const OPAQUE = { opaque: true }, SEE = { opaque: false };
+    return {
       getBlockDefinition: id => defs[id.toString()], getBlockModel: id => mods[id.toString()],
       getTextureUV: id => tex.getTextureUV(id), getTextureAtlas: () => tex.getTextureAtlas(), getPixelSize: () => 1 / W,
-      getBlockFlags: () => ({ opaque: false }), getBlockProperties: () => null, getDefaultBlockProperties: () => null,
+      getBlockFlags: id => full.has(id.toString()) ? OPAQUE : SEE, getBlockProperties: () => null, getDefaultBlockProperties: () => null,
     };
   })().catch(e => { D3_RES = null; throw e; });
   return D3_RES;
@@ -210,8 +212,10 @@ function d3Ask(v) {
 }
 let D3 = null;   // the open 3D view
 const has3d = S => S.key !== 'pyramid' && S.key !== 'treasure' && S.pieces.length > 0;
+const d3Warm = () => d3Resources().catch(() => {});   // start loading the game's files early (pointer on a 3D button, the warning)
 async function d3Open(S) {
   const v = $('pview'); if (!v) return;
+  d3Warm();
   if (!await d3Ask(v)) return;
   d3Close();
   const box = document.createElement('div'); box.className = 'p3d'; box.id = 'p3d';

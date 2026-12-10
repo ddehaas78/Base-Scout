@@ -44,7 +44,12 @@ function m3dGhost(res) {
   return M3_GHOST;
 }
 let M3 = null;   // the open view
-const m3dClose = () => { if (M3 && M3.ro) M3.ro.disconnect(); if (M3) d3Free(M3.gl); M3 = null; const b = $('mat3d'); if (b) b.remove(); $('mat3dBtn').classList.remove('on'); };
+const m3dClose = () => {
+  if (M3 && M3.ro) M3.ro.disconnect();
+  if (M3) d3Free(M3.gl);
+  M3 = null; M3_GHOST = null;   // the pale copy of the textures (32 MB): made again the next time
+  const b = $('mat3d'); if (b) b.remove(); $('mat3dBtn').classList.remove('on');
+};
 async function m3dOpen() {
   if (M3) return m3dClose();
   const box = document.createElement('div'); box.className = 'mat3d'; box.id = 'mat3d';
@@ -59,25 +64,54 @@ async function m3dOpen() {
     let lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
     for (let i = 0; i < g.n; i++) { lo = [Math.min(lo[0], g.X[i]), Math.min(lo[1], g.Y[i]), Math.min(lo[2], g.Z[i])]; hi = [Math.max(hi[0], g.X[i]), Math.max(hi[1], g.Y[i]), Math.max(hi[2], g.Z[i])]; }
     const size = [hi[0] - lo[0] + 1, hi[1] - lo[1] + 1, hi[2] - lo[2] + 1];
-    const names = g.pal.map(p => 'minecraft:' + p[0]);
     const items = g.pal.map(([n, P]) => { const { half, part, ...q } = P; return matItemOf(n, half === 'upper' || part === 'head' ? q : P).map(x => x[0]); });   // each block → its items (both halves of a door)
-    const got = i => me.all || items[g.S[i]].every(id => MAT && MAT.have && MAT.have[id]);   // all its items ticked in the list (none to gather: solid)
-    const build = () => {
-      const st = new window.deepslate.Structure(size), ghost = new window.deepslate.Structure(size);
-      for (let i = 0; i < g.n; i++) {
-        const y = g.Y[i] - lo[1];
-        (got(i) ? st : ghost).addBlock([g.X[i] - lo[0], y, g.Z[i] - lo[2]], names[g.S[i]], g.pal[g.S[i]][1]);
-      }
-      me.ghost = ghost;
-      return st;
-    };
+    const gotNow = () => g.pal.map((_, s) => me.all || items[s].every(id => MAT && MAT.have && MAT.have[id]));   // per block kind: all its items ticked (none to gather: solid)
+    let got = gotNow();
+    // the renderer reads the blocks from two live views of the same blocks: the solid ones (gathered) and the ghost ones
+    const ds = window.deepslate, states = g.pal.map(([n, P]) => new ds.BlockState('minecraft:' + n, P));
+    const C = 8, ck = p => Math.floor(p[0] / C) + ',' + Math.floor(p[1] / C) + ',' + Math.floor(p[2] / C);   // a block's chunk
+    const pos = new Array(g.n), chunk = new Array(g.n), at = new Int32Array(size[0] * size[1] * size[2]), idx = p => (p[0] * size[1] + p[1]) * size[2] + p[2];
+    for (let i = 0; i < g.n; i++) { pos[i] = [g.X[i] - lo[0], g.Y[i] - lo[1], g.Z[i] - lo[2]]; chunk[i] = ck(pos[i]); at[idx(pos[i])] = i + 1; }
+    let only = null;   // while a few chunks are built again: the blocks the renderer goes through are theirs only
+    const view = solid => ({
+      getSize: () => size,
+      getBlocks: () => {
+        const out = [];
+        for (let i = 0; i < g.n; i++) if (got[g.S[i]] === solid && (!only || only.has(chunk[i]))) out.push({ pos: pos[i], state: states[g.S[i]] });
+        return out;
+      },
+      getBlock: p => {
+        if (p[0] < 0 || p[1] < 0 || p[2] < 0 || p[0] >= size[0] || p[1] >= size[1] || p[2] >= size[2]) return null;
+        const i = at[idx(p)] - 1;
+        return i >= 0 && got[g.S[i]] === solid ? { pos: pos[i], state: states[g.S[i]] } : null;
+      },
+    });
+    const solid = view(true), ghost = view(false);
     const cv = $('m3dc'), gl = cv.getContext('webgl');
     if (!gl) throw new Error('webgl');
-    const res2 = { ...res, getBlockFlags: id => ({ opaque: res.isFull(id) }) };   // faces between full blocks are left out: big builds stay quick
-    const R = new window.deepslate.StructureRenderer(gl, build(), res2, { chunkSize: 16, useInvisibleBlockBuffer: false });
-    const RG = new window.deepslate.StructureRenderer(gl, me.ghost, m3dGhost(res2), { chunkSize: 16, useInvisibleBlockBuffer: false });
+    const R = new ds.StructureRenderer(gl, solid, res, { chunkSize: C, useInvisibleBlockBuffer: false });
+    const RG = new ds.StructureRenderer(gl, ghost, m3dGhost(res), { chunkSize: C, useInvisibleBlockBuffer: false });
     Object.assign(me, { R, RG, cv, gl, yaw: 0.7, pitch: 0.6, dist: Math.max(size[0], size[1], size[2]) * 0.8 + 6, center: [size[0] / 2, size[1] / 2, size[2] / 2] });
-    me.rebuild = () => { R.setStructure(build()); RG.setStructure(me.ghost); m3dDraw(); };
+    // a tick: only the chunks (8 blocks a side) holding a block that changed, and the chunks beside it (the faces between
+    // them show or hide), are built again; most of the build changing (Tick all, Whole build): everything
+    const chunks = Math.ceil(size[0] / C) * Math.ceil(size[1] / C) * Math.ceil(size[2] / C);
+    const NEAR = [[0, 0, 0], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+    me.rebuild = () => {
+      const now = gotNow(), changed = now.map((v, s) => v !== got[s]);
+      got = now;
+      const todo = new Map();
+      for (let i = 0; i < g.n && todo.size <= chunks / 2; i++) if (changed[g.S[i]]) for (const d of NEAR) {
+        const c = [Math.floor((pos[i][0] + d[0]) / C), Math.floor((pos[i][1] + d[1]) / C), Math.floor((pos[i][2] + d[2]) / C)];
+        todo.set(c.join(','), c);
+      }
+      if (todo.size > chunks / 2) { R.setStructure(solid); RG.setStructure(ghost); }
+      else if (todo.size) {
+        const list = [...todo.values()];
+        only = new Set(todo.keys());
+        try { R.updateStructureBuffers(list); RG.updateStructureBuffers(list); } finally { only = null; }
+      }
+      m3dDraw();
+    };
     $('m3dmsg').remove();
     me.mid = [size[0] / 2, size[1] / 2, size[2] / 2];
     d3Controls(me, cv, me.mid, m3dDraw);
@@ -101,6 +135,7 @@ function m3dDraw() {
   });
 }
 $('mat3dBtn').onclick = m3dOpen;
+$('mat3dBtn').onpointerenter = d3Warm;   // the game's files start loading before the click (js/06i-3d.js)
 // leaving or reloading the page: give back the graphics memory and stop the engines at once, without waiting for the
 // browser to notice (with a 3D view open, each reload kept a little more)
 window.addEventListener('pagehide', () => {

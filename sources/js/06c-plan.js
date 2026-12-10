@@ -111,7 +111,7 @@ function pvWire() {
   const v = $('pview'); if (!v) return;
   pvFit(); pv.k0 = pv.k * 0.8;
   const mid = () => [v.clientWidth / 2, v.clientHeight / 2];
-  if ($('pz3d')) $('pz3d').onclick = () => d3Open(planCur);   // js/06i-3d.js
+  if ($('pz3d')) { $('pz3d').onclick = () => d3Open(planCur); $('pz3d').onpointerenter = d3Warm; }   // js/06i-3d.js
   $('pzIn').onclick = () => pvZoom(1.6, ...mid()); $('pzOut').onclick = () => pvZoom(1 / 1.6, ...mid()); $('pzFit').onclick = () => pvFit();
   v.addEventListener('wheel', e => { if (e.target.closest('#p3d')) return; e.preventDefault(); const r = v.getBoundingClientRect(); pvZoom(Math.exp(-e.deltaY * 0.002), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
   let drag = null;
