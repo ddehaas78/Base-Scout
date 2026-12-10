@@ -152,7 +152,7 @@ function startCrack() {
   if (c.bad) { toast('One of the spots can never hold its structure. Check its coordinates.'); return; }
   if (c.loose && c.lowBits < 10) { toast('Set "within" to "same chunk" (16 for shipwrecks): use the button under Crack.'); return; }
   if (c.lowBits < 10) { toast('Add more temples, huts, igloos, outposts or shipwrecks, with exact chunks: they let the first step run fast.'); return; }
-  if (c.bits < 42 && !confirm(`Only about ${Math.floor(c.bits)} of 48 bits: many structure seeds may fit, and the last step could stop and ask for more. Crack anyway?`)) return;
+  if (c.bits < 42 && !confirm(tr(`Only about ${Math.floor(c.bits)} of 48 bits: many structure seeds may fit, and the last step could stop and ask for more. Crack anyway?`))) return;   // a browser box: translated here
   if (!wasmCopy) { toast('The search engine is still loading.'); return; }
   if (sf.running) stopSeeds();
   const pins = usablePins();

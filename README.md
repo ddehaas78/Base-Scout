@@ -17,7 +17,7 @@ Everything runs in the browser. World generation comes from **cubiomes** (the C 
 |---|---|
 | `index.html` | The site. Open it directly in Chrome or Edge (double-click), or online with GitHub Pages. About 360 KB compressed. |
 | `gen.js` | The world generator (cubiomes in WebAssembly), kept apart so the browser keeps it between versions. About 220 KB compressed. |
-| `lang/` | The texts of each language (`fr.js`, `de.js`…): only the one in use is loaded. |
+| `lang/` | The texts of each language (`fr.js`, `es.js`): only the one in use is loaded. |
 | `fonts/` | The site's fonts (Monocraft, IBM Plex Sans, JetBrains Mono), with their licences (SIL Open Font License). |
 | `sw.js`, `manifest.webmanifest`, `icon-192.png`, `icon-512.png` | The app: lets the browser install the site and open it without internet (see **App and offline**). Made by `sources/build.py`. |
 | `seeds.txt` | The list of saved seeds. The site reads and writes it (see **Saved seeds**). |
@@ -94,6 +94,7 @@ Desert wells, geodes and fossils are the spots where the game *tries* to place t
 - **Overworld / Nether**: each dimension keeps its own rings.
 - **Start from**: `0, 0`, the **world spawn**, or **Custom X / Z**. The search spirals out from that point. Results are sorted from nearest to farthest from it. With custom coordinates, a **red "Start" dot** shows them on the map.
 - In the Overworld, the base is always on dry land (never in water).
+- **Ground** (Overworld): **Any ground**, **Flat** (the ground within about 40 blocks of the base goes up or down less than 8 blocks) or **Very flat** (less than 3). Same approximate height as the map's relief, so it can be some blocks off; about 1 spot of land in 5 is Flat, 1 in 14 Very flat. Find seeds uses it too.
 
 ### Biome size
 Cave biomes (Dripstone caves, Lush caves, Deep dark, Sulfur caves) are searched underground, at 4 depths (y 16, −8, −32, −56); the map always shows the surface.
@@ -145,6 +146,7 @@ Respect the server's rules: some forbid cracking the seed.
 - Structures show when the map is less than ~20,000 blocks across. The most numerous need more zoom: geodes (3,000), fossils and mineshafts (6,000), buried treasure (8,000). Once the map is loaded, small structures are drawn small, under the main ones.
 - Top of the panel: **Go to** and **Picked point** (coordinates, notes depending on the structure: bastion type, a fossil's depth, etc.), **Find spots here**. **XZ** button on the map.
 - **Nearest** (in Picked point): the closest structure of each kind to the picked point, in this dimension and version, with its distance and coordinates (up to 32,768 blocks away); click one to see it on the map. Below them, under **Biomes**, the closest spot of the rarer biomes (Overworld: mushroom fields, cherry grove, pale garden, dappled forest, ice spikes, badlands, jungle, bamboo jungle, mangrove swamp, flower forest, meadow, dark forest, warm ocean) or of every Nether biome: to within a few blocks up close, about 128 blocks far away.
+- **Find loot** (in Picked point): pick an item (rare items, enchanted books by enchantment, other items: only what this dimension's chests can hold in this version) and it lists the 5 nearest chests that hold it, with the chest's number, how many and the distance. Click one to open that chest's window. It works out the chests of the nearest structures first (only the kinds whose loot tables can hold the item), up to 8,192 blocks or 20 seconds; structures marked as done are left out. Chest contents from Java 1.21.6.
 - **Relief** (mountain button on the map, under XZ; Overworld; on unless you turn it off): shades the land by its height, lit from the north-west, so hills, mountains and flat land show. The height is approximate (the terrain "depth" noise, like cubiomes' `mapApproxHeight`): hills and valleys are right, the exact surface can be some blocks off. Water stays flat. It costs nearly nothing: the biome noise works out the terrain depth for every cell anyway, so the heights come out of the same pass as the biomes (a map tile: 47 ms with relief, 46 ms without; the biomes are exactly the same).
 - **Slime chunks** (slime button on the map, under Relief; Overworld): the chunks where slimes spawn below y 40, in green, once a chunk is at least 6 pixels on screen (closer in, each one gets a dark green edge). Same formula as the game, checked against cubiomes. The green picture is only made again when the chunks on screen change.
 - **Save the map as a picture**: the button under the link button downloads the map as it is on screen (with the route) as a PNG, named after the seed, the dimension and the place.
@@ -277,6 +279,7 @@ For a change, you only need to open the file concerned (not the whole site):
 | `js/06b2-structs2.js` | Chests of the jungle temple, igloo, shipwreck, ruined portal, Nether fortress and abandoned camp. `campVariant` gives a camp's tent and camp model. |
 | `js/06c-plan.js` | The plan and chests window (double-click a structure on the Seed map). |
 | `js/06j-nearest.js` | Picked point > Nearest: asks a map engine for squares around the point, bigger each time, until each kind's nearest one is sure. |
+| `js/06l-lootfind.js` | Picked point > Find loot: which items this dimension's chests can hold (from the loot tables), then the nearest structures' chests, nearest first, until 5 hold the item. |
 | `js/06k-slime.js` | Seed map > Slime chunks: the game's formula in exact 48-bit arithmetic, kept by squares of 16 × 16 chunks, drawn as one small picture scaled up. |
 | `js/06b-route.js` | The route on both maps (`makeRoute`: stops, line, distances, Best order). |
 | `js/06i-3d.js` | The 3D view (deepslate renderer, game models and textures), the shared camera controls (`d3Controls`: look, turn, wheel, Z to move forward). |
@@ -325,6 +328,7 @@ The script downloads cubiomes (commit `e61f905`, its latest version), applies th
 
 | Version | Added |
 |---|---|
+| v139 | Spot finder: **Ground** (any, flat, very flat) keeps only spots whose ground around the base is flat. Seed map: **Find loot** in Picked point (the 5 nearest chests holding an item). End ships: the chests window showed another city's chests (the plan was built from the ship's chunk, not its city's). Translations checked: about 130 texts that stayed in English are translated (structure notes, chest windows, saved seeds, crack, Villager, messages), structure and mob names follow the game's own words (its explorer maps and advancements, e.g. "Ancienne cité", "Pyramide du désert", "Mundo superior"), the game names follow its current language files, and two English words with two meanings no longer share one translation ("Close": the close-matches count showed "Fermer") |
 | v138 | Seed map: the relief is on by default (the mountain button turns it off, and the choice is kept) |
 | v137 | Memory: the world generator's engines (one for searches, up to 3 for the maps, up to 4 more for Find seeds) no longer reserve 64 MB each at start: they start at about 2 MB and grow only when a job needs it (a map engine stays near 2 MB, the search one about 26 MB after a search), so a few hundred MB less on Windows, where reserved memory counts. Map tiles keep their picture as an ImageBitmap (not a canvas each) and their biomes on one byte per cell instead of four. Same results: map tiles, Spot finder and Nearest compared with v136 |
 | v136 | Seed map: the relief now costs nearly nothing: the heights come out of the same pass as the biomes, which worked out the terrain depth anyway and threw it away (a map tile: 57 → 47 ms; 46 ms without relief). Same biomes, checked on 5.3 million cells (9 versions, 3 seeds, 4 zoom levels). wasm: `gen_rows_relief` replaces `approx_heights` |

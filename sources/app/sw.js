@@ -27,7 +27,7 @@ self.addEventListener('activate', e => {   // the files of older versions go
 // the page tells which language it shows (loaded before this worker was there): kept for next time
 self.addEventListener('message', e => {
   const l = e.data && e.data.lang;
-  if (/^(fr|es|de|it|pt|pl|nl)$/.test(l)) e.waitUntil(caches.open(SITE).then(c => { const u = `lang/${l}.js?v=${LANG_V}`; return c.match(u).then(m => m || c.add(u)); }).catch(() => {}));
+  if (/^(fr|es)$/.test(l)) e.waitUntil(caches.open(SITE).then(c => { const u = `lang/${l}.js?v=${LANG_V}`; return c.match(u).then(m => m || c.add(u)); }).catch(() => {}));
 });
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);

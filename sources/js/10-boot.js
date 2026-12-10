@@ -15,6 +15,7 @@ function toast(msg, kind) {
   clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2800);
 }
 $('start').onchange = () => { const c = $('start').value === 'custom'; $('cxl').hidden = !c; $('czl').hidden = !c; };
+$('flat').onchange = () => restartSoon();   // Ground: the results depend on it
 // the browser can bring back "Custom X / Z" by itself (reload, back button) without a change event
 $('start').onchange();
 addEventListener('pageshow', () => $('start').onchange());
@@ -22,7 +23,7 @@ $('form').onsubmit = e => {
   e.preventDefault();
   if (findMode === 'seeds') { if (sf.running) stopSeeds(); else startSeeds(sameSeedJob()); return; }
   if (running) { stopSearch(); return; }
-  const sameJob = job && parseSeed($('seed').value) === job.seed && $('start').value === job.start;
+  const sameJob = job && parseSeed($('seed').value) === job.seed && $('start').value === job.start && (job.flat || 0) === (findDim === 0 ? +$('flat').value : 0);
   startSearch(sameJob && tilesDone > 0 && pausedAt);
 };
 
@@ -47,7 +48,7 @@ function saveState() {
     placedStore[findDim] = placed;
     const [mx, mz] = xMap.center();
     localStorage.setItem(STATE_KEY, JSON.stringify({
-      findDim, placedStore, fixedStore, radii: RADII, start: $('start').value, cx: $('cx').value, cz: $('cz').value,
+      findDim, placedStore, fixedStore, radii: RADII, start: $('start').value, cx: $('cx').value, cz: $('cz').value, flat: $('flat').value,
       xview: xMap.cv.width > 4 && !xRestore ? { x: mx, z: mz, s: xMap.view.s } : xRestore,
       pin: pin ? { x: pin.x, z: pin.z, label: pin.label, q: pin.q || null } : null, goMark,
       res: (() => {   // the "This seed" search, even while Find seeds is shown
@@ -78,6 +79,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) saveS
   if (['origin', 'spawn', 'custom'].includes(st.start)) $('start').value = st.start;
   if (st.cx !== undefined) $('cx').value = st.cx;
   if (st.cz !== undefined) $('cz').value = st.cz;
+  if (['0', '8', '3'].includes(st.flat)) $('flat').value = st.flat;
+  $('flatrow').hidden = findDim !== 0;
   $('start').onchange();
   if (st.xview && isFinite(st.xview.s) && st.xview.s > 0) xRestore = st.xview;
   if (st.pin && isFinite(st.pin.x)) { pin = st.pin; renderPin(); }

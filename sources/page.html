@@ -76,6 +76,11 @@
       <label class="fld" for="cx" id="cxl" hidden>X <input type="number" id="cx"></label>
       <label class="fld" for="cz" id="czl" hidden>Z <input type="number" id="cz"></label>
         </div>
+        <div class="startrow flatrow" id="flatrow">
+      <label class="fld" for="flat" title="Keep only spots where the ground around the base (about 80 blocks across) is flat. Approximate: from the terrain's shape, some blocks off">Ground
+        <select id="flat"><option value="0">Any ground</option><option value="8">Flat (less than 8 blocks up or down)</option><option value="3">Very flat (less than 3 blocks)</option></select>
+      </label>
+        </div>
         <div class="target" id="target" aria-label="Zones around your base">
           <div class="ring z3" data-zone="2"></div>
           <div class="ring z2" data-zone="1"></div>
@@ -287,18 +292,18 @@
   </section>
 </div>
 <div class="toast" id="toast" hidden></div>
-<div class="panel updbar" id="updBar" role="status" hidden><span>A new version of Base Scout is ready.</span><button type="button" id="updGo">Reload</button><button type="button" id="updNo" aria-label="Close">×</button></div>
+<div class="panel updbar" id="updBar" role="status" hidden><span>A new version of Base Scout is ready.</span><button type="button" id="updGo">Reload</button><button type="button" id="updNo" aria-label="Close window">×</button></div>
 
 <script type="text/plain" id="wsrc">/*WORKER*/</script>
 <div class="plandlg" id="planDlg" hidden role="dialog" aria-modal="true" aria-labelledby="planTitle">
   <div class="panel planbox">
-    <div class="planhead"><h2 id="planTitle"></h2><button type="button" id="planDone" hidden title="Tick this structure on the maps, so you know you've done it">Mark as done</button><button type="button" id="planClose" aria-label="Close">×</button></div>
+    <div class="planhead"><h2 id="planTitle"></h2><button type="button" id="planDone" hidden title="Tick this structure on the maps, so you know you've done it">Mark as done</button><button type="button" id="planClose" aria-label="Close window">×</button></div>
     <div class="planbody"><div class="sec" id="planMap"></div><div class="sec" id="planChests"></div></div>
   </div>
 </div>
 <script src="gen.js?v=__GEN_V__"></script>
 <script>   // the saved language's texts (lang/fr.js…) before the page's code runs, so it never shows in English first
-try { const l = localStorage.getItem('basescout.lang') || (navigator.language || '').slice(0, 2); if (/^(fr|es|de|it|pt|pl|nl)$/.test(l)) document.write('<script src="lang/' + l + '.js?v=__LANG_V__"><\/script>'); } catch {}
+try { const l = localStorage.getItem('basescout.lang') || (navigator.language || '').slice(0, 2); if (/^(fr|es)$/.test(l)) document.write('<script src="lang/' + l + '.js?v=__LANG_V__"><\/script>'); } catch {}
 </script>
 <script>
 /*ICONS*/

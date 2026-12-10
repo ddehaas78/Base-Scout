@@ -4,13 +4,13 @@
     python3 i18n/mat_names.py <folder with en_us.json, fr_fr.json, …>
 
 Writes js/13a-matnames.js (id → English name, the game's own) and adds those names to i18n/game.json
-(English name → the 7 other languages), so the list shows them in the site's language.
+(English name → French and Spanish), so the list shows them in the site's language.
 The lang files are the game's (misode/mcmeta, tag 26.3-assets, assets/minecraft/lang).
 """
 import json, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-LS = ['fr_fr', 'es_es', 'de_de', 'it_it', 'pt_br', 'pl_pl', 'nl_nl']
+LS = ['fr_fr', 'es_es']
 src = sys.argv[1]
 L = {l: json.load(open(os.path.join(src, l + '.json'), encoding='utf-8')) for l in ['en_us'] + LS}
 names = {}

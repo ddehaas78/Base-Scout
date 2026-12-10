@@ -31,7 +31,7 @@ function coordsHTML(x, z, dim, tail, label, tailFirst) {
   if (!tail) return h;
   return tailFirst ? `<span class="tl">${escH(tail)}</span>` + bar + h : h + bar + escH(tail);
 }
-document.querySelectorAll('.caveat').forEach(c => c.title = c.textContent.trim());
+document.querySelectorAll('.caveat').forEach(c => c.addEventListener('pointerenter', () => { c.title = c.textContent.trim().replace(/\s+/g, ' '); }));   // its text as shown (translated), when cut short
 function renderFindPickBar() {
   const bar = $('hud');
   if (!sel || !findMap.layers.length) { bar.hidden = true; return; }
@@ -102,7 +102,7 @@ const findMap = MapView({
         ctx.beginPath(); ctx.arc(sx, sy, 7 * d, 0, Math.PI * 2); ctx.fillStyle = '#e5322d'; ctx.fill();
         ctx.lineWidth = 2.5 * d; ctx.strokeStyle = '#ffffff'; ctx.stroke();
         ctx.font = `700 ${11 * d}px ui-monospace, Menlo, monospace`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-        ctx.lineWidth = 3 * d; ctx.strokeStyle = 'rgba(8,10,9,.92)'; ctx.strokeText('Start', sx + 11 * d, sy); ctx.fillStyle = '#ffffff'; ctx.fillText('Start', sx + 11 * d, sy);
+        ctx.lineWidth = 3 * d; ctx.strokeStyle = 'rgba(8,10,9,.92)'; ctx.strokeText(tr('Start'), sx + 11 * d, sy); ctx.fillStyle = '#ffffff'; ctx.fillText(tr('Start'), sx + 11 * d, sy);   // drawn on the canvas: translated here
       }
     }
     diamond(ctx, bx, by, 7, '#ffffff');

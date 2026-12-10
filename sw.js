@@ -3,7 +3,7 @@
 // changes with every build): it keeps the new page and its files, then takes over, and the page offers to reload.
 // The other files are kept once fetched: the page's own (lang/*.js, a new set at each version) and the game's files,
 // the 3D library (their addresses carry their version, so they never change: kept across versions).
-const SITE = 'bs-site-a6b746ae50', EXT = 'bs-ext-1', GEN_V = '0a4272426b', LANG_V = 'fd218e9e0d';
+const SITE = 'bs-site-8672522c63', EXT = 'bs-ext-1', GEN_V = '0a4272426b', LANG_V = '5f3c06fa39';
 const FIRST = ['gen.js?v=' + GEN_V, 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'fonts/ibm-plex-sans-400.woff2', 'fonts/ibm-plex-sans-500.woff2', 'fonts/ibm-plex-sans-600.woff2', 'fonts/ibm-plex-sans-ext-400.woff2', 'fonts/ibm-plex-sans-ext-500.woff2', 'fonts/ibm-plex-sans-ext-600.woff2', 'fonts/jetbrains-mono-400.woff2', 'fonts/jetbrains-mono-600.woff2', 'fonts/jetbrains-mono-ext-400.woff2', 'fonts/jetbrains-mono-ext-600.woff2', 'fonts/monocraft.woff2'];
 const HOME = new URL('./', location).pathname;   // the page: the folder's address, or index.html in it
 const HOSTS = ['raw.githubusercontent.com', 'cdn.jsdelivr.net', 'unpkg.com'];
@@ -27,7 +27,7 @@ self.addEventListener('activate', e => {   // the files of older versions go
 // the page tells which language it shows (loaded before this worker was there): kept for next time
 self.addEventListener('message', e => {
   const l = e.data && e.data.lang;
-  if (/^(fr|es|de|it|pt|pl|nl)$/.test(l)) e.waitUntil(caches.open(SITE).then(c => { const u = `lang/${l}.js?v=${LANG_V}`; return c.match(u).then(m => m || c.add(u)); }).catch(() => {}));
+  if (/^(fr|es)$/.test(l)) e.waitUntil(caches.open(SITE).then(c => { const u = `lang/${l}.js?v=${LANG_V}`; return c.match(u).then(m => m || c.add(u)); }).catch(() => {}));
 });
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);

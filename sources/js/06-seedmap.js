@@ -167,9 +167,11 @@ function renderPin() {
     <div class="actions">${jump}
       ${pin.q && LOOT_KEYS.has(pin.q.key) ? `<button type="button" id="pinPlan" title="Plan from above and what is in each chest (or double-click the structure)">Chests</button>` : ''}
       ${pin.q && typeof isDone === 'function' ? `<button type="button" id="pinDone"${isDone(pin.q.key, pin.q) ? ' class="on" title="Click to undo">✓ Done' : ' title="Mark this structure as done (or right-click it)">Done'}</button>` : ''}
-      <button type="button" id="pinNear" title="The closest structure of each kind to this point, and the closest rare biomes">Nearest</button></div>
+      <button type="button" id="pinNear" title="The closest structure of each kind to this point, and the closest rare biomes">Nearest</button>
+      <button type="button" id="pinLoot" title="The nearest chests that hold an item you pick">Find loot</button></div>
     <div class="nearlist" id="nearList"></div>`;
   $('pinNear').onclick = () => nearestFrom(pin);
+  $('pinLoot').onclick = () => lootFinder(pin);
   if ($('pinDone')) $('pinDone').onclick = () => { setDone(pin.q.key, pin.q, !isDone(pin.q.key, pin.q)); renderPin(); };
   box.querySelectorAll('[data-copy]').forEach(b => { b.onclick = () => copy(b.dataset.copy); b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); copy(b.dataset.copy); } }; });
   if ($('pinPlan')) $('pinPlan').onclick = () => openPlan(pin.q);

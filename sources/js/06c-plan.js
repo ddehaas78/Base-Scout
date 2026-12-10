@@ -178,7 +178,7 @@ function slotHTML(s, c) {
 function chestHTML(S, k) {
   const c = S.chests[k];
   if (!c.items) return `<p class="hint"><span>Chest contents are worked out from Java</span> ${LOOT_FROM}. <span>Pick a newer version at the top to see them.</span></p>`;
-  return `<div class="mcchest"><div class="mct"><span>${chestName(S, k)}</span> ${k + 1}${c.house ? ` <span class="mchouse">· ${escH(c.house)}</span>` : ''}<span class="mcxz">X ${c.x}${c.y != null ? ' · Y ' + c.y : ''} · Z ${c.z}</span></div><div class="slots">${c.items.slots.map(s => slotHTML(s, c)).join('')}</div></div>`;
+  return `<div class="mcchest"><div class="mct"><span>${chestName(S, k)}</span> ${k + 1}${c.house ? ` <span class="mchouse">· <span>${escH(c.house)}</span></span>` : ''}<span class="mcxz">X ${c.x}${c.y != null ? ' · Y ' + c.y : ''} · Z ${c.z}</span></div><div class="slots">${c.items.slots.map(s => slotHTML(s, c)).join('')}</div></div>`;
 }
 function renderPlan() {
   const S = planCur; if (!S) return;
@@ -219,6 +219,7 @@ function openPlan(q, M = xMap) {
     campResolve(seed, q.x, q.z, guess).then(C => showPlan(C && lootStructure('camp', BigInt(seed), q.x, q.z, VER, C.biome, C)));
     return true;
   }
+  if (q.key === 'endship' && q.cx != null) { showPlan(lootStructure('endship', BigInt(seed), q.cx, q.cz, VER, '')); return true; }   // the marker is on the ship: its city starts at cx, cz
   showPlan(lootStructure(q.key, BigInt(seed), q.x, q.z, VER, M.biomeAt(q.x, q.z) || ''));
   return true;
 }

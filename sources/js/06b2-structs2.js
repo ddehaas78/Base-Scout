@@ -213,7 +213,7 @@ LOOT_MORE.camp = (ws, x, z, ver, biome, built) => {
   const inTent = C.conts.filter(c => c.piece === 0), inSite = C.conts.filter(c => site && C.A.pieces[c.piece] === site);
   const bname = C.biome.replace(/_/g, ' ');   // as the map names it, so it gets translated the same way
   const info = `<span>Tent</span> ${tent.name.split('_').pop()}/10 (<span>${bname}</span>): ${campKindsText(inTent)}`
-    + (site ? ` · <span>Campsite</span> « ${campSiteName(site.name)} »: ${campKindsText(inSite)}` : '');
+    + (site ? ` · <span>Campsite</span> « <span>${campSiteName(site.name)}</span> »: ${campKindsText(inSite)}` : '');
   const P = jigPlanOf('camp', ws, C.A, C.conts);
   P.pieces.forEach(p => { p.t = /\/tent\//.test(p.t) ? 0 : /\/camp\//.test(p.t) ? 1 : 2; });
   return { ground: 'block/grass_block_top|7cbd6b', info, secret: C.conts.some(c => /secret/.test(c.table)), ...P };

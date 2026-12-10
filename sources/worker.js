@@ -163,7 +163,24 @@ function* tileOrder() {
 // Score one tile. Returns local exact and close candidates with real distances.
 // Several copies of one structure are matched to its nearest distinct structures:
 // the closest copy goes to the smallest ring, the next to the next ring, and so on.
-function searchTile(items, x0, z0, landOnly, RADII) {
+// Flat ground (Spot finder > Ground): the approximate surface heights of cells i0..i0+w, j0..j0+h (cells of CELL blocks),
+// and whether the ground within FLAT_R cells of a cell rises or falls by no more than `flat` blocks
+const FLAT_R = 2;   // 2 cells of 16 blocks: about 80 blocks across around the base
+function heightsAt(i0, j0, w, h) {
+  const p = E.alloc(w * h * 4), q = E.alloc((w + 2) * (h + 2) * 4);
+  const bad = E.gen_rows_relief(CELL, i0, j0, w, h, SAMPLE_Y, p, q);
+  const out = bad ? null : { i0: i0 - 1, j0: j0 - 1, W: w + 2, h: new Float32Array(E.memory.buffer, q, (w + 2) * (h + 2)).slice() };
+  E.dealloc(p); E.dealloc(q); return out;
+}
+function flatAt(H, ci, cj, flat) {   // ci, cj: the cell, in the same numbering as heightsAt's i0, j0
+  let lo = Infinity, hi = -Infinity;
+  for (let b = -FLAT_R; b <= FLAT_R; b++) for (let a = -FLAT_R; a <= FLAT_R; a++) {
+    if (a * a + b * b > FLAT_R * FLAT_R + 1) continue;   // a round patch
+    const v = H.h[(cj + b - H.j0) * H.W + ci + a - H.i0]; if (v < lo) lo = v; if (v > hi) hi = v;
+  }
+  return hi - lo <= flat;
+}
+function searchTile(items, x0, z0, landOnly, RADII, flat) {
   const bItems = items.filter(i => i.kind === 'biome');
   const groups = new Map();
   for (const it of items) if (it.kind === 'structure') {
@@ -241,12 +258,15 @@ function searchTile(items, x0, z0, landOnly, RADII) {
     return Math.max(0, Math.sqrt(f) * CELL - (bItems[b].size || 0) / 2);
   };
 
+  // flat ground asked for: the heights around the candidates, once for the tile
+  const hgt = flat ? heightsAt(tc0x + mi - FLAT_R, tc0z + mj - FLAT_R, ma - mi + 1 + 2 * FLAT_R, mb - mj + 1 + 2 * FLAT_R) : null;
   const exact = [], close = [];
   for (let j = mj; j <= mb; j++) for (let i = mi; i <= ma; i++) {
     const c = j * TC + i;
     if (!cand[c]) continue;
     const gi = i - mi + padC, gj = j - mj + padC, gk = gj * GW + gi;
     if (landOnly && WATER.has(grid[gk])) continue;
+    if (hgt && !flatAt(hgt, tc0x + i, tc0z + j, flat)) continue;
     let pen = 0, compact = 0, ok = true;
     for (let a = 0; a < keys.length; a++) {
       const rs = groups.get(keys[a]), K = rs.length;
@@ -321,7 +341,7 @@ async function runSearch(msg, post) {
     if (Math.abs(x0) > border || Math.abs(z0) > border) continue;
     useSeed(msg.seed, msg.ver); curDim = dim;
     if (dim === -1) E.set_seed_dim(-1, BigInt(msg.seed));
-    const r = searchTile(msg.items, x0, z0, msg.landOnly, msg.radii);
+    const r = searchTile(msg.items, x0, z0, msg.landOnly, msg.radii, dim === 0 ? msg.flat : 0);
     tiles++; exactCount += r.exact.length;
     const reach = Math.max(Math.abs(ti), Math.abs(tj)) * TILE + TILE / 2;
     post({ type: 'tile', id, token: msg.token, tiles, reach, exact: r.exact, close: r.close, ms: Date.now() - t0 });
@@ -464,7 +484,7 @@ function groupsOf(items, RADII) {
   return groups;
 }
 // Are the rings filled around (x, z)? Returns the details, or null.
-function checkSpot(items, x, z, RADII, landOnly, quick) {
+function checkSpot(items, x, z, RADII, landOnly, quick, flat) {
   const groups = groupsOf(items, RADII), hits = [];
   // 1. where structures could be, before any biome work (each ring needs a candidate close enough)
   if (quick) for (const [k, rs] of groups) {
@@ -477,6 +497,10 @@ function checkSpot(items, x, z, RADII, landOnly, quick) {
   const bItems = items.filter(i => i.kind === 'biome');
   let here = null;
   if (landOnly) { here = biomes(CELL, Math.floor(x / CELL), Math.floor(z / CELL), 1, 1)[0]; if (WATER.has(here)) return null; }
+  if (flat) {   // flat ground: a few cells of heights around the point
+    const ci = Math.floor(x / CELL), cj = Math.floor(z / CELL), H = heightsAt(ci - FLAT_R, cj - FLAT_R, 2 * FLAT_R + 1, 2 * FLAT_R + 1);
+    if (H && !flatAt(H, ci, cj, flat)) return null;
+  }
   // 2. the real structures (strongholds: rough spots first, the real ones cost about 12 ms each)
   const sh = groups.get('stronghold');
   if (sh && !strongholdsMaybe(x, z, sh[sh.length - 1], sh.length)) return null;
@@ -586,7 +610,7 @@ function trySeed(seed, msg) {
     if (dim === 0 && !checkSpotRawAround(msg, 2600)) return null;   // spawn is within ~2,600 of 0, 0
     const s = spawnPos(); x = dim === -1 ? Math.floor(s.x / 8) : s.x; z = dim === -1 ? Math.floor(s.z / 8) : s.z;
   }
-  const spot = checkSpot(msg.items, x, z, msg.radii, msg.landOnly, true);
+  const spot = checkSpot(msg.items, x, z, msg.radii, msg.landOnly, true, dim === 0 ? msg.flat : 0);
   if (spot) spot.hits = pinHits.concat(spot.hits);
   return spot;
 }

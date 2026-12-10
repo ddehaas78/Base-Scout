@@ -574,9 +574,9 @@ button, .chip { transition: none !important; }
 .libbar { gap: 6px !important; }
 
 /* drop-down lists drawn by the site (js/12-mcselect.js), and square grey scroll bars like the game's */
-.mcpop { position: fixed; z-index: 100; background: #0d0d0d; border: 2px solid #000; box-shadow: inset 0 0 0 2px #5c5c5c, 0 8px 18px rgba(0,0,0,.6);
+.mcpop { max-width: calc(100vw - 8px); position: fixed; z-index: 100; background: #0d0d0d; border: 2px solid #000; box-shadow: inset 0 0 0 2px #5c5c5c, 0 8px 18px rgba(0,0,0,.6);
   padding: 3px; overflow-y: auto; max-height: 320px; font-family: var(--mc); font-size: 13px; color: #e0e0e0; }
-.mcpop .mco { border-radius: 0 !important; display: block; width: 100%; text-align: left; padding: 4px 10px; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; white-space: nowrap; }
+.mcpop .mco { border-radius: 0 !important; display: block; width: 100%; text-align: left; padding: 4px 10px; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mcpop .mco.act { background: #3a3a3a; color: #fff; }
 .mcpop .mco.on { background: url("https://raw.githubusercontent.com/InventivetalentDev/minecraft-assets/1.21.4/assets/minecraft/textures/block/oak_planks.png") 0 0 / 32px; color: #ffff55; text-shadow: var(--shadow); }
 .mcpop .mco[disabled] { color: #666; cursor: default; }
@@ -597,6 +597,9 @@ select { cursor: pointer; }
 .startrow select { width: auto; }
 .startrow .check { padding-bottom: 6px; white-space: nowrap; font-size: 12px; }
 .startrow > [hidden] { display: none !important; }
+.flatrow { grid-template-columns: minmax(0, 1fr); margin-top: 6px; }
+.flatrow select { max-width: 100%; }
+.startrow.flatrow[hidden] { display: none !important; }
 
 /* tick boxes and choice boxes: square slots like the game's inventory, with a pixel tick or a filled square */
 input[type=checkbox], input[type=radio] {
@@ -952,6 +955,11 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
       <label class="fld" for="cx" id="cxl" hidden>X <input type="number" id="cx"></label>
       <label class="fld" for="cz" id="czl" hidden>Z <input type="number" id="cz"></label>
         </div>
+        <div class="startrow flatrow" id="flatrow">
+      <label class="fld" for="flat" title="Keep only spots where the ground around the base (about 80 blocks across) is flat. Approximate: from the terrain's shape, some blocks off">Ground
+        <select id="flat"><option value="0">Any ground</option><option value="8">Flat (less than 8 blocks up or down)</option><option value="3">Very flat (less than 3 blocks)</option></select>
+      </label>
+        </div>
         <div class="target" id="target" aria-label="Zones around your base">
           <div class="ring z3" data-zone="2"></div>
           <div class="ring z2" data-zone="1"></div>
@@ -1163,7 +1171,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
   </section>
 </div>
 <div class="toast" id="toast" hidden></div>
-<div class="panel updbar" id="updBar" role="status" hidden><span>A new version of Base Scout is ready.</span><button type="button" id="updGo">Reload</button><button type="button" id="updNo" aria-label="Close">×</button></div>
+<div class="panel updbar" id="updBar" role="status" hidden><span>A new version of Base Scout is ready.</span><button type="button" id="updGo">Reload</button><button type="button" id="updNo" aria-label="Close window">×</button></div>
 
 <script type="text/plain" id="wsrc">// ---- Base Scout background search (runs in a Web Worker; also loadable in node for tests) ----
 const CELL = 16, SAMPLE_Y = 80, TILE = 2048;
@@ -1330,7 +1338,24 @@ function* tileOrder() {
 // Score one tile. Returns local exact and close candidates with real distances.
 // Several copies of one structure are matched to its nearest distinct structures:
 // the closest copy goes to the smallest ring, the next to the next ring, and so on.
-function searchTile(items, x0, z0, landOnly, RADII) {
+// Flat ground (Spot finder > Ground): the approximate surface heights of cells i0..i0+w, j0..j0+h (cells of CELL blocks),
+// and whether the ground within FLAT_R cells of a cell rises or falls by no more than `flat` blocks
+const FLAT_R = 2;   // 2 cells of 16 blocks: about 80 blocks across around the base
+function heightsAt(i0, j0, w, h) {
+  const p = E.alloc(w * h * 4), q = E.alloc((w + 2) * (h + 2) * 4);
+  const bad = E.gen_rows_relief(CELL, i0, j0, w, h, SAMPLE_Y, p, q);
+  const out = bad ? null : { i0: i0 - 1, j0: j0 - 1, W: w + 2, h: new Float32Array(E.memory.buffer, q, (w + 2) * (h + 2)).slice() };
+  E.dealloc(p); E.dealloc(q); return out;
+}
+function flatAt(H, ci, cj, flat) {   // ci, cj: the cell, in the same numbering as heightsAt's i0, j0
+  let lo = Infinity, hi = -Infinity;
+  for (let b = -FLAT_R; b <= FLAT_R; b++) for (let a = -FLAT_R; a <= FLAT_R; a++) {
+    if (a * a + b * b > FLAT_R * FLAT_R + 1) continue;   // a round patch
+    const v = H.h[(cj + b - H.j0) * H.W + ci + a - H.i0]; if (v < lo) lo = v; if (v > hi) hi = v;
+  }
+  return hi - lo <= flat;
+}
+function searchTile(items, x0, z0, landOnly, RADII, flat) {
   const bItems = items.filter(i => i.kind === 'biome');
   const groups = new Map();
   for (const it of items) if (it.kind === 'structure') {
@@ -1408,12 +1433,15 @@ function searchTile(items, x0, z0, landOnly, RADII) {
     return Math.max(0, Math.sqrt(f) * CELL - (bItems[b].size || 0) / 2);
   };
 
+  // flat ground asked for: the heights around the candidates, once for the tile
+  const hgt = flat ? heightsAt(tc0x + mi - FLAT_R, tc0z + mj - FLAT_R, ma - mi + 1 + 2 * FLAT_R, mb - mj + 1 + 2 * FLAT_R) : null;
   const exact = [], close = [];
   for (let j = mj; j <= mb; j++) for (let i = mi; i <= ma; i++) {
     const c = j * TC + i;
     if (!cand[c]) continue;
     const gi = i - mi + padC, gj = j - mj + padC, gk = gj * GW + gi;
     if (landOnly && WATER.has(grid[gk])) continue;
+    if (hgt && !flatAt(hgt, tc0x + i, tc0z + j, flat)) continue;
     let pen = 0, compact = 0, ok = true;
     for (let a = 0; a < keys.length; a++) {
       const rs = groups.get(keys[a]), K = rs.length;
@@ -1488,7 +1516,7 @@ async function runSearch(msg, post) {
     if (Math.abs(x0) > border || Math.abs(z0) > border) continue;
     useSeed(msg.seed, msg.ver); curDim = dim;
     if (dim === -1) E.set_seed_dim(-1, BigInt(msg.seed));
-    const r = searchTile(msg.items, x0, z0, msg.landOnly, msg.radii);
+    const r = searchTile(msg.items, x0, z0, msg.landOnly, msg.radii, dim === 0 ? msg.flat : 0);
     tiles++; exactCount += r.exact.length;
     const reach = Math.max(Math.abs(ti), Math.abs(tj)) * TILE + TILE / 2;
     post({ type: 'tile', id, token: msg.token, tiles, reach, exact: r.exact, close: r.close, ms: Date.now() - t0 });
@@ -1631,7 +1659,7 @@ function groupsOf(items, RADII) {
   return groups;
 }
 // Are the rings filled around (x, z)? Returns the details, or null.
-function checkSpot(items, x, z, RADII, landOnly, quick) {
+function checkSpot(items, x, z, RADII, landOnly, quick, flat) {
   const groups = groupsOf(items, RADII), hits = [];
   // 1. where structures could be, before any biome work (each ring needs a candidate close enough)
   if (quick) for (const [k, rs] of groups) {
@@ -1644,6 +1672,10 @@ function checkSpot(items, x, z, RADII, landOnly, quick) {
   const bItems = items.filter(i => i.kind === 'biome');
   let here = null;
   if (landOnly) { here = biomes(CELL, Math.floor(x / CELL), Math.floor(z / CELL), 1, 1)[0]; if (WATER.has(here)) return null; }
+  if (flat) {   // flat ground: a few cells of heights around the point
+    const ci = Math.floor(x / CELL), cj = Math.floor(z / CELL), H = heightsAt(ci - FLAT_R, cj - FLAT_R, 2 * FLAT_R + 1, 2 * FLAT_R + 1);
+    if (H && !flatAt(H, ci, cj, flat)) return null;
+  }
   // 2. the real structures (strongholds: rough spots first, the real ones cost about 12 ms each)
   const sh = groups.get('stronghold');
   if (sh && !strongholdsMaybe(x, z, sh[sh.length - 1], sh.length)) return null;
@@ -1753,7 +1785,7 @@ function trySeed(seed, msg) {
     if (dim === 0 && !checkSpotRawAround(msg, 2600)) return null;   // spawn is within ~2,600 of 0, 0
     const s = spawnPos(); x = dim === -1 ? Math.floor(s.x / 8) : s.x; z = dim === -1 ? Math.floor(s.z / 8) : s.z;
   }
-  const spot = checkSpot(msg.items, x, z, msg.radii, msg.landOnly, true);
+  const spot = checkSpot(msg.items, x, z, msg.radii, msg.landOnly, true, dim === 0 ? msg.flat : 0);
   if (spot) spot.hits = pinHits.concat(spot.hits);
   return spot;
 }
@@ -1918,13 +1950,13 @@ if (typeof module !== 'undefined') module.exports = { _E: () => E, BIOME_IDS, ch
 </script>
 <div class="plandlg" id="planDlg" hidden role="dialog" aria-modal="true" aria-labelledby="planTitle">
   <div class="panel planbox">
-    <div class="planhead"><h2 id="planTitle"></h2><button type="button" id="planDone" hidden title="Tick this structure on the maps, so you know you've done it">Mark as done</button><button type="button" id="planClose" aria-label="Close">×</button></div>
+    <div class="planhead"><h2 id="planTitle"></h2><button type="button" id="planDone" hidden title="Tick this structure on the maps, so you know you've done it">Mark as done</button><button type="button" id="planClose" aria-label="Close window">×</button></div>
     <div class="planbody"><div class="sec" id="planMap"></div><div class="sec" id="planChests"></div></div>
   </div>
 </div>
 <script src="gen.js?v=0a4272426b"></script>
 <script>   // the saved language's texts (lang/fr.js…) before the page's code runs, so it never shows in English first
-try { const l = localStorage.getItem('basescout.lang') || (navigator.language || '').slice(0, 2); if (/^(fr|es|de|it|pt|pl|nl)$/.test(l)) document.write('<script src="lang/' + l + '.js?v=fd218e9e0d"><\/script>'); } catch {}
+try { const l = localStorage.getItem('basescout.lang') || (navigator.language || '').slice(0, 2); if (/^(fr|es)$/.test(l)) document.write('<script src="lang/' + l + '.js?v=5f3c06fa39"><\/script>'); } catch {}
 </script>
 <script>
 // Original 16x16 pixel icons for each structure (drawn for Base Scout, not game textures).
@@ -2287,7 +2319,7 @@ function restoreIcons() {
 
 </script>
 <script>
-const LANG_V = 'fd218e9e0d';   // the version of lang/*.js (build.py): a new one is fetched only when they change
+const LANG_V = '5f3c06fa39';   // the version of lang/*.js (build.py): a new one is fetched only when they change
 const $ = id => document.getElementById(id);
 // interface size (--ui in style.css): the page is zoomed, so things drawn on the maps are scaled to match
 // CSS values are read many times per map frame: keep them until the next frame (theme or size may change after)
@@ -2545,6 +2577,7 @@ function setFindDim(d) {
   placedStore[findDim] = placed; findDim = d; placed = placedStore[d] || [];
   armed = null; tab = 'structure';
   document.querySelectorAll('#fdimseg button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.fdim === d));
+  $('flatrow').hidden = d !== 0;   // flat ground: Overworld only
   if (running) stopSearch();
   token++;   // ignore anything still on its way from the old search
   job = null; exact = []; close = []; sel = null; findMap.reset(); findMap.draw();
@@ -2579,7 +2612,7 @@ function startSearch(resume = false) {
   if (!usable.length) { toast(`None of these exist in ${VER}. Pick a newer version.`); return; }
   if (missing.length && !resume) toast(`Left out, not in ${VER}: ${missing.join(', ')}`);
   if (!resume) { exact = []; close = []; shown = { exact: 6, close: 6 }; sel = null; findMap.reset(); findMap.draw(); tilesDone = 0; renderResults(); }
-  job = { seed, ver: curVer(), verLabel: VER, items: usable.map(p => ({ ...p })), start: $('start').value, custom: { x: +$('cx').value || 0, z: +$('cz').value || 0 }, landOnly: findDim === 0, radii: RADII.slice(), dim: findDim };
+  job = { seed, ver: curVer(), verLabel: VER, items: usable.map(p => ({ ...p })), start: $('start').value, custom: { x: +$('cx').value || 0, z: +$('cz').value || 0 }, landOnly: findDim === 0, flat: findDim === 0 ? +$('flat').value : 0, radii: RADII.slice(), dim: findDim };
   token++;
   worker.postMessage({ type: 'search', ...job, token, skipTiles: resume ? tilesDone : 0, maxTiles: 1500 });
   setRunning(true);
@@ -2638,6 +2671,7 @@ function onMsg(m) {
   if (m.type === 'error') { toast('Search hit a problem: ' + m.message); setRunning(false); return; }
   if (m.type === 'area') {   // a map's tile, or an answer for Nearest (js/06j-nearest.js)
     if (String(m.tag).startsWith('near:')) { nearOnArea(m); return; }
+    if (String(m.tag).startsWith('loot:')) { lootOnArea(m); return; }   // Find loot (js/06l-lootfind.js)
     const M = maps[String(m.tag).split(':')[0]]; if (M) M.onArea(m); return;
   }
   if (m.type === 'info') { if (m.seed === parseSeed($('seed').value)) { xSpawn = m.spawn; xMap.draw(); } return; }
@@ -2798,7 +2832,7 @@ function startSeeds(more) {
   if (missing.length && !more) toast(`Left out, not in ${VER}: ${missing.join(', ')}`);
   if (!more) { sf.found = []; sf.tested = 0; sf.ms = 0; sel = null; findMap.reset(); findMap.draw(); shown = { exact: 12, close: 6 }; }
   sf.job = { mode: 'seeds', ver: curVer(), verLabel: VER, items: usable.map(p => ({ ...p })), radii: RADII.slice(), dim: findDim,
-    start: $('start').value, custom: { x: +$('cx').value || 0, z: +$('cz').value || 0 }, landOnly: findDim === 0, pins };
+    start: $('start').value, custom: { x: +$('cx').value || 0, z: +$('cz').value || 0 }, landOnly: findDim === 0, flat: findDim === 0 ? +$('flat').value : 0, pins };
   job = sf.job;
   sf.base = sf.tested; sf.msBase = sf.ms; sf.perWorker = []; sf.t0 = Date.now(); sf.token++; sf.running = true;
   const msg = { type: 'seeds', ...sf.job, token: sf.token };
@@ -2820,7 +2854,7 @@ const usablePins = () => fixed().filter(f => inVer(f.key) && (isBioSpot(f) || !f
 const sameSeedJob = () => sf.job && sf.job.mode === 'seeds' && sf.found.length && sf.found.length < SF_MAX
   && (seedsSub === 'rings'
     ? !(sf.job.pins || []).length && JSON.stringify(sf.job.items) === JSON.stringify(placed.filter(p => inVer(p.key)))
-      && sf.job.radii.join() === RADII.join() && sf.job.start === $('start').value && sf.job.landOnly === (findDim === 0)
+      && sf.job.radii.join() === RADII.join() && sf.job.start === $('start').value && sf.job.landOnly === (findDim === 0) && sf.job.flat === (findDim === 0 ? +$('flat').value : 0)
     : JSON.stringify(sf.job.pins || []) === JSON.stringify(usablePins()))
   && sf.job.dim === findDim && sf.job.verLabel === VER;
 function seedStatus() {
@@ -3067,7 +3101,7 @@ function startCrack() {
   if (c.bad) { toast('One of the spots can never hold its structure. Check its coordinates.'); return; }
   if (c.loose && c.lowBits < 10) { toast('Set "within" to "same chunk" (16 for shipwrecks): use the button under Crack.'); return; }
   if (c.lowBits < 10) { toast('Add more temples, huts, igloos, outposts or shipwrecks, with exact chunks: they let the first step run fast.'); return; }
-  if (c.bits < 42 && !confirm(`Only about ${Math.floor(c.bits)} of 48 bits: many structure seeds may fit, and the last step could stop and ask for more. Crack anyway?`)) return;
+  if (c.bits < 42 && !confirm(tr(`Only about ${Math.floor(c.bits)} of 48 bits: many structure seeds may fit, and the last step could stop and ask for more. Crack anyway?`))) return;   // a browser box: translated here
   if (!wasmCopy) { toast('The search engine is still loading.'); return; }
   if (sf.running) stopSeeds();
   const pins = usablePins();
@@ -3465,7 +3499,7 @@ function coordsHTML(x, z, dim, tail, label, tailFirst) {
   if (!tail) return h;
   return tailFirst ? `<span class="tl">${escH(tail)}</span>` + bar + h : h + bar + escH(tail);
 }
-document.querySelectorAll('.caveat').forEach(c => c.title = c.textContent.trim());
+document.querySelectorAll('.caveat').forEach(c => c.addEventListener('pointerenter', () => { c.title = c.textContent.trim().replace(/\s+/g, ' '); }));   // its text as shown (translated), when cut short
 function renderFindPickBar() {
   const bar = $('hud');
   if (!sel || !findMap.layers.length) { bar.hidden = true; return; }
@@ -3536,7 +3570,7 @@ const findMap = MapView({
         ctx.beginPath(); ctx.arc(sx, sy, 7 * d, 0, Math.PI * 2); ctx.fillStyle = '#e5322d'; ctx.fill();
         ctx.lineWidth = 2.5 * d; ctx.strokeStyle = '#ffffff'; ctx.stroke();
         ctx.font = `700 ${11 * d}px ui-monospace, Menlo, monospace`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-        ctx.lineWidth = 3 * d; ctx.strokeStyle = 'rgba(8,10,9,.92)'; ctx.strokeText('Start', sx + 11 * d, sy); ctx.fillStyle = '#ffffff'; ctx.fillText('Start', sx + 11 * d, sy);
+        ctx.lineWidth = 3 * d; ctx.strokeStyle = 'rgba(8,10,9,.92)'; ctx.strokeText(tr('Start'), sx + 11 * d, sy); ctx.fillStyle = '#ffffff'; ctx.fillText(tr('Start'), sx + 11 * d, sy);   // drawn on the canvas: translated here
       }
     }
     diamond(ctx, bx, by, 7, '#ffffff');
@@ -3738,9 +3772,11 @@ function renderPin() {
     <div class="actions">${jump}
       ${pin.q && LOOT_KEYS.has(pin.q.key) ? `<button type="button" id="pinPlan" title="Plan from above and what is in each chest (or double-click the structure)">Chests</button>` : ''}
       ${pin.q && typeof isDone === 'function' ? `<button type="button" id="pinDone"${isDone(pin.q.key, pin.q) ? ' class="on" title="Click to undo">✓ Done' : ' title="Mark this structure as done (or right-click it)">Done'}</button>` : ''}
-      <button type="button" id="pinNear" title="The closest structure of each kind to this point, and the closest rare biomes">Nearest</button></div>
+      <button type="button" id="pinNear" title="The closest structure of each kind to this point, and the closest rare biomes">Nearest</button>
+      <button type="button" id="pinLoot" title="The nearest chests that hold an item you pick">Find loot</button></div>
     <div class="nearlist" id="nearList"></div>`;
   $('pinNear').onclick = () => nearestFrom(pin);
+  $('pinLoot').onclick = () => lootFinder(pin);
   if ($('pinDone')) $('pinDone').onclick = () => { setDone(pin.q.key, pin.q, !isDone(pin.q.key, pin.q)); renderPin(); };
   box.querySelectorAll('[data-copy]').forEach(b => { b.onclick = () => copy(b.dataset.copy); b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); copy(b.dataset.copy); } }; });
   if ($('pinPlan')) $('pinPlan').onclick = () => openPlan(pin.q);
@@ -4892,7 +4928,7 @@ LOOT_MORE.camp = (ws, x, z, ver, biome, built) => {
   const inTent = C.conts.filter(c => c.piece === 0), inSite = C.conts.filter(c => site && C.A.pieces[c.piece] === site);
   const bname = C.biome.replace(/_/g, ' ');   // as the map names it, so it gets translated the same way
   const info = `<span>Tent</span> ${tent.name.split('_').pop()}/10 (<span>${bname}</span>): ${campKindsText(inTent)}`
-    + (site ? ` · <span>Campsite</span> « ${campSiteName(site.name)} »: ${campKindsText(inSite)}` : '');
+    + (site ? ` · <span>Campsite</span> « <span>${campSiteName(site.name)}</span> »: ${campKindsText(inSite)}` : '');
   const P = jigPlanOf('camp', ws, C.A, C.conts);
   P.pieces.forEach(p => { p.t = /\/tent\//.test(p.t) ? 0 : /\/camp\//.test(p.t) ? 1 : 2; });
   return { ground: 'block/grass_block_top|7cbd6b', info, secret: C.conts.some(c => /secret/.test(c.table)), ...P };
@@ -5077,7 +5113,7 @@ function slotHTML(s, c) {
 function chestHTML(S, k) {
   const c = S.chests[k];
   if (!c.items) return `<p class="hint"><span>Chest contents are worked out from Java</span> ${LOOT_FROM}. <span>Pick a newer version at the top to see them.</span></p>`;
-  return `<div class="mcchest"><div class="mct"><span>${chestName(S, k)}</span> ${k + 1}${c.house ? ` <span class="mchouse">· ${escH(c.house)}</span>` : ''}<span class="mcxz">X ${c.x}${c.y != null ? ' · Y ' + c.y : ''} · Z ${c.z}</span></div><div class="slots">${c.items.slots.map(s => slotHTML(s, c)).join('')}</div></div>`;
+  return `<div class="mcchest"><div class="mct"><span>${chestName(S, k)}</span> ${k + 1}${c.house ? ` <span class="mchouse">· <span>${escH(c.house)}</span></span>` : ''}<span class="mcxz">X ${c.x}${c.y != null ? ' · Y ' + c.y : ''} · Z ${c.z}</span></div><div class="slots">${c.items.slots.map(s => slotHTML(s, c)).join('')}</div></div>`;
 }
 function renderPlan() {
   const S = planCur; if (!S) return;
@@ -5118,6 +5154,7 @@ function openPlan(q, M = xMap) {
     campResolve(seed, q.x, q.z, guess).then(C => showPlan(C && lootStructure('camp', BigInt(seed), q.x, q.z, VER, C.biome, C)));
     return true;
   }
+  if (q.key === 'endship' && q.cx != null) { showPlan(lootStructure('endship', BigInt(seed), q.cx, q.cz, VER, '')); return true; }   // the marker is on the ship: its city starts at cx, cz
   showPlan(lootStructure(q.key, BigInt(seed), q.x, q.z, VER, M.biomeAt(q.x, q.z) || ''));
   return true;
 }
@@ -6118,6 +6155,123 @@ function drawSlime(M) {
   ctx.restore();
   return true;
 }
+// ---------- Seed map > Picked point > Find loot: the nearest chests that hold an item (this dimension and version) ----------
+// Structures with chests are asked to a map engine in squares around the point, bigger each time (like Nearest,
+// js/06j-nearest.js), and only the kinds whose loot tables can hold the item. Their chests are then worked out nearest
+// first (js/06b-structs.js), until 5 structures hold it, the search reaches 8,192 blocks or it has run 20 seconds.
+// Structures marked as done are left out: their chests were opened.
+const LF_TABLES = { pyramid: /desert_pyramid/, treasure: /buried_treasure/, outpost: /pillager_outpost/, bastion: /bastion_/, endcity: /end_city/,
+  stronghold: /stronghold_/, mineshaft: /abandoned_mineshaft/, jungle: /jungle_temple/, igloo: /igloo/, shipwreck: /shipwreck_/, portal: /ruined_portal/,
+  nportal: /ruined_portal/, fortress: /nether_bridge/, camp: /abandoned_camp/, ancient: /ancient_city/, village: /\/village\//, trial: /trial_chambers/ };
+// items that share a name in the game: their own description after it
+const LF_DETAIL = { music_disc_pigstep: 'Pigstep', music_disc_otherside: 'otherside', music_disc_13: '13', music_disc_cat: 'cat', music_disc_precipice: 'Precipice',
+  music_disc_creator_music_box: 'Creator (Music Box)', piglin_banner_pattern: 'Snout', guster_banner_pattern: 'Guster', netherite_upgrade_smithing_template: 'Netherite Upgrade' };
+const LF_SHOW = 5, LF_MAX = 8192, LF_TIME = 20000;
+let lfJob = 0, lfWant = '', lootOnArea = () => {};
+// what this dimension's chests can hold in this version: 'i:<item>' or 'e:<enchantment>' (an enchanted book) → the kinds of structure
+function lfWhat() {
+  const out = new Map(), add = (key, k) => { if (!out.has(key)) out.set(key, new Set()); out.get(key).add(k); };
+  for (const k of dimKeys().filter(k => LOOT_KEYS.has(k))) {
+    const re = LF_TABLES[planKind(k)], seen = new Set();
+    const walk = name => {
+      if (seen.has(name)) return; seen.add(name);
+      for (const [, ents, poolFns] of lootTableFor(name, VER) || []) for (const e of ents) {
+        if (typeof e[0] === 'string') { walk(e[0]); continue; }   // another table (trial chambers' reward chests)
+        if (e[0] < 0) continue;
+        const ench = [];
+        for (const f of poolFns ? e[2].concat(poolFns) : e[2]) if (f[0] === 'er') ench.push(...LOOT_LISTS[f[1]]); else if (f[0] === 'el') ench.push(...LOOT_FOR[f[1]].c);
+        if (LOOT_ITEMS[e[0]][0] === 'book' && ench.length) ench.forEach(x => add('e:' + x, k)); else add('i:' + e[0], k);
+      }
+    };
+    if (re) Object.keys(LOOT_TABLES).filter(n => re.test(n)).forEach(walk);
+  }
+  return out;
+}
+const lfLabel = w => { const [t, n] = w.split(':'); if (t === 'e') return `Enchanted Book (${LOOT_ENCH[n][1]})`; const it = LOOT_ITEMS[n]; return LF_DETAIL[it[0]] ? `${it[1]} (${LF_DETAIL[it[0]]})` : it[1]; };
+const lfHas = (w, s) => { if (!s) return 0; const [t, n] = w.split(':'), book = LOOT_ITEMS[s.i][0] === 'book' && s.ench.length;
+  return (t === 'e' ? book && s.ench.some(([e]) => e === +n) : s.i === +n && !book) ? s.n : 0; };
+function lootFinder(p) {
+  const box = $('nearList'); if (!box) return;
+  if (!verAtLeast(VER, LOOT_FROM)) { box.innerHTML = `<p class="hint"><span>Chest contents are worked out from Java</span> ${LOOT_FROM}. <span>Pick a newer version at the top to see them.</span></p>`; return; }
+  const what = lfWhat(), opt = w => `<option value="${w}"${w === lfWant ? ' selected' : ''}>${escH(lfLabel(w))}</option>`;
+  const sorted = ws => ws.sort((a, b) => tr(lfLabel(a)).localeCompare(tr(lfLabel(b)), uiLang));
+  const keys = [...what.keys()], rare = sorted(keys.filter(w => w[0] === 'i' && LOOT_BEST.test(LOOT_ITEMS[w.slice(2)][0]))),
+    books = sorted(keys.filter(w => w[0] === 'e')), rest = sorted(keys.filter(w => w[0] === 'i' && !rare.includes(w)));
+  if (!what.has(lfWant)) lfWant = '';
+  box.innerHTML = `<select id="lootItem" aria-label="Item to find"><option value="" hidden${lfWant ? '' : ' selected'}>Pick an item</option>
+      <optgroup label="Rare items">${rare.map(opt).join('')}</optgroup><optgroup label="Enchanted books">${books.map(opt).join('')}</optgroup><optgroup label="Other items">${rest.map(opt).join('')}</optgroup></select>
+    <div class="nearlist" id="lootList"></div>`;
+  $('lootItem').onchange = () => { lfWant = $('lootItem').value; lootSearch(p, lfWant, what.get(lfWant)); };
+  if (lfWant) lootSearch(p, lfWant, what.get(lfWant));
+}
+async function lootSearch(p, want, kinds) {
+  const seed = parseSeed($('seed').value), box = $('lootList');
+  if (seed === null || !box || !kinds) return;
+  if (!mapReady || !mapWorker) { toast('The map is still starting.'); return; }
+  const id = ++lfJob, dim = xDim, ver = VER, keys = [...kinds], t0 = performance.now(), done = new Set(), found = [];
+  const stale = () => id !== lfJob || dim !== xDim || ver !== VER || seed !== parseSeed($('seed').value) || !box.isConnected;
+  const ask = half => new Promise(ok => {
+    lootOnArea = m => { if (m.tag === 'loot:' + id) ok(m); };
+    mapWorker.postMessage({ type: 'area', seed, ver: curVer(), dim, tag: 'loot:' + id, x: p.x, z: p.z, scale: half > 4096 ? 256 : half > 1024 ? 64 : 16, halfX: half, halfZ: half, keys, sig: '' });
+  });
+  const progress = d => { box.innerHTML = `<p class="hint"><span>Looking through the chests…</span> ${fmt(d)} <span>blocks</span></p>`; };
+  let half = 256, reach = 0, last = performance.now();
+  progress(0);
+  search: while (half < LF_MAX) {
+    half *= 2;
+    const m = await ask(half); if (stale()) return;
+    const list = [];
+    for (const k of keys) for (const q of (m.structs && m.structs[k]) || []) {
+      const d = Math.hypot(q.x - p.x, q.z - p.z), id2 = k + ',' + q.x + ',' + q.z;
+      if (d <= half && !done.has(id2) && !(typeof isDone === 'function' && isDone(k, q))) list.push({ ...q, key: k, d, id2 });
+    }
+    list.sort((a, b) => a.d - b.d);
+    const shafts = list.filter(q => q.key === 'mineshaft'), bios = shafts.length ? await exactBiomes(shafts.map(q => [(q.x & ~15) + 8, 50, (q.z & ~15) + 8])) : [];   // the game picks the badlands mineshaft by the biome at y 50
+    if (stale()) return;
+    shafts.forEach((q, i) => { q.biome = bios[i] || ''; });
+    for (const q of list) {
+      done.add(q.id2); reach = q.d;
+      let S = null;
+      if (q.key === 'village') { const V = await villageResolve(seed, q.x, q.z, ver); S = V && lootStructure('village', BigInt(seed), q.x, q.z, ver, '', V); }
+      else if (q.key === 'camp') {
+        const g = m.grid && m.grid[(Math.floor(q.z / m.scale) - m.cz0) * m.W + Math.floor(q.x / m.scale) - m.cx0], guess = String((names && names[g]) || '').toLowerCase().replace(/ /g, '_');
+        const C = await campResolve(seed, q.x, q.z, guess); S = C && lootStructure('camp', BigInt(seed), q.x, q.z, ver, C.biome, C);
+      }
+      else S = q.key === 'endship' ? lootStructure('endship', BigInt(seed), q.cx, q.cz, ver, '') : lootStructure(q.key, BigInt(seed), q.x, q.z, ver, q.biome || '');   // a ship's city starts at cx, cz
+      if (stale()) return;
+      let best = null;
+      if (S) S.chests.forEach((c, k) => {
+        const cnt = c.items ? c.items.slots.reduce((s, sl) => s + lfHas(want, sl), 0) : 0;
+        const d = Math.hypot(c.x - p.x, c.z - p.z);
+        if (cnt && (!best || d < best.d)) best = { k, cnt, d, x: c.x, z: c.z };
+      });
+      if (best) { found.push({ q, S, ...best }); if (found.length >= LF_SHOW) { reach = 0; break search; } }
+      if (performance.now() - t0 > LF_TIME) break search;
+      if (performance.now() - last > 30) {   // let the page breathe, and show how far it got
+        progress(q.d); await new Promise(r => setTimeout(r)); last = performance.now(); if (stale()) return;
+      }
+    }
+    reach = half; progress(half);
+  }
+  showLoot(box, found, reach);
+}
+function showLoot(box, list, reach) {
+  const name = k => (DIMS[xDim].structs.find(s => s.key === k) || {}).name || k;
+  list.sort((a, b) => a.d - b.d);
+  box.innerHTML = (list.length ? '<p class="hint">Distance in blocks. Click one to open its chest.</p>' : '<p class="hint">None found.</p>')
+    + list.map((r, i) => `<div class="nrow" role="button" tabindex="0" data-i="${i}" title="Open this chest">
+        <img class="ico" alt="" src="${ICONS[r.q.key] ? ICONS[r.q.key].url : ''}"><span class="nn"><span>${escH(name(r.q.key))}</span> · <span>${chestName(r.S, r.k)}</span> ${r.k + 1}${r.cnt > 1 ? ' · ×' + r.cnt : ''}</span><span class="nd">${fmt(r.d)}</span><span class="nxz">${r.x}, ${r.z}</span></div>`).join('')
+    + (reach ? `<p class="hint">Searched up to ${fmt(reach)} blocks away.</p>` : '');
+  box.querySelectorAll('.nrow').forEach(el => {
+    const go = () => {
+      const r = list[+el.dataset.i];
+      xMap.centerOn(r.x, r.z); xMap.changed();
+      planQ = { key: r.q.key, x: r.q.x, z: r.q.z };   // for "Mark as done" (js/06e-done.js)
+      delete r.S.drawn; showPlan(r.S); planSel = r.k; renderPlan();
+    };
+    el.onclick = go; el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
+  });
+}
 // ---------- tabs ----------
 let curTab = 'find', ready = false;
 function setTab(t) {
@@ -6512,7 +6666,7 @@ const libRerolls = (i, pos) => i - pos + 1;   // the next roll is 1 reroll away
 function renderLib() {
   const seed = parseSeed($('seed').value), okVer = inVer('lib');
   $('libVerNote').hidden = okVer;
-  $('libVerNote').innerHTML = okVer ? '' : `Librarian trades can only be predicted from Java 26.1. The version picked at the top is ${escH(VER)}. <button type="button" id="libToNew" style="padding:3px 9px;font-size:12px;margin-left:4px">Use 26.3</button>`;
+  $('libVerNote').innerHTML = okVer ? '' : `Librarian trades can only be predicted from Java 26.1. The version picked at the top is <b>${escH(VER)}</b>. <button type="button" id="libToNew" style="padding:3px 9px;font-size:12px;margin-left:4px">Use 26.3</button>`;
   if (!okVer) $('libToNew').onclick = () => setVersion('26.3');
   document.querySelectorAll('.liblang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === libLang));
   const pos = libGetPos(seed);
@@ -6992,6 +7146,7 @@ function toast(msg, kind) {
   clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2800);
 }
 $('start').onchange = () => { const c = $('start').value === 'custom'; $('cxl').hidden = !c; $('czl').hidden = !c; };
+$('flat').onchange = () => restartSoon();   // Ground: the results depend on it
 // the browser can bring back "Custom X / Z" by itself (reload, back button) without a change event
 $('start').onchange();
 addEventListener('pageshow', () => $('start').onchange());
@@ -6999,7 +7154,7 @@ $('form').onsubmit = e => {
   e.preventDefault();
   if (findMode === 'seeds') { if (sf.running) stopSeeds(); else startSeeds(sameSeedJob()); return; }
   if (running) { stopSearch(); return; }
-  const sameJob = job && parseSeed($('seed').value) === job.seed && $('start').value === job.start;
+  const sameJob = job && parseSeed($('seed').value) === job.seed && $('start').value === job.start && (job.flat || 0) === (findDim === 0 ? +$('flat').value : 0);
   startSearch(sameJob && tilesDone > 0 && pausedAt);
 };
 
@@ -7024,7 +7179,7 @@ function saveState() {
     placedStore[findDim] = placed;
     const [mx, mz] = xMap.center();
     localStorage.setItem(STATE_KEY, JSON.stringify({
-      findDim, placedStore, fixedStore, radii: RADII, start: $('start').value, cx: $('cx').value, cz: $('cz').value,
+      findDim, placedStore, fixedStore, radii: RADII, start: $('start').value, cx: $('cx').value, cz: $('cz').value, flat: $('flat').value,
       xview: xMap.cv.width > 4 && !xRestore ? { x: mx, z: mz, s: xMap.view.s } : xRestore,
       pin: pin ? { x: pin.x, z: pin.z, label: pin.label, q: pin.q || null } : null, goMark,
       res: (() => {   // the "This seed" search, even while Find seeds is shown
@@ -7055,6 +7210,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) saveS
   if (['origin', 'spawn', 'custom'].includes(st.start)) $('start').value = st.start;
   if (st.cx !== undefined) $('cx').value = st.cx;
   if (st.cz !== undefined) $('cz').value = st.cz;
+  if (['0', '8', '3'].includes(st.flat)) $('flat').value = st.flat;
+  $('flatrow').hidden = findDim !== 0;
   $('start').onchange();
   if (st.xview && isFinite(st.xview.s) && st.xview.s > 0) xRestore = st.xview;
   if (st.pin && isFinite(st.pin.x)) { pin = st.pin; renderPin(); }
@@ -7159,39 +7316,77 @@ $('installBtn').onclick = () => {
 // Every English text on the page (and in the tooltips) is swapped for the chosen language as it appears: the code
 // keeps writing English, and this layer translates text nodes and title / placeholder / aria-label attributes.
 // Game names (biomes, enchantments, items) come from the game's own language files; the rest is the site's text.
-const LANGS = [['en', 'English'], ['fr', 'Français'], ['es', 'Español'], ['de', 'Deutsch'], ['it', 'Italiano'], ['pt', 'Português'], ['pl', 'Polski'], ['nl', 'Nederlands']];
-const LI = { fr: 0, es: 1, de: 2, it: 3, pt: 4, pl: 5, nl: 6 };
+const LANGS = [['en', 'English'], ['fr', 'Français'], ['es', 'Español']];
+const LI = { fr: 0, es: 1 };
 // the chosen language's texts and game names (lowercase English name -> official name) come from lang/<code>.js, one
 // small file per language made by this script: the page loads the saved one before this runs (I18N_PACKS), others
 // the first time they are picked
 let I18N_UI = {}, I18N_GAME = {};
-const W = (...a) => a;   // [fr, es, de, it, pt, pl, nl]
+const W = (...a) => a;   // [fr, es]
 const WORDS = {
-  here: W('ici', 'aquí', 'hier', 'qui', 'aqui', 'tutaj', 'hier'),
-  latest: W('le plus récent', 'la más reciente', 'der neueste', 'il più recente', 'a mais recente', 'najnowsze', 'de nieuwste'),
-  near: W('près de', 'cerca de', 'nahe', 'vicino a', 'perto de', 'blisko', 'bij'),
-  at: W('à', 'en', 'bei', 'a', 'em', 'w', 'bij'),
-  spawn: W('spawn', 'aparición', 'Spawn', 'spawn', 'spawn', 'spawn', 'spawn'),
-  want: W('voulu', 'quiero', 'Ziel', 'voluto', 'desejado', 'chcę', 'gewenst'),
-  oneIn: W('1 sur', '1 de cada', '1 von', '1 su', '1 em', '1 na', '1 op'),
-  structs: W('structure(s)', 'estructura(s)', 'Bauwerk(e)', 'struttura/e', 'estrutura(s)', 'struktur(y)', 'bouwwerk(en)'),
-  bspots: W('repère(s) de biome', 'punto(s) de bioma', 'Biom-Punkt(e)', 'punto/i bioma', 'ponto(s) de bioma', 'punkt(y) biomu', 'bioompunt(en)'),
-  unique: W('(3 à 5 donnent une seule réponse)', '(3–5 dan una sola respuesta)', '(3–5 ergeben eine eindeutige Antwort)', '(3–5 danno una sola risposta)', '(3–5 dão uma só resposta)', '(3–5 dają jedną odpowiedź)', '(3–5 geven één antwoord)'),
-  ready: W('prêt, environ', 'listo, unos', 'bereit, etwa', 'pronto, circa', 'pronto, cerca de', 'gotowe, ok.', 'klaar, ongeveer'),
-  loose: W('trop large(s)', 'demasiado amplia(s)', 'zu ungenau', 'troppo larga/e', 'muito solta(s)', 'zbyt luźne', 'te ruim'),
-  tapRemove: W('touche pour retirer', 'toca para quitar', 'tippen zum Entfernen', 'tocca per togliere', 'toque para remover', 'dotknij, by usunąć', 'tik om te verwijderen'),
-  placed: W('placé, glisse pour déplacer', 'colocado, arrastra para mover', 'platziert, zum Verschieben ziehen', 'piazzato, trascina per spostare', 'colocado, arraste para mover', 'umieszczone, przeciągnij, by przesunąć', 'geplaatst, sleep om te verplaatsen'),
-  long: W('longue', 'larga', 'lang', 'lunga', 'longa', 'długa', 'lang'),
-  showMore: W('Afficher {n} de plus', 'Mostrar {n} más', '{n} weitere zeigen', 'Mostra altri {n}', 'Mostrar mais {n}', 'Pokaż {n} więcej', '{n} meer tonen'),
-  ring: W('Cercle {n} : blocs de large', 'Anillo {n}: bloques de ancho', 'Ring {n}: Blöcke breit', 'Anello {n}: blocchi di larghezza', 'Anel {n}: blocos de largura', 'Pierścień {n}: bloków szerokości', 'Ring {n}: blokken breed'),
-  fromZero: W('à {n} de 0, 0', 'a {n} de 0, 0', '{n} von 0, 0', 'a {n} da 0, 0', 'a {n} de 0, 0', '{n} od 0, 0', '{n} van 0, 0'),
-  shorter: W('Plus court de {n} blocs', 'Más corto en {n} bloques', '{n} Blöcke kürzer', 'Più breve di {n} blocchi', 'Mais curto em {n} blocos', 'Krótsza o {n} bloków', '{n} blokken korter'),
-  patch: W('Taille minimale de la zone de {b}', 'Tamaño mínimo de la zona de {b}', 'Wie groß das Gebiet {b} sein muss', 'Dimensione minima della zona di {b}', 'Tamanho mínimo da área de {b}', 'Jak duży musi być obszar: {b}', 'Hoe groot het gebied {b} moet zijn'),
+  here: W("ici", "aquí"),
+  latest: W("le plus récent", "la más reciente"),
+  near: W("près de", "cerca de"),
+  at: W("à", "en"),
+  spawn: W("spawn", "aparición"),
+  want: W("voulu", "quiero"),
+  oneIn: W("1 sur", "1 de cada"),
+  structs: W("structure(s)", "estructura(s)"),
+  bspots: W("repère(s) de biome", "punto(s) de bioma"),
+  unique: W("(3 à 5 donnent une seule réponse)", "(3–5 dan una sola respuesta)"),
+  ready: W("prêt, environ", "listo, unos"),
+  loose: W("trop large(s)", "demasiado amplia(s)"),
+  tapRemove: W("touche pour retirer", "toca para quitar"),
+  placed: W("placé, glisse pour déplacer", "colocado, arrastra para mover"),
+  long: W("longue", "larga"),
+  showMore: W("Afficher {n} de plus", "Mostrar {n} más"),
+  ring: W("Cercle {n} : blocs de large", "Anillo {n}: bloques de ancho"),
+  fromZero: W("à {n} de 0, 0", "a {n} de 0, 0"),
+  shorter: W("Plus court de {n} blocs", "Más corto en {n} bloques"),
+  patch: W("Taille minimale de la zone de {b}", "Tamaño mínimo de la zona de {b}"),
+  searched: W("Recherche faite jusqu'à {n} blocs d'ici.", "Buscado hasta {n} bloques de distancia."),
+  notInLeft: W("pas dans {v}, exclu de la recherche", "no está en {v}, fuera de la búsqueda"),
+  notInLeft2: W("Pas dans {v} : exclu de la recherche", "No está en {v}: fuera de la búsqueda"),
+  noneExist: W("Rien de tout ça n'existe en {v}. Choisis une version plus récente.", "Nada de esto existe en {v}. Elige una versión más nueva."),
+  leftOut: W("Exclus, pas dans {v} : {l}", "Fuera, no están en {v}: {l}"),
+  problem: W("La recherche a rencontré un problème : {m}", "La búsqueda tuvo un problema: {m}"),
+  closest: W("Les plus proches de {p} d'abord.", "Los más cercanos a {p} primero."),
+  nowSeed: W("{s} est maintenant ton seed. Cherche dedans avec « Ce seed », ou regarde-le dans Carte du seed.", "{s} es ahora tu semilla. Búscala en «Esta semilla» o mírala en Mapa de la semilla."),
+  sseedsFit: W("{n} seeds de structure correspondent à ces structures. Ajoute d'autres structures (dans d'autres régions) pour en réduire le nombre, puis relance le crack.", "{n} semillas de estructura encajan con estas estructuras. Añade más estructuras (en otras regiones) para que encajen menos y vuelve a descifrar."),
+  seedsFit: W("{n} seeds correspondent. Ajoute des repères de biome (lus avec F3 en jeu) pour arriver à un seul.", "{n} semillas encajan. Añade puntos de bioma (leídos con F3 en el juego) para quedarte con una."),
+  bits: W("Seulement environ {n} bits sur 48 : beaucoup de seeds de structure peuvent correspondre, et la dernière étape pourrait s'arrêter et en demander plus. Lancer le crack quand même ?", "Solo unos {n} de 48 bits: pueden encajar muchas semillas de estructura y el último paso podría pararse y pedir más. ¿Descifrar igualmente?"),
+  cantRead: W("Impossible de lire {f}. Il a peut-être été déplacé ou renommé.", "No se pudo leer {f}. Puede que se haya movido o renombrado."),
+  cantWrite: W("Impossible d'écrire dans {f}.", "No se pudo escribir en {f}."),
+  using: W("Utilise {f}", "Usando {f}"),
+  added: W("{n} seed(s) ajouté(s) depuis ce navigateur", "{n} semilla(s) añadida(s) desde este navegador"),
+  readSave: W("Lecture et enregistrement dans {f}", "Leyendo y guardando en {f}"),
+  needsOk: W("{f} a besoin de ton accord pour être rouvert.", "{f} necesita tu permiso para volver a abrirse."),
+  inRings: W("+ {n} dans les cercles", "+ {n} en anillos"),
+  Deleted: W("{x} supprimé", "{x} borrada"),
+  Loaded: W("{x} chargé", "{x} cargada"),
+  Saved: W("{x} enregistré", "{x} guardada"),
+  savedTo: W("{x} enregistré dans {f}", "{x} guardada en {f}"),
+  imported: W("{n} seed(s) importé(s)", "{n} semilla(s) importada(s)"),
+  copied: W("Copié : {x}", "Copiado: {x}"),
+  notNext: W("Pas dans les {n} prochains tirages.", "No está en las próximas {n} tiradas."),
+  bookSlot: W("+ un livre, emplacement {n}", "+ un libro, casilla {n}"),
+  cheapest: W("Le moins cher des 300 prochains : tirage {n} à", "El más barato de las próximas 300: tirada {n} a"),
+  foundYou: W("Trouvé : tes tirages étaient les n° {a} à {b}. Le prochain est le tirage {c}.", "Te encontré: tus tiradas eran de la {a} a la {b}. La siguiente es la tirada {c}."),
+  byPrice: W("(choisi grâce aux prix)", "(elegido por los precios)"),
+  noMatchFirst: W("Aucune correspondance dans les {n} premiers tirages.", "Ninguna coincidencia en las primeras {n} tiradas."),
+  stepOf: W("{n} sur 3", "{n} de 3"),
+  exitGw: W("Sortie de la passerelle {n}", "Salida del nexo {n}"),
+  gwOpen: W("S'ouvre après la mort n° {n} du dragon{f}. Lance une perle de l'Ender dedans pour aller en {p}.", "Se abre tras la muerte n.º {n} del dragón{f}. Lanza una perla de ender dentro para ir a {p}."),
+  gwFirst: W(" (la première)", " (la primera)"),
+  gwWhere: W("Là où la passerelle {n} te dépose, sur les îles extérieures. Elle se trouve en {p} sur l'île principale.", "Donde te deja el nexo {n}, en las islas exteriores. Está en {p} en la isla principal."),
+  atLeast: W("Au moins {n} blocs de large", "Al menos {n} bloques de ancho"),
+  wide: W("{n}+ de large", "{n}+ de ancho"),
+  placesMatch: W("{n} endroits correspondent.", "{n} sitios coinciden."),
 };
 let uiLang = 'en';
 try { uiLang = localStorage.getItem('basescout.lang') || ''; } catch {}
 if (!LANGS.some(l => l[0] === uiLang)) { const n = (navigator.language || 'en').slice(0, 2); uiLang = LANGS.some(l => l[0] === n) ? n : 'en'; }
-const keepCase = (src, t) => src === src.toLowerCase() && uiLang !== 'de' ? t.toLowerCase() : t;
+const keepCase = (src, t) => src === src.toLowerCase() && uiLang !== 'de' ? t.toLowerCase().replace(/\b(end|endu|nether|netheru|ender)\b/g, x => x[0].toUpperCase() + x.slice(1)) : t;   // "end highlands" → "hautes terres de l'End"
 // translations are looked up again and again (tables redraw): remember them for the current language
 const TR_CACHE = new Map();
 function tr(s) {
@@ -7211,11 +7406,11 @@ function trRaw(s) {
   if ((m = s.match(/^([\d,.]+) here$/))) return `${m[1]} ${w('here')}`;
   if ((m = s.match(/^Roll (\d+)( \(the latest\))?$/))) return `${I18N_UI.Roll} ${m[1]}${m[2] ? ` (${w('latest')})` : ''}`;
   if ((m = s.match(/^roll (\d+)$/))) return `${I18N_UI.Roll.toLowerCase()} ${m[1]}`;
-  if ((m = s.match(/^Roll (\d+): (.+),$/))) return `${I18N_UI.Roll} ${m[1]} : ${tr(m[2])},`;
+  if ((m = s.match(/^Roll (\d+): (.+),$/))) return `${I18N_UI.Roll} ${m[1]}${uiLang === 'fr' ? ' :' : ':'} ${tr(m[2])},`;
   if ((m = s.match(/^Show ([\d,]+) more$/))) return w('showMore').replace('{n}', m[1]);
   if ((m = s.match(/^Shorter by ([\d,]+) blocks$/))) return w('shorter').replace('{n}', m[1]);
   if ((m = s.match(/^Ring (\d): blocks across$/))) return w('ring').replace('{n}', m[1]);
-  if ((m = s.match(/^(.+): tap to remove$/))) return `${tr(m[1])} : ${w('tapRemove')}`;
+  if ((m = s.match(/^(.+): tap to remove$/))) return `${tr(m[1])}${uiLang === 'fr' ? ' :' : ':'} ${w('tapRemove')}`;
   if ((m = s.match(/^(.+) \(placed, drag to move\)$/))) return `${tr(m[1])} (${w('placed')})`;
   if ((m = s.match(/^How big the (.+) patch has to be$/))) return w('patch').replace('{b}', tr(m[1]));
   if ((m = s.match(/^(.+) · ([\d,.]+) from 0, 0$/))) return `${tr(m[1])} · ${w('fromZero').replace('{n}', m[2])}`;
@@ -7228,6 +7423,46 @@ function trRaw(s) {
   if ((m = s.match(/^(\d+) structures? (?:is|are) too loose$/))) return `${m[1]} ${w('structs')} ${w('loose')}`;
   if ((m = s.match(/^(.+) ([IVX]+)$/)) && I18N_GAME[m[1].toLowerCase()]) return `${tr(m[1])} ${m[2]}`;
   if ((m = s.match(/^(.+) \(long\)$/)) && I18N_GAME[m[1].toLowerCase()]) return `${tr(m[1])} (${w('long')})`;
+  if ((m = s.match(/^Searched up to ([\d,]+) blocks away\.$/))) return w('searched').replace('{n}', m[1]);
+  if ((m = s.match(/^(.+?) \((.+)\)$/)) && I18N_GAME[m[1].toLowerCase()]) return `${tr(m[1])} (${tr(m[2])})`;   // a game name and what tells it apart: "Enchanted Book (Mending)"
+  const col = uiLang === 'fr' ? ' :' : ':', fill = (k, o) => Object.entries(o).reduce((t, [a, b]) => t.split('{' + a + '}').join(b), w(k));
+  if ((m = s.match(/^(.+) \(not in ([\d.]+), left out of the search\)$/))) return `${tr(m[1])} (${fill('notInLeft', { v: m[2] })})`;
+  if ((m = s.match(/^Not in ([\d.]+): left out of the search$/))) return fill('notInLeft2', { v: m[1] });
+  if ((m = s.match(/^None of these exist in ([\d.]+)\. Pick a newer version\.$/))) return fill('noneExist', { v: m[1] });
+  if ((m = s.match(/^Left out, not in ([\d.]+): (.+)$/))) return fill('leftOut', { v: m[1], l: m[2].split(', ').map(tr).join(', ') });
+  if ((m = s.match(/^(?:Seed search|Search) hit a problem: ([\s\S]*)$/))) return fill('problem', { m: m[1] });
+  if ((m = s.match(/^Closest to (-?[\d,]+, -?[\d,]+) first\.$/))) return fill('closest', { p: m[1] });
+  if ((m = s.match(/^(.+) is now your seed\. Search it in "This seed", or look at it in Seed map\.$/))) return fill('nowSeed', { s: m[1] });
+  if ((m = s.match(/^([\d,]+) structure seeds fit these structures\. Add more structures \(in other regions\) so fewer fit, then crack again\.$/))) return fill('sseedsFit', { n: m[1] });
+  if ((m = s.match(/^([\d,]+) seeds fit\. Add biome spots \(read with F3 in game\) to narrow it down to one\.$/))) return fill('seedsFit', { n: m[1] });
+  if ((m = s.match(/^Only about (\d+) of 48 bits: many structure seeds may fit, and the last step could stop and ask for more\. Crack anyway\?$/))) return fill('bits', { n: m[1] });
+  if ((m = s.match(/^Couldn't read (.+)\. It may have been moved or renamed\.$/))) return fill('cantRead', { f: m[1] });
+  if ((m = s.match(/^Couldn't write to (.+)\.$/))) return fill('cantWrite', { f: m[1] });
+  if ((m = s.match(/^Using (.+?)(?: · added ([\d,]+) seeds? from this browser)?$/))) return fill('using', { f: m[1] }) + (m[2] ? ' · ' + fill('added', { n: m[2] }) : '');
+  if ((m = s.match(/^Reading and saving to (.+)$/))) return fill('readSave', { f: m[1] });
+  if ((m = s.match(/^(.+) needs your OK to be opened again\.$/))) return fill('needsOk', { f: m[1] });
+  if ((m = s.match(/^\+ ([\d,]+) in rings$/))) return fill('inRings', { n: m[1] });
+  if ((m = s.match(/^Saved (.+) to (.+)$/))) return fill('savedTo', { x: m[1], f: m[2] });
+  if ((m = s.match(/^(Deleted|Loaded|Saved) (.+)$/))) return fill(m[1], { x: m[2] });
+  if ((m = s.match(/^Imported ([\d,]+) seeds?$/))) return fill('imported', { n: m[1] });
+  if ((m = s.match(/^Copied ([\s\S]+)$/))) return fill('copied', { x: m[1] });
+  if ((m = s.match(/^Not in the next ([\d,]+) rolls\.$/))) return fill('notNext', { n: m[1] });
+  if ((m = s.match(/^\+ a book, slot (\d)$/))) return fill('bookSlot', { n: m[1] });
+  if ((m = s.match(/^Cheapest in the next 300: roll ([\d,]+) at$/))) return fill('cheapest', { n: m[1] });
+  if ((m = s.match(/^\(([\d,]+) rerolls\)$/))) return `(${m[1]} ${I18N_UI.rerolls})`;
+  if ((m = s.match(/^Found you: your rolls were ([\d,]+) to ([\d,]+)\. The next one is roll ([\d,]+)\.( \(picked using the prices\))?$/))) return fill('foundYou', { a: m[1], b: m[2], c: m[3] }) + (m[4] ? ' ' + w('byPrice') : '');
+  if ((m = s.match(/^No match in the first ([\d,]+) rolls\.$/))) return fill('noMatchFirst', { n: m[1] });
+  if ((m = s.match(/^(More than 200|[\d,]+) places match\.$/))) return fill('placesMatch', { n: tr(m[1]) });
+  if ((m = s.match(/^(\d) of 3$/))) return fill('stepOf', { n: m[1] });
+  if ((m = s.match(/^Exit of gateway (\d+)$/))) return fill('exitGw', { n: m[1] });
+  if ((m = s.match(/^Opens after dragon kill (\d+)( \(the first one\))?\. Throw an ender pearl into it to reach (-?\d+, -?\d+)\.$/))) return fill('gwOpen', { n: m[1], f: m[2] ? w('gwFirst') : '', p: m[3] });
+  if ((m = s.match(/^Where gateway (\d+) drops you, on the outer islands\. It sits at (-?\d+, -?\d+) on the main island\.$/))) return fill('gwWhere', { n: m[1], p: m[2] });
+  if ((m = s.match(/^At least ([\d,]+) blocks across$/))) return fill('atLeast', { n: m[1] });
+  if ((m = s.match(/^([\d,]+)\+ wide$/))) return fill('wide', { n: m[1] });
+  if ((m = s.match(/^Chest (\d+): X (-?\d+), Z (-?\d+)$/))) return `${I18N_UI.Chest} ${m[1]}${col} X ${m[2]}, Z ${m[3]}`;
+  // last: a known name and a number ("Pot 9", "small house 3"), then the parts of "a · b · c" one by one
+  if ((m = s.match(/^(.+) (\d+)$/)) && tr(m[1]) !== m[1]) return `${tr(m[1])} ${m[2]}`;
+  if (s.includes(' · ')) { const t = s.split(' · ').map(tr).join(' · '); if (t !== s) return t; }
   return s;
 }
 // text nodes and attributes keep their English original, so switching language (or back) always starts from it
