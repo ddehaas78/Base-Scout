@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Base Scout</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1c1610">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
@@ -402,6 +406,7 @@ h1 { color: #fff; font-size: 26px; }
 .sec h2 { font-size: 13px; color: #fff; flex-wrap: wrap; }
 .sec h2 span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .sec h2 span { font-family: var(--f-body); text-shadow: none; color: #a8a8a8; font-size: 11.5px; }
+.sec h2 .minibtns { flex-wrap: wrap; overflow: visible; }   /* many buttons (the route): on more lines, none cut */
 
 /* buttons: dark oak planks with the game's bevel (light edge top-left, dark bottom-right); the one in use: oak, yellow text */
 button:not(.linkbtn):not(.bx):not(.mco) {
@@ -533,6 +538,7 @@ button, .chip { transition: none !important; }
 /* language picker next to the title */
 .brandrow { display: flex; align-items: center; gap: 12px; }
 #lang { padding: 3px 8px !important; font-size: 13px !important; width: auto; }
+#installBtn { padding: 3px 10px; font-size: 13px; }
 
 
 /* Librarian table: roll and rerolls first, then the trade, its price in emeralds, and the other trade */
@@ -637,6 +643,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
   background: rgba(0,0,0,.82); box-shadow: inset 0 0 0 2px #000, inset 2px 2px 0 2px #3a3a3a; }
 .routebox .rhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
 .routebox .rhead b { font-family: var(--mc); font-weight: normal; color: #fff; text-shadow: var(--shadow); font-size: 13px; }
+.routebox .minibtns { flex-wrap: wrap; }
 .routebox .minibtns button { padding: 2px 6px; font-size: 11px; }
 .routebox .hint { margin: 0; color: #a8a8a8; font-size: 12px; }
 .routelist { display: grid; gap: 3px; }
@@ -850,7 +857,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 <div class="wrap">
   <header class="top">
     <div class="brand">
-      <div class="brandrow"><h1>Base Scout</h1><select id="lang" aria-label="Language" title="Language"></select></div>
+      <div class="brandrow"><h1>Base Scout</h1><select id="lang" aria-label="Language" title="Language"></select><button type="button" id="installBtn" hidden title="Install Base Scout: it opens in its own window and works offline">Install the app</button></div>
       <p>Find the best spot for your base, or explore your seed's map.</p>
     </div>
   <nav class="tabbar" role="tablist" aria-label="Tools">
@@ -951,7 +958,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
         <div class="maptitle" id="mtitle" hidden></div>
         <div class="zoomtools"><button type="button" id="fzin" aria-label="Zoom in">+</button><button type="button" id="fzout" aria-label="Zoom out">−</button><button type="button" id="fxz" class="fade" aria-pressed="true" title="Show X above and Z below each structure">XZ</button><button type="button" id="froute" class="fade route" aria-pressed="false" title="Route: click structures on the map to plan a path between them"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" shape-rendering="crispEdges"><path d="M3 12 L8 5 L13 10" fill="none" stroke="currentColor" stroke-width="2"/><rect x="1" y="10" width="4" height="4" fill="currentColor"/><rect x="6" y="3" width="4" height="4" fill="currentColor"/><rect x="11" y="8" width="4" height="4" fill="currentColor"/></svg></button></div>
         <div class="routebox" id="frouteSec" hidden>
-          <div class="rhead"><b>Route</b><span class="minibtns"><button type="button" id="frouteBest" title="Keeps the first stop and finds the shortest way through the others">Best order</button><button type="button" id="frouteCopy">Copy</button><button type="button" id="frouteMod" title="Copy this route for the Base Scout Route mod: in game, open the chat, Ctrl+V, Enter">Mod</button><button type="button" id="frouteClear">Clear</button></span></div>
+          <div class="rhead"><b>Route</b><span class="minibtns"><button type="button" id="frouteBest" title="Keeps the first stop and finds the shortest way through the others">Best order</button><button type="button" id="frouteCopy">Copy</button><button type="button" id="frouteMod" title="Copy this route for the Base Scout Route mod: in game, open the chat, Ctrl+V, Enter">Mod</button><button type="button" id="frouteWp" title="Copy this route as waypoints for Xaero's Minimap or JourneyMap">Waypoints</button><button type="button" id="frouteClear">Clear</button></span></div>
           <div class="routelist" id="frouteList"></div>
           <p class="hint" id="frouteHint">Click structures on the map to add them to your route. Click one again to take it out.</p>
         </div>
@@ -1001,7 +1008,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
           <div class="pinbox" id="pinbox"><p class="hint">Click the map to pick a point. Click a structure icon to pick that structure.</p></div>
         </div>
         <div class="sec" id="zrouteSec" hidden>
-          <h2>Route <span class="minibtns"><button type="button" id="zrouteBest" title="Keeps the first stop and finds the shortest way through the others">Best order</button><button type="button" id="zrouteDone" title="Marks every structure of the route as done (again to undo)">Done</button><button type="button" id="zrouteCopy">Copy</button><button type="button" id="zrouteMod" title="Copy this route for the Base Scout Route mod: in game, open the chat, Ctrl+V, Enter">Mod</button><button type="button" id="zrouteClear">Clear</button></span></h2>
+          <h2>Route <span class="minibtns"><button type="button" id="zrouteBest" title="Keeps the first stop and finds the shortest way through the others">Best order</button><button type="button" id="zrouteDone" title="Marks every structure of the route as done (again to undo)">Done</button><button type="button" id="zrouteCopy">Copy</button><button type="button" id="zrouteMod" title="Copy this route for the Base Scout Route mod: in game, open the chat, Ctrl+V, Enter">Mod</button><button type="button" id="zrouteWp" title="Copy this route as waypoints for Xaero's Minimap or JourneyMap">Waypoints</button><button type="button" id="zrouteClear">Clear</button></span></h2>
           <div class="routelist" id="zrouteList"></div>
           <p class="hint" id="zrouteHint">Click structures on the map to add them to your route. Click one again to take it out.</p>
         </div>
@@ -1027,7 +1034,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
         <div class="mapempty" id="xempty">Enter your seed above to see its map.</div>
       </div>
     </div>
-    <p class="caveat">Maps follow the Java version picked at the top. Each colour is a biome; hover to read its name. Drag to move, scroll or pinch to zoom. In the End, dark is void: the main island is exact, outer islands are drawn from their biomes, so small floating islands don't show.</p>
+    <p class="caveat">Maps follow the Java version picked at the top. Each colour is a biome; hover to read its name. Drag to move, scroll or pinch to zoom (or arrow keys and + / −). In the End, dark is void: the main island is exact, outer islands are drawn from their biomes, so small floating islands don't show.</p>
   </section>
 
   <section class="pane" id="paneMat" role="tabpanel" aria-labelledby="tabMat" hidden>
@@ -1878,7 +1885,7 @@ if (typeof module !== 'undefined') module.exports = { _E: () => E, BIOME_IDS, ch
 </div>
 <script src="gen.js?v=98edcfb7a4"></script>
 <script>   // the saved language's texts (lang/fr.js…) before the page's code runs, so it never shows in English first
-try { const l = localStorage.getItem('basescout.lang') || (navigator.language || '').slice(0, 2); if (/^(fr|es|de|it|pt|pl|nl)$/.test(l)) document.write('<script src="lang/' + l + '.js?v=06c470f547"><\/script>'); } catch {}
+try { const l = localStorage.getItem('basescout.lang') || (navigator.language || '').slice(0, 2); if (/^(fr|es|de|it|pt|pl|nl)$/.test(l)) document.write('<script src="lang/' + l + '.js?v=e7c9b92c9b"><\/script>'); } catch {}
 </script>
 <script>
 // Original 16x16 pixel icons for each structure (drawn for Base Scout, not game textures).
@@ -2239,7 +2246,7 @@ const ICON_CACHE = 'basescout.icons.v1';
 
 </script>
 <script>
-const LANG_V = '06c470f547';   // the version of lang/*.js (build.py): a new one is fetched only when they change
+const LANG_V = 'e7c9b92c9b';   // the version of lang/*.js (build.py): a new one is fetched only when they change
 const $ = id => document.getElementById(id);
 // interface size (--ui in style.css): the page is zoomed, so things drawn on the maps are scaled to match
 // CSS values are read many times per map frame: keep them until the next frame (theme or size may change after)
@@ -3721,6 +3728,8 @@ $('zlink').onclick = () => {
   const s = $('seed').value.trim(); if (parseSeed(s) === null) { toast('Type a seed first.', 'bad'); return; }
   const [x, z] = xMap.center(), d = devicePixelRatio || 1;
   const q = new URLSearchParams({ seed: s, v: VER, dim: xDim, x: Math.round(x), z: Math.round(z), zoom: +(xMap.view.s / d).toPrecision(3) });
+  const r = seedRoute.stops();   // the route too: x,z,key;… (base 36)
+  if (r.length) q.set('r', r.map(p => Math.round(p.x).toString(36) + ',' + Math.round(p.z).toString(36) + (p.key ? ',' + p.key : '')).join(';'));
   copy(location.href.split('#')[0] + '#' + q, 'Link copied');
 };
 $('zxz').setAttribute('aria-pressed', xCoords);
@@ -3731,6 +3740,20 @@ $('zxz').onclick = () => {
 };
 $('zin').onclick = () => xMap.zoomAt(xMap.cv.width / 2, xMap.cv.height / 2, 1.6);
 $('zout').onclick = () => xMap.zoomAt(xMap.cv.width / 2, xMap.cv.height / 2, 1 / 1.6);
+// the keyboard on the Seed map: arrows move it, + and − zoom (not while typing, or with a window or menu open)
+document.addEventListener('keydown', e => {
+  if (curTab !== 'map' || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || !xMap.layers.length) return;
+  if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+  if (mcOpen || !doneMenu.hidden || !$('planDlg').hidden || !$('savedPop').hidden || document.querySelector('#p3d, #p3dask, #mat3d, .matask')) return;
+  const k = e.key, mv = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
+  if (mv) {
+    const step = Math.min(xMap.cv.width, xMap.cv.height) * 0.15 / xMap.view.s;
+    xMap.view.ox += mv[0] * step; xMap.view.oy += mv[1] * step; xMap.changed();
+  } else if (k === '+' || k === '=') $('zin').click();
+  else if (k === '-' || k === '_') $('zout').click();
+  else return;
+  e.preventDefault();
+});
 
 // ---------- dimensions ----------
 function renderDimUI() {
@@ -4001,7 +4024,7 @@ function makeRoute(cfg) {
     el('').setAttribute('aria-pressed', R.on);
     el('Sec').hidden = !R.on && !list.length;
     el('Hint').hidden = list.length > 1;
-    el('Best').disabled = list.length < 4; el('Copy').disabled = !list.length; el('Mod').disabled = !list.length; el('Clear').disabled = !list.length;
+    el('Best').disabled = list.length < 4; el('Copy').disabled = !list.length; el('Mod').disabled = !list.length; el('Wp').disabled = !list.length; el('Clear').disabled = !list.length;
     if (el('Done')) { const st = list.filter(p => p.key); el('Done').disabled = !st.length; el('Done').setAttribute('aria-pressed', st.length > 0 && st.every(p => isDone(p.key, p))); }
     const icon = p => p.key && ICONS[p.key] ? `<img class="ico" alt="" src="${ICONS[p.key].url}">` : '<span class="rdot"></span>';
     el('List').innerHTML = list.map((p, i) => `<div class="rstop" data-i="${i}" title="Show it on the map">
@@ -4049,6 +4072,18 @@ function makeRoute(cfg) {
     const bytes = new TextEncoder().encode(JSON.stringify({ dim: cfg.dim(), stops: list.map(p => [p.x, p.z, tr(p.name)]) }));
     let bin = ''; for (const c of bytes) bin += String.fromCharCode(c);
     copy('BSR1:' + btoa(bin), 'Long route: copied. In game, type /route paste, then paste it in the window (Ctrl+V)');
+  };
+  // the route as waypoints for the minimap mods, one line per stop: each line sent in the game's chat shows a waypoint
+  // to click. Xaero's Minimap: xaero-waypoint:name:letters:x:y (~ unknown):z:colour (14 yellow):false:0:dimension;
+  // JourneyMap: [name:…, x:…, z:…] (in the dimension the player is in)
+  el('Wp').onclick = () => {
+    const list = R.stops(); if (!list.length) return;
+    const dim = ['overworld', 'the-nether', 'the-end'][[0, -1, 1].indexOf(cfg.dim())], name = p => tr(p.name), b = el('Wp').getBoundingClientRect();
+    const lines = {
+      xaero: list.map((p, i) => `xaero-waypoint:${name(p).replace(/[:_*]/g, ' ').slice(0, 32)}:${String(i + 1).slice(-2)}:${p.x}:~:${p.z}:14:false:0:Internal-${dim}-waypoints`),
+      jm: list.map((p, i) => `[name:${i + 1} ${name(p).replace(/[,:"[\]]/g, ' ')}, x:${p.x}, z:${p.z}]`) };
+    showMiniMenu(b.left, b.bottom, `<div class="dmt">Waypoints</div><button type="button" data-a="xaero">Xaero's Minimap</button><button type="button" data-a="jm">JourneyMap</button>`,
+      a => copy(lines[a].join('\n'), 'Copied, one line per waypoint. Send each line in the game chat, then click it to add the waypoint (on a server, everyone sees it).'));
   };
   // the line, the stop numbers and the length of each leg, drawn over the map
   const draw = M.draw;
@@ -5276,18 +5311,27 @@ doneMenu.className = 'panel donemenu'; doneMenu.hidden = true; document.body.app
 const closeDoneMenu = () => { doneMenu.hidden = true; };
 // the small menu at the pointer: done / undo, and the chests when the structure has some
 function showDoneMenu(s, M, cx, cy) {
-  const on = isDone(s.key, s), z = uiZoom();
+  const on = isDone(s.key, s);
   doneMenu.innerHTML = `<div class="dmt">${escH(s.name)} <span class="dmxz">X ${s.x} · Z ${s.z}</span></div>
     <button type="button" data-a="done"${on ? ' class="on"' : ''}>${on ? '✓ Done (click to undo)' : 'Mark as done'}</button>
     ${LOOT_KEYS.has(s.key) ? '<button type="button" data-a="open">Open chests</button>' : ''}`;
-  doneMenu.style.left = (cx / z + 6) + 'px'; doneMenu.style.top = (cy / z + 6) + 'px';
-  doneMenu.hidden = false;
-  const w = doneMenu.offsetWidth, h = doneMenu.offsetHeight;   // keep it on screen
-  if (cx / z + 6 + w > innerWidth / z) doneMenu.style.left = (cx / z - w - 6) + 'px';
-  if (cy / z + 6 + h > innerHeight / z) doneMenu.style.top = (cy / z - h - 6) + 'px';
+  placeDoneMenu(cx, cy);
   doneMenu.querySelector('[data-a=done]').onclick = () => { setDone(s.key, s, !on); closeDoneMenu(); if (typeof pin !== 'undefined' && pin && pin.q) renderPin(); };
   const o = doneMenu.querySelector('[data-a=open]'); if (o) o.onclick = () => { closeDoneMenu(); openPlan(s, M); };
   return true;
+}
+function placeDoneMenu(cx, cy) {   // at the pointer (client coordinates), kept on screen
+  const z = uiZoom();
+  doneMenu.style.left = (cx / z + 6) + 'px'; doneMenu.style.top = (cy / z + 6) + 'px';
+  doneMenu.hidden = false;
+  const w = doneMenu.offsetWidth, h = doneMenu.offsetHeight;
+  if (cx / z + 6 + w > innerWidth / z) doneMenu.style.left = (cx / z - w - 6) + 'px';
+  if (cy / z + 6 + h > innerHeight / z) doneMenu.style.top = (cy / z - h - 6) + 'px';
+}
+// the same menu with other choices (the route's Waypoints button): pick(data-a of the button clicked)
+function showMiniMenu(cx, cy, html, pick) {
+  doneMenu.innerHTML = html; placeDoneMenu(cx, cy);
+  doneMenu.querySelectorAll('button[data-a]').forEach(b => b.onclick = () => { closeDoneMenu(); pick(b.dataset.a); });
 }
 // right-click a structure on a map (any structure); double-click does the same for structures without chests (js/06c-plan.js)
 function doneOnContext(M, keys) {
@@ -6796,6 +6840,14 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) saveS
   const d = +h.get('dim'); xDim = d === -1 || d === 1 ? d : 0; renderDimUI();
   const x = +h.get('x'), z = +h.get('z'), s = +h.get('zoom') * (devicePixelRatio || 1);
   if (isFinite(x) && isFinite(z) && s > 0) { xRestore = { x, z, s }; xFirst = false; }
+  const r = h.get('r'), sd = parseSeed(h.get('seed'));
+  if (r && sd !== null) {   // the link's route takes the place of this seed's route (x,z,key;… in base 36)
+    const names = Object.fromEntries(ALL_STRUCTS.map(t => [t.key, t.name]));
+    seedRoute.data[sd + '/' + xDim] = r.split(';').map(t => t.split(',')).map(([a, b, k]) => ({ x: parseInt(a, 36), z: parseInt(b, 36), key: names[k] ? k : null, name: names[k] || 'Point' }))
+      .filter(p => Math.abs(p.x) <= 3e7 && Math.abs(p.z) <= 3e7).slice(0, 200);   // inside the world
+    try { localStorage.setItem('basescout.route.map', JSON.stringify(seedRoute.data)); } catch {}
+    seedRoute.render();
+  }
   try { localStorage.setItem('basescout.dim', xDim); localStorage.setItem('basescout.tab', 'map'); } catch {}
   history.replaceState(null, '', location.pathname + location.search);   // from here on the page keeps its own state
 })();
@@ -6846,6 +6898,17 @@ try {
     .catch(err => { console.error(err); $('stext').textContent = 'This browser could not unpack the search engine. Use a recent Chrome, Edge or Firefox.'; });
 } catch (err) { console.error(err); $('stext').textContent = err.message === 'gen.js' ? 'The world generator (gen.js) is missing: keep index.html, gen.js and the lang folder together.' : 'This browser blocked the search engine. Try another browser.'; }
 setSeedsSub(seedsSub);   // Find seeds: the last kind of search used
+// the app: works offline once opened (sw.js, made by build.py), and installs from the button when the browser offers it
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname)))
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready)
+    .then(r => r.active && r.active.postMessage({ lang: uiLang })).catch(() => {}));   // this language, kept for offline
+let installAsk = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installAsk = e; $('installBtn').hidden = false; });
+addEventListener('appinstalled', () => { installAsk = null; $('installBtn').hidden = true; });
+$('installBtn').onclick = () => {
+  if (!installAsk) return;
+  installAsk.prompt(); installAsk.userChoice.finally(() => { installAsk = null; $('installBtn').hidden = true; });
+};
 // ---------- interface language ----------
 // Every English text on the page (and in the tooltips) is swapped for the chosen language as it appears: the code
 // keeps writing English, and this layer translates text nodes and title / placeholder / aria-label attributes.
@@ -7695,11 +7758,19 @@ $('matHide').onchange = renderMat;
 $('matAll').onclick = () => { if (MAT) matSet(Object.fromEntries(MAT.items.map(([id]) => [id, 1])), true); };
 $('matNone').onclick = () => { if (MAT) matSet({}, true, false, {}); };
 $('matUndo').onclick = () => { if (MAT && matBefore.length) { const b = matBefore.pop(); matSet(b.have, true, true, b.part); } };
-$('matCopy').onclick = () => {   // the list as text: what's left to gather
+$('matCopy').onclick = () => {   // what's left to gather, as a Discord message (Discord takes at most 2000 characters)
   if (!MAT) return;
-  const left = MAT.items.filter(([id]) => !(MAT.have || {})[id]), part = MAT.part || {};
-  const txt = MAT.name + '\n' + left.map(([id, n]) => `${tr(matName(id))}: ${n - (part[id] || 0)}`).join('\n');
-  navigator.clipboard.writeText(txt).then(() => toast('List copied'), () => toast('Copy failed', 'bad'));
+  const part = MAT.part || {}, left = MAT.items.filter(([id]) => !(MAT.have || {})[id]);
+  const lines = left.map(([id, n]) => {
+    n -= part[id] || 0;
+    const st = matStacks(n, id).replace(/<span>([^<]*)<\/span>/g, (_, w) => tr(w));
+    return `- ${tr(matName(id))}: **${fmt(n)}**${st ? ` (${st})` : ''}`;
+  });
+  const title = MAT.name.replace(/[*_~`|\\]/g, '\\$&');   // kept as typed: no bold or italics from its own characters
+  let txt = `**${title}** · ${tr('Left to gather')}`, i = 0;
+  for (; i < lines.length && txt.length + 1 + lines[i].length <= 1980; i++) txt += '\n' + lines[i];
+  if (i < lines.length) txt += `\n… +${lines.length - i}`;
+  copy(txt, 'List copied, ready to paste on Discord');
 };
 
 try { renderMat(); } catch (e) { console.error(e); }   // a list kept from last time: shown at once (a fault here must not stop the page)

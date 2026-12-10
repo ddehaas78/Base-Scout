@@ -18,6 +18,7 @@ Everything runs in the browser. World generation comes from **cubiomes** (the C 
 | `index.html` | The site. Open it directly in Chrome or Edge (double-click), or online with GitHub Pages. About 360 KB compressed. |
 | `gen.js` | The world generator (cubiomes in WebAssembly), kept apart so the browser keeps it between versions. About 220 KB compressed. |
 | `lang/` | The texts of each language (`fr.js`, `de.js`…): only the one in use is loaded. |
+| `sw.js`, `manifest.webmanifest`, `icon-192.png`, `icon-512.png` | The app: lets the browser install the site and open it without internet (see **App and offline**). Made by `sources/build.py`. |
 | `seeds.txt` | The list of saved seeds. The site reads and writes it (see **Saved seeds**). |
 | `sources/` | The sources, to change the site (see **Changing the site**). Not needed to use it. |
 | `.gitignore` | For GitHub: `seeds.txt` (your seeds) is not uploaded, nor downloaded or temporary files (cubiomes, the game's language files, `__pycache__`). |
@@ -32,6 +33,14 @@ Keep `index.html`, `gen.js`, `lang/` and `seeds.txt` in the same folder.
 ## Route mod
 
 The **Mod** button of the Route panel copies the route for **Base Scout Route**, a Fabric 26.3 mod kept in its own project (`BaseScout-Route`): in game, paste it in the chat (Ctrl+V, Enter) and the next stop shows at the top of the screen with a line of particles leading to it. What is copied is the whole command `/route paste B2…`: `B2`, then `o` / `n` / `e` for the dimension, `:` and each stop `x,z,key` (base 36, the structure's key), short enough for the game's chat (256 characters). A longer route is copied as `BSR1:` then base64 of `{"dim": 0 | -1 | 1, "stops": [[x, z, name], …]}`: in game, `/route paste` alone opens a window to paste it in (no length limit there).
+
+---
+
+## App and offline
+
+Online (GitHub Pages), the site works as an app: **Install the app** (top left, next to the language; shown when Chrome or Edge offers it) opens it in its own window, with its icon. Once opened, it also works **without internet**: the browser keeps the page, the world generator and your language (`sw.js`). The game's textures, the 3D files and the fonts are kept as they're used, so what you've never opened online (a 3D view, another language) needs the internet once. On an iPhone: Share → Add to Home Screen. Opened as a file (double-click on `index.html`), the site works as before, without the app part.
+
+The icon is `sources/app/icon-192.png` and `sources/app/icon-512.png` (192 × 192 and 512 × 512 pixels): replace them with yours, then run `build.py`.
 
 ---
 
@@ -134,7 +143,8 @@ Respect the server's rules: some forbid cracking the seed.
 - **Show on map**: the structures to show, with the small ones under "Smaller structures" (hidden at first). Overworld, Nether (fortress, 4 bastion types with a coloured ring, ruined portal) and End (end ship with elytra, cities without a ship, the main island's 20 gateways and where they lead, outer islands' gateways).
 - Structures show when the map is less than ~20,000 blocks across. The most numerous need more zoom: geodes (3,000), fossils and mineshafts (6,000), buried treasure (8,000). Once the map is loaded, small structures are drawn small, under the main ones.
 - Top of the panel: **Go to** and **Picked point** (coordinates, notes depending on the structure: bastion type, a fossil's depth, etc.), **Find spots here**. **XZ** button on the map.
-- **Route**: the small square under **XZ** turns route mode on. Each click on a structure (or anywhere) adds a stop; a click on a stop removes it. Stops are joined by a yellow line, numbered, with each leg's length. On the left, the **Route** section gives each stop's coordinates, the distance from the previous one and the total; **Best order** keeps the first stop and finds the shortest path through the others, **Copy** copies the list, **Clear** clears it, and a click on a stop centres the map on it. One route per dimension, kept per seed in the browser. The same button exists on the **Spot finder** map (the list then shows on the map, top left; one route per seed and dimension).
+- **Route**: the small square under **XZ** turns route mode on. Each click on a structure (or anywhere) adds a stop; a click on a stop removes it. Stops are joined by a yellow line, numbered, with each leg's length. On the left, the **Route** section gives each stop's coordinates, the distance from the previous one and the total; **Best order** keeps the first stop and finds the shortest path through the others, **Copy** copies the list, **Clear** clears it, and a click on a stop centres the map on it. **Waypoints** copies the route for **Xaero's Minimap** or **JourneyMap**: one line per stop, to send in the game's chat (each line becomes a waypoint to click; on a server everyone sees it) or to share on Discord. The link button (top of the map's buttons) carries the route too: opening the link brings it back. One route per dimension, kept per seed in the browser. The same button exists on the **Spot finder** map (the list then shows on the map, top left; one route per seed and dimension).
+- **Keyboard**: the arrows move the map, + and − zoom (not while typing in a box).
 - At the bottom of the map, two always-visible bars: `Picked X, Z : -520, 936 | -65, 117` and `Cursor …`. Overworld coordinates in white, Nether in red.
 - **Done structures**: right-click an icon (or the "Mark as done" button in the chests window) to mark it as done: darkened icon with a green tick. "Hide done" (under "Show on map") hides them. Kept per seed, in this browser.
 - **Plan and chests**: desert temple, buried treasure, pillager outpost, bastion (every chest, with its height), ancient city, end city (with or without a ship), stronghold, mineshaft, jungle temple (chests and dispensers), igloo (basement), shipwreck, ruined portal (Overworld and Nether, "near the portal" chest), Nether fortress and abandoned camp (26.3, chests at their exact X and Z; the plan says which tent and camp model it uses, and a small chest on the map icon marks those with a secret chest). **Double-click** the structure (on the Seed map or on the map next to the Spot finder results), or the **Chests** button in the Seed map's Picked point. A window shows the plan seen from above (real textures for the desert temple; for the others, each piece of the structure with the game's texture — stone bricks, bookshelves, portal frame, planks and rails, purpur… — north up, with a legend; zoom with the wheel or + / −, move by dragging), the numbered chests, and each chest's contents laid out as in the game (9 × 3 grid), with enchanted books (hovering an item gives its name and details). Contents computed from Java 1.21.6 (end city: 1.21.6 too, without the copper horse armour added in 1.21.9). Each chest's seed and contents follow xpple/cubiomes (MIT); stronghold and mineshaft are checked against its test data, end city pieces against cubiomes. Limits: for the bastion, only the starting part's chests are shown (not the treasure room); a cave, water or void can remove or change stronghold and mineshaft chests; where items sit in the chest is **not yet checked in game**.
@@ -163,7 +173,7 @@ Drop a schematic (or click to pick one): `.litematic` (Litematica), `.schem` (Wo
 
 - The list gives **everything you need to gather**, as items: one door for its two halves, one bed for its two parts, two slabs for a double slab, a torch for a wall torch, seeds for wheat, a pot and a flower for a potted flower, the number of candles or sea pickles placed together… Water, lava, air, fire and portals don't count.
 - Each row: a 3D icon like in the game's inventory, the game's name in the site's language, the count, and below it in stacks / shulker boxes.
-- **Tick box** for what you already have; progress bar "3 / 11 gathered". "Hide what I have" hides ticked items, **Search** filters (in other languages too), **Copy what's left** copies the list of what's missing.
+- **Tick box** for what you already have; progress bar "3 / 11 gathered". "Hide what I have" hides ticked items, **Search** filters (in other languages too), **Copy what's left** copies what's missing as a message ready for Discord (the schematic's name in bold, each item with its count and its stacks; cut at Discord's 2,000 characters).
 - The list and the ticks stay in this browser (the last schematic opened).
 - **3D view** (button on the left, under Tick all, on its own full-width line): the schematic in 3D above the list, with the game's real models. Left-drag: look around; right-drag: turn around the middle of the build, always the same point (no jump, even after moving with Z); wheel: move forward / back; after clicking in the view, hold **Z** (W on QWERTY) to move forward where you're looking (same in the structures' 3D view).
   - **Layer**: shows only up to that layer; **This layer only**: that layer alone, to build layer by layer.
@@ -222,14 +232,15 @@ Don't edit `index.html` (at the root) by hand: it is **generated**. Edit the fil
 
 ```
 cd sources
-python3 build.py          # writes ../index.html, ../gen.js and ../lang/
+python3 build.py          # writes ../index.html, ../gen.js, ../lang/ and the app's files
 ```
 
 For a change, you only need to open the file concerned (not the whole site):
 
 | File | Role |
 |---|---|
-| `build.py` | Puts the page together into `index.html`, and writes next to it `gen.js` (the wasm, gzipped then base64-encoded; the page unzips it) and `lang/` (copied from `sources/lang/`). Their links carry a version (`?v=` + a hash of the file), so a browser fetches them again only when they change. |
+| `build.py` | Puts the page together into `index.html`, and writes next to it `gen.js` (the wasm, gzipped then base64-encoded; the page unzips it) and `lang/` (copied from `sources/lang/`), and the app's files from `app/` (`sw.js` with this build's versions, the manifest, the icons). Their links carry a version (`?v=` + a hash of the file), so a browser fetches them again only when they change. |
+| `app/` | The app: `sw.js` (offline: the page from the internet when there is one, else the kept one; the other files kept once fetched), `manifest.webmanifest`, the two icons. |
 | `page.html` | The page's HTML template (header, tabs, panels), with the markers `/*STYLE*/`, `/*SCRIPT*/`, `/*WORKER*/`, `/*ICONS*/`, `__GEN_V__`, `__LANG_V__`. Before the code, it loads `gen.js` and the saved language's file (so the page never shows English first). |
 | `lang/*.js` | One file per language (UI texts + game names), made by `i18n/build_js.py`. |
 | `theme-mc.css` | The Minecraft style, added after style.css (game textures loaded from the mirror, Monocraft font). |
@@ -430,3 +441,4 @@ The script downloads cubiomes (commit `e61f905`, its latest version), applies th
 | v127 | Route: **Mod** copies the whole command for the Base Scout Route mod (1.1.0), short enough for the game's chat: open the chat, Ctrl+V, Enter. A route too long for it (about 16 stops) is copied as the long code, for `/route paste` alone |
 | v128 | Route: a route too long for the chat is pasted in the window that `/route paste` opens (Base Scout Route 1.2.0) |
 | v129 | 3D, faster: the faces between two full blocks are no longer built or drawn in the structures' 3D view (an ancient city: 302,000 → 107,000 faces, built in 1 s instead of 2.3 s). Materials 3D: a tick rebuilds only the 8-block chunks it changes (a big build: about 0.1 s instead of 0.5 s for most items; the renderer reads the blocks from two live views, solid and ghost). The game's files start loading when the pointer is on a 3D button, or while the warning is read. Closing the Materials 3D frees the pale copy of the textures (32 MB) |
+| v130 | The site as an app: Install the app, works offline once opened (`sw.js`). Route: **Waypoints** copies it for Xaero's Minimap or JourneyMap; the Seed map's link carries the route. Materials: **Copy what's left** gives a Discord message. Seed map: arrows move, + and − zoom |

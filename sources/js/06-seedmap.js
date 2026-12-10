@@ -220,6 +220,8 @@ $('zlink').onclick = () => {
   const s = $('seed').value.trim(); if (parseSeed(s) === null) { toast('Type a seed first.', 'bad'); return; }
   const [x, z] = xMap.center(), d = devicePixelRatio || 1;
   const q = new URLSearchParams({ seed: s, v: VER, dim: xDim, x: Math.round(x), z: Math.round(z), zoom: +(xMap.view.s / d).toPrecision(3) });
+  const r = seedRoute.stops();   // the route too: x,z,key;… (base 36)
+  if (r.length) q.set('r', r.map(p => Math.round(p.x).toString(36) + ',' + Math.round(p.z).toString(36) + (p.key ? ',' + p.key : '')).join(';'));
   copy(location.href.split('#')[0] + '#' + q, 'Link copied');
 };
 $('zxz').setAttribute('aria-pressed', xCoords);
@@ -230,6 +232,20 @@ $('zxz').onclick = () => {
 };
 $('zin').onclick = () => xMap.zoomAt(xMap.cv.width / 2, xMap.cv.height / 2, 1.6);
 $('zout').onclick = () => xMap.zoomAt(xMap.cv.width / 2, xMap.cv.height / 2, 1 / 1.6);
+// the keyboard on the Seed map: arrows move it, + and − zoom (not while typing, or with a window or menu open)
+document.addEventListener('keydown', e => {
+  if (curTab !== 'map' || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || !xMap.layers.length) return;
+  if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+  if (mcOpen || !doneMenu.hidden || !$('planDlg').hidden || !$('savedPop').hidden || document.querySelector('#p3d, #p3dask, #mat3d, .matask')) return;
+  const k = e.key, mv = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
+  if (mv) {
+    const step = Math.min(xMap.cv.width, xMap.cv.height) * 0.15 / xMap.view.s;
+    xMap.view.ox += mv[0] * step; xMap.view.oy += mv[1] * step; xMap.changed();
+  } else if (k === '+' || k === '=') $('zin').click();
+  else if (k === '-' || k === '_') $('zout').click();
+  else return;
+  e.preventDefault();
+});
 
 // ---------- dimensions ----------
 function renderDimUI() {

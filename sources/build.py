@@ -8,8 +8,9 @@ The page is index.html (page.html with style.css + theme-mc.css, js/*.js in name
 search engine run as a Web Worker) and, next to it, the parts the browser keeps between versions:
   gen.js        the world generator, wasm/finder.wasm gzipped (the page unzips it)
   lang/<code>.js  the texts of each language (made by i18n/build_js.py), only the one in use is loaded
+  sw.js, manifest.webmanifest, icon-192.png, icon-512.png   the app (install, offline), from app/
 """
-import base64, glob, gzip, hashlib, os, sys
+import base64, glob, gzip, hashlib, os, shutil, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 def read(p): return open(os.path.join(HERE, p), encoding='utf-8').read()
@@ -33,15 +34,22 @@ def build(out, raw_wasm=False):
     open(os.path.join(outdir, 'gen.js'), 'w', encoding='utf-8').write(gen)
     os.makedirs(os.path.join(outdir, 'lang'), exist_ok=True)
     for name, text in packs.items(): open(os.path.join(outdir, 'lang', name), 'w', encoding='utf-8').write(text)
-    for marker, text in (('__GEN_V__', gen), ('__LANG_V__', ''.join(packs.values()))):
+    ver = {m: hashlib.md5(t.encode()).hexdigest()[:10] for m, t in (('__GEN_V__', gen), ('__LANG_V__', ''.join(packs.values())))}
+    for marker, v in ver.items():
         assert page.count(marker) >= 1, marker
-        page = page.replace(marker, hashlib.md5(text.encode()).hexdigest()[:10])
+        page = page.replace(marker, v)
     head = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n')
     cut = page.index('</style>') + len('</style>')
     html = (head + page[:cut] + '\n<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)} '
             'body{margin:0} img{max-width:100%}</style>\n</head>\n<body>\n' + page[cut:] + '\n</body>\n</html>\n')
     open(out, 'w', encoding='utf-8').write(html)
+    # the app: its worker carries this build's versions (a new worker, so a new set of kept files, at each change)
+    for name in ('manifest.webmanifest', 'icon-192.png', 'icon-512.png'): shutil.copyfile(os.path.join(HERE, 'app', name), os.path.join(outdir, name))
+    appb = b''.join(open(os.path.join(HERE, 'app', n), 'rb').read() for n in ('manifest.webmanifest', 'icon-192.png', 'icon-512.png'))
+    sw = read('app/sw.js').replace('__SITE_V__', hashlib.md5(html.encode() + appb).hexdigest()[:10])
+    for marker, v in ver.items(): sw = sw.replace(marker, v)
+    open(os.path.join(outdir, 'sw.js'), 'w', encoding='utf-8').write(sw)
     print(f'{out}: {len(html.encode()):,} bytes, gen.js {len(gen):,}, lang/ {sum(len(t.encode()) for t in packs.values()):,}')
 
 if __name__ == '__main__':

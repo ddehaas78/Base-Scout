@@ -374,11 +374,19 @@ $('matHide').onchange = renderMat;
 $('matAll').onclick = () => { if (MAT) matSet(Object.fromEntries(MAT.items.map(([id]) => [id, 1])), true); };
 $('matNone').onclick = () => { if (MAT) matSet({}, true, false, {}); };
 $('matUndo').onclick = () => { if (MAT && matBefore.length) { const b = matBefore.pop(); matSet(b.have, true, true, b.part); } };
-$('matCopy').onclick = () => {   // the list as text: what's left to gather
+$('matCopy').onclick = () => {   // what's left to gather, as a Discord message (Discord takes at most 2000 characters)
   if (!MAT) return;
-  const left = MAT.items.filter(([id]) => !(MAT.have || {})[id]), part = MAT.part || {};
-  const txt = MAT.name + '\n' + left.map(([id, n]) => `${tr(matName(id))}: ${n - (part[id] || 0)}`).join('\n');
-  navigator.clipboard.writeText(txt).then(() => toast('List copied'), () => toast('Copy failed', 'bad'));
+  const part = MAT.part || {}, left = MAT.items.filter(([id]) => !(MAT.have || {})[id]);
+  const lines = left.map(([id, n]) => {
+    n -= part[id] || 0;
+    const st = matStacks(n, id).replace(/<span>([^<]*)<\/span>/g, (_, w) => tr(w));
+    return `- ${tr(matName(id))}: **${fmt(n)}**${st ? ` (${st})` : ''}`;
+  });
+  const title = MAT.name.replace(/[*_~`|\\]/g, '\\$&');   // kept as typed: no bold or italics from its own characters
+  let txt = `**${title}** · ${tr('Left to gather')}`, i = 0;
+  for (; i < lines.length && txt.length + 1 + lines[i].length <= 1980; i++) txt += '\n' + lines[i];
+  if (i < lines.length) txt += `\n… +${lines.length - i}`;
+  copy(txt, 'List copied, ready to paste on Discord');
 };
 
 try { renderMat(); } catch (e) { console.error(e); }   // a list kept from last time: shown at once (a fault here must not stop the page)

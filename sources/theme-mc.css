@@ -25,6 +25,7 @@ h1 { color: #fff; font-size: 26px; }
 .sec h2 { font-size: 13px; color: #fff; flex-wrap: wrap; }
 .sec h2 span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .sec h2 span { font-family: var(--f-body); text-shadow: none; color: #a8a8a8; font-size: 11.5px; }
+.sec h2 .minibtns { flex-wrap: wrap; overflow: visible; }   /* many buttons (the route): on more lines, none cut */
 
 /* buttons: dark oak planks with the game's bevel (light edge top-left, dark bottom-right); the one in use: oak, yellow text */
 button:not(.linkbtn):not(.bx):not(.mco) {
@@ -156,6 +157,7 @@ button, .chip { transition: none !important; }
 /* language picker next to the title */
 .brandrow { display: flex; align-items: center; gap: 12px; }
 #lang { padding: 3px 8px !important; font-size: 13px !important; width: auto; }
+#installBtn { padding: 3px 10px; font-size: 13px; }
 
 
 /* Librarian table: roll and rerolls first, then the trade, its price in emeralds, and the other trade */
@@ -260,6 +262,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
   background: rgba(0,0,0,.82); box-shadow: inset 0 0 0 2px #000, inset 2px 2px 0 2px #3a3a3a; }
 .routebox .rhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
 .routebox .rhead b { font-family: var(--mc); font-weight: normal; color: #fff; text-shadow: var(--shadow); font-size: 13px; }
+.routebox .minibtns { flex-wrap: wrap; }
 .routebox .minibtns button { padding: 2px 6px; font-size: 11px; }
 .routebox .hint { margin: 0; color: #a8a8a8; font-size: 12px; }
 .routelist { display: grid; gap: 3px; }

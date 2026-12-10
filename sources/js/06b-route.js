@@ -52,7 +52,7 @@ function makeRoute(cfg) {
     el('').setAttribute('aria-pressed', R.on);
     el('Sec').hidden = !R.on && !list.length;
     el('Hint').hidden = list.length > 1;
-    el('Best').disabled = list.length < 4; el('Copy').disabled = !list.length; el('Mod').disabled = !list.length; el('Clear').disabled = !list.length;
+    el('Best').disabled = list.length < 4; el('Copy').disabled = !list.length; el('Mod').disabled = !list.length; el('Wp').disabled = !list.length; el('Clear').disabled = !list.length;
     if (el('Done')) { const st = list.filter(p => p.key); el('Done').disabled = !st.length; el('Done').setAttribute('aria-pressed', st.length > 0 && st.every(p => isDone(p.key, p))); }
     const icon = p => p.key && ICONS[p.key] ? `<img class="ico" alt="" src="${ICONS[p.key].url}">` : '<span class="rdot"></span>';
     el('List').innerHTML = list.map((p, i) => `<div class="rstop" data-i="${i}" title="Show it on the map">
@@ -100,6 +100,18 @@ function makeRoute(cfg) {
     const bytes = new TextEncoder().encode(JSON.stringify({ dim: cfg.dim(), stops: list.map(p => [p.x, p.z, tr(p.name)]) }));
     let bin = ''; for (const c of bytes) bin += String.fromCharCode(c);
     copy('BSR1:' + btoa(bin), 'Long route: copied. In game, type /route paste, then paste it in the window (Ctrl+V)');
+  };
+  // the route as waypoints for the minimap mods, one line per stop: each line sent in the game's chat shows a waypoint
+  // to click. Xaero's Minimap: xaero-waypoint:name:letters:x:y (~ unknown):z:colour (14 yellow):false:0:dimension;
+  // JourneyMap: [name:…, x:…, z:…] (in the dimension the player is in)
+  el('Wp').onclick = () => {
+    const list = R.stops(); if (!list.length) return;
+    const dim = ['overworld', 'the-nether', 'the-end'][[0, -1, 1].indexOf(cfg.dim())], name = p => tr(p.name), b = el('Wp').getBoundingClientRect();
+    const lines = {
+      xaero: list.map((p, i) => `xaero-waypoint:${name(p).replace(/[:_*]/g, ' ').slice(0, 32)}:${String(i + 1).slice(-2)}:${p.x}:~:${p.z}:14:false:0:Internal-${dim}-waypoints`),
+      jm: list.map((p, i) => `[name:${i + 1} ${name(p).replace(/[,:"[\]]/g, ' ')}, x:${p.x}, z:${p.z}]`) };
+    showMiniMenu(b.left, b.bottom, `<div class="dmt">Waypoints</div><button type="button" data-a="xaero">Xaero's Minimap</button><button type="button" data-a="jm">JourneyMap</button>`,
+      a => copy(lines[a].join('\n'), 'Copied, one line per waypoint. Send each line in the game chat, then click it to add the waypoint (on a server, everyone sees it).'));
   };
   // the line, the stop numbers and the length of each leg, drawn over the map
   const draw = M.draw;

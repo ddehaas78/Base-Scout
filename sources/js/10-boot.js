@@ -98,6 +98,14 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) saveS
   const d = +h.get('dim'); xDim = d === -1 || d === 1 ? d : 0; renderDimUI();
   const x = +h.get('x'), z = +h.get('z'), s = +h.get('zoom') * (devicePixelRatio || 1);
   if (isFinite(x) && isFinite(z) && s > 0) { xRestore = { x, z, s }; xFirst = false; }
+  const r = h.get('r'), sd = parseSeed(h.get('seed'));
+  if (r && sd !== null) {   // the link's route takes the place of this seed's route (x,z,key;… in base 36)
+    const names = Object.fromEntries(ALL_STRUCTS.map(t => [t.key, t.name]));
+    seedRoute.data[sd + '/' + xDim] = r.split(';').map(t => t.split(',')).map(([a, b, k]) => ({ x: parseInt(a, 36), z: parseInt(b, 36), key: names[k] ? k : null, name: names[k] || 'Point' }))
+      .filter(p => Math.abs(p.x) <= 3e7 && Math.abs(p.z) <= 3e7).slice(0, 200);   // inside the world
+    try { localStorage.setItem('basescout.route.map', JSON.stringify(seedRoute.data)); } catch {}
+    seedRoute.render();
+  }
   try { localStorage.setItem('basescout.dim', xDim); localStorage.setItem('basescout.tab', 'map'); } catch {}
   history.replaceState(null, '', location.pathname + location.search);   // from here on the page keeps its own state
 })();
@@ -148,3 +156,14 @@ try {
     .catch(err => { console.error(err); $('stext').textContent = 'This browser could not unpack the search engine. Use a recent Chrome, Edge or Firefox.'; });
 } catch (err) { console.error(err); $('stext').textContent = err.message === 'gen.js' ? 'The world generator (gen.js) is missing: keep index.html, gen.js and the lang folder together.' : 'This browser blocked the search engine. Try another browser.'; }
 setSeedsSub(seedsSub);   // Find seeds: the last kind of search used
+// the app: works offline once opened (sw.js, made by build.py), and installs from the button when the browser offers it
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname)))
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready)
+    .then(r => r.active && r.active.postMessage({ lang: uiLang })).catch(() => {}));   // this language, kept for offline
+let installAsk = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installAsk = e; $('installBtn').hidden = false; });
+addEventListener('appinstalled', () => { installAsk = null; $('installBtn').hidden = true; });
+$('installBtn').onclick = () => {
+  if (!installAsk) return;
+  installAsk.prompt(); installAsk.userChoice.finally(() => { installAsk = null; $('installBtn').hidden = true; });
+};
