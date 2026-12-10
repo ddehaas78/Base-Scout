@@ -155,7 +155,8 @@ img.mci { width: 16px; height: 16px; image-rendering: pixelated; vertical-align:
 button, .chip { transition: none !important; }
 
 /* language picker next to the title */
-.brandrow { display: flex; align-items: center; gap: 12px; }
+.brandrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.brandrow h1 { white-space: nowrap; }   /* a narrow screen: the install button goes under, the name stays on one line */
 #lang { padding: 3px 8px !important; font-size: 13px !important; width: auto; }
 #installBtn { padding: 3px 10px; font-size: 13px; }
 

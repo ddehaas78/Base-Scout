@@ -536,7 +536,8 @@ img.mci { width: 16px; height: 16px; image-rendering: pixelated; vertical-align:
 button, .chip { transition: none !important; }
 
 /* language picker next to the title */
-.brandrow { display: flex; align-items: center; gap: 12px; }
+.brandrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.brandrow h1 { white-space: nowrap; }   /* a narrow screen: the install button goes under, the name stays on one line */
 #lang { padding: 3px 8px !important; font-size: 13px !important; width: auto; }
 #installBtn { padding: 3px 10px; font-size: 13px; }
 
@@ -956,7 +957,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
       <div class="mapbox">
         <canvas id="map" aria-label="Map around the selected spot"></canvas>
         <div class="maptitle" id="mtitle" hidden></div>
-        <div class="zoomtools"><button type="button" id="fzin" aria-label="Zoom in">+</button><button type="button" id="fzout" aria-label="Zoom out">−</button><button type="button" id="fxz" class="fade" aria-pressed="true" title="Show X above and Z below each structure">XZ</button><button type="button" id="froute" class="fade route" aria-pressed="false" title="Route: click structures on the map to plan a path between them"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" shape-rendering="crispEdges"><path d="M3 12 L8 5 L13 10" fill="none" stroke="currentColor" stroke-width="2"/><rect x="1" y="10" width="4" height="4" fill="currentColor"/><rect x="6" y="3" width="4" height="4" fill="currentColor"/><rect x="11" y="8" width="4" height="4" fill="currentColor"/></svg></button></div>
+        <div class="zoomtools"><button type="button" id="fzin" aria-label="Zoom in">+</button><button type="button" id="fzout" aria-label="Zoom out">−</button><button type="button" id="fxz" class="fade" aria-pressed="true" title="Show X above and Z below each structure">XZ</button><button type="button" id="froute" class="fade route" aria-pressed="false" title="Route: click structures on the map to plan a path between them (R key)"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" shape-rendering="crispEdges"><path d="M3 12 L8 5 L13 10" fill="none" stroke="currentColor" stroke-width="2"/><rect x="1" y="10" width="4" height="4" fill="currentColor"/><rect x="6" y="3" width="4" height="4" fill="currentColor"/><rect x="11" y="8" width="4" height="4" fill="currentColor"/></svg></button></div>
         <div class="routebox" id="frouteSec" hidden>
           <div class="rhead"><b>Route</b><span class="minibtns"><button type="button" id="frouteBest" title="Keeps the first stop and finds the shortest way through the others">Best order</button><button type="button" id="frouteCopy">Copy</button><button type="button" id="frouteMod" title="Copy this route for the Base Scout Route mod: in game, open the chat, Ctrl+V, Enter">Mod</button><button type="button" id="frouteWp" title="Copy this route as waypoints for Xaero's Minimap or JourneyMap">Waypoints</button><button type="button" id="frouteClear">Clear</button></span></div>
           <div class="routelist" id="frouteList"></div>
@@ -1027,14 +1028,14 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
       <div class="mapbox big">
         <canvas id="xmap" aria-label="Seed map"></canvas>
         <div class="maptitle" id="xdim">Overworld</div>
-        <div class="zoomtools"><button type="button" id="zlink" class="fade" title="Copy a link to this seed and this place on the map (the seed is in the link)"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" shape-rendering="crispEdges"><path d="M2 7h2v2H2zM4 5h4v2H4zM4 9h4v2H4zM8 7h2v2H8z M6 7h4v2H6z M12 5h2v2h-2zM8 5h4v2H8zM8 9h4v2H8zM14 7h-2v2h2z" fill="currentColor"/></svg></button><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button><button type="button" id="zxz" class="fade" aria-pressed="true" title="Show X above and Z below each structure">XZ</button><button type="button" id="zroute" class="fade route" aria-pressed="false" title="Route: click structures on the map to plan a path between them"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" shape-rendering="crispEdges"><path d="M3 12 L8 5 L13 10" fill="none" stroke="currentColor" stroke-width="2"/><rect x="1" y="10" width="4" height="4" fill="currentColor"/><rect x="6" y="3" width="4" height="4" fill="currentColor"/><rect x="11" y="8" width="4" height="4" fill="currentColor"/></svg></button></div>
+        <div class="zoomtools"><button type="button" id="zlink" class="fade" title="Copy a link to this seed and this place on the map (the seed is in the link)"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" shape-rendering="crispEdges"><path d="M2 4h5v1h-5zM9 4h5v1h-5zM1 5h6v1h-6zM9 5h6v1h-6zM0 6h2v4h-2zM14 6h2v4h-2zM4 7h8v2h-8zM1 10h6v1h-6zM9 10h6v1h-6zM2 11h5v1h-5zM9 11h5v1h-5z" fill="currentColor"/></svg></button><button type="button" id="zin" aria-label="Zoom in" title="Zoom in (+ key)">+</button><button type="button" id="zout" aria-label="Zoom out" title="Zoom out (− key)">−</button><button type="button" id="zxz" class="fade" aria-pressed="true" title="Show X above and Z below each structure">XZ</button><button type="button" id="zroute" class="fade route" aria-pressed="false" title="Route: click structures on the map to plan a path between them (R key)"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" shape-rendering="crispEdges"><path d="M3 12 L8 5 L13 10" fill="none" stroke="currentColor" stroke-width="2"/><rect x="1" y="10" width="4" height="4" fill="currentColor"/><rect x="6" y="3" width="4" height="4" fill="currentColor"/><rect x="11" y="8" width="4" height="4" fill="currentColor"/></svg></button></div>
         <div class="mapnote" id="xnote" hidden></div>
         <div class="hud pick" id="xhud" hidden></div>
         <div class="hud mouse" id="xhov" hidden></div>
         <div class="mapempty" id="xempty">Enter your seed above to see its map.</div>
       </div>
     </div>
-    <p class="caveat">Maps follow the Java version picked at the top. Each colour is a biome; hover to read its name. Drag to move, scroll or pinch to zoom (or arrow keys and + / −). In the End, dark is void: the main island is exact, outer islands are drawn from their biomes, so small floating islands don't show.</p>
+    <p class="caveat">Maps follow the Java version picked at the top. Each colour is a biome; hover to read its name. Drag to move, scroll or pinch to zoom (or arrow keys and + / −; R turns the route on or off). In the End, dark is void: the main island is exact, outer islands are drawn from their biomes, so small floating islands don't show.</p>
   </section>
 
   <section class="pane" id="paneMat" role="tabpanel" aria-labelledby="tabMat" hidden>
@@ -1885,7 +1886,7 @@ if (typeof module !== 'undefined') module.exports = { _E: () => E, BIOME_IDS, ch
 </div>
 <script src="gen.js?v=98edcfb7a4"></script>
 <script>   // the saved language's texts (lang/fr.js…) before the page's code runs, so it never shows in English first
-try { const l = localStorage.getItem('basescout.lang') || (navigator.language || '').slice(0, 2); if (/^(fr|es|de|it|pt|pl|nl)$/.test(l)) document.write('<script src="lang/' + l + '.js?v=e7c9b92c9b"><\/script>'); } catch {}
+try { const l = localStorage.getItem('basescout.lang') || (navigator.language || '').slice(0, 2); if (/^(fr|es|de|it|pt|pl|nl)$/.test(l)) document.write('<script src="lang/' + l + '.js?v=033bb5ebab"><\/script>'); } catch {}
 </script>
 <script>
 // Original 16x16 pixel icons for each structure (drawn for Base Scout, not game textures).
@@ -2246,7 +2247,7 @@ const ICON_CACHE = 'basescout.icons.v1';
 
 </script>
 <script>
-const LANG_V = 'e7c9b92c9b';   // the version of lang/*.js (build.py): a new one is fetched only when they change
+const LANG_V = '033bb5ebab';   // the version of lang/*.js (build.py): a new one is fetched only when they change
 const $ = id => document.getElementById(id);
 // interface size (--ui in style.css): the page is zoomed, so things drawn on the maps are scaled to match
 // CSS values are read many times per map frame: keep them until the next frame (theme or size may change after)
@@ -3740,13 +3741,16 @@ $('zxz').onclick = () => {
 };
 $('zin').onclick = () => xMap.zoomAt(xMap.cv.width / 2, xMap.cv.height / 2, 1.6);
 $('zout').onclick = () => xMap.zoomAt(xMap.cv.width / 2, xMap.cv.height / 2, 1 / 1.6);
-// the keyboard on the Seed map: arrows move it, + and − zoom (not while typing, or with a window or menu open)
+// the keyboard on the maps: on the Seed map arrows move it and + and − zoom; R turns the route on or off (the Spot
+// finder's map too). Not while typing, or with a window or menu open
 document.addEventListener('keydown', e => {
-  if (curTab !== 'map' || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || !xMap.layers.length) return;
+  if ((curTab !== 'map' && curTab !== 'find') || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
   if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
   if (mcOpen || !doneMenu.hidden || !$('planDlg').hidden || !$('savedPop').hidden || document.querySelector('#p3d, #p3dask, #mat3d, .matask')) return;
   const k = e.key, mv = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
-  if (mv) {
+  if (k === 'r' || k === 'R') { const M = curTab === 'map' ? xMap : findMap; if (!M.layers.length) return; $(curTab === 'map' ? 'zroute' : 'froute').click(); }
+  else if (curTab !== 'map' || !xMap.layers.length) return;
+  else if (mv) {
     const step = Math.min(xMap.cv.width, xMap.cv.height) * 0.15 / xMap.view.s;
     xMap.view.ox += mv[0] * step; xMap.view.oy += mv[1] * step; xMap.changed();
   } else if (k === '+' || k === '=') $('zin').click();

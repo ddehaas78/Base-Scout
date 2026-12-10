@@ -2,7 +2,7 @@
 // this build's versions. The page comes from the internet when there is one, else from here; the other files are kept
 // once fetched: the page's own (gen.js, lang/*.js, a new set at each version) and the game's files, the 3D library and
 // the fonts (their addresses carry their version, so they never change: kept across versions).
-const SITE = 'bs-site-f62af9f444', EXT = 'bs-ext-1', LANG_V = 'e7c9b92c9b';
+const SITE = 'bs-site-2045e4dc30', EXT = 'bs-ext-1', LANG_V = '033bb5ebab';
 const FIRST = ['./', 'gen.js?v=98edcfb7a4', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 const HOME = new URL('./', location).pathname;   // the page: the folder's address, or index.html in it
 const HOSTS = ['raw.githubusercontent.com', 'cdn.jsdelivr.net', 'unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
