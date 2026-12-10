@@ -91,7 +91,7 @@ function makeRoute(cfg) {
   };
   // the route for the Base Scout Route mod (its own project, BaseScout-Route): the whole command, short enough for the
   // game's chat (256 characters): /route paste B2 + o / n / e (dimension) + ':' + x,z,key;… (base 36). A longer route:
-  // BSR1: then base64 of {"dim": 0 | -1 | 1, "stops": [[x, z, name], …]}, read from the clipboard by /route paste alone
+  // BSR1: then base64 of {"dim": 0 | -1 | 1, "stops": [[x, z, name], …]}, pasted in the window /route paste alone opens
   el('Mod').onclick = () => {
     const list = R.stops(); if (!list.length) return;
     const b36 = n => Math.round(n).toString(36);
@@ -99,7 +99,7 @@ function makeRoute(cfg) {
     if (cmd.length <= 256) { copy(cmd, 'Copied. In game: open the chat, Ctrl+V, Enter'); return; }
     const bytes = new TextEncoder().encode(JSON.stringify({ dim: cfg.dim(), stops: list.map(p => [p.x, p.z, tr(p.name)]) }));
     let bin = ''; for (const c of bytes) bin += String.fromCharCode(c);
-    copy('BSR1:' + btoa(bin), 'Route too long for the chat: copied. In game, type /route paste alone');
+    copy('BSR1:' + btoa(bin), 'Long route: copied. In game, type /route paste, then paste it in the window (Ctrl+V)');
   };
   // the line, the stop numbers and the length of each leg, drawn over the map
   const draw = M.draw;
