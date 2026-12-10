@@ -653,6 +653,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 /* Seed map: route (button under XZ, list of stops on the left) */
 .zoomtools button.route { display: grid; place-items: center; }
 .zoomtools button.route svg { display: block; }
+.zoomtools button[hidden] { display: none; }
 #zrouteSec[hidden], #frouteSec[hidden] { display: none !important; }
 .routebox { position: absolute; left: 10px; top: 44px; z-index: 3; width: min(360px, calc(100% - 70px)); max-height: 55%; overflow-y: auto; display: grid; gap: 6px; padding: 8px 10px;
   background: rgba(0,0,0,.82); box-shadow: inset 0 0 0 2px #000, inset 2px 2px 0 2px #3a3a3a; }
@@ -792,9 +793,6 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 /* structures marked as done (js/06e-done.js) */
 .donebar { display: flex; align-items: center; gap: 8px; margin: 2px 0 6px; }
 .donebar .check { color: #55ff55; }
-.maplayers { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 0 0 6px; }
-.maplayers[hidden] { display: none; }
-.maplayers .check { color: #e0e0e0; }
 .donecount { margin-left: auto; font: 12px var(--mc); color: #a8a8a8; }
 #planDone { margin-left: auto; padding: 4px 12px; }
 #planDone[hidden] { display: none !important; }
@@ -1052,14 +1050,13 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
           <div class="toggles btoggles" id="btoggles" hidden></div>
           <p class="hint" id="bHint" hidden>Pick biomes: each one gets a yellow outline on the map. Click again to take it off.</p>
           <div class="donebar"><label class="check" title="Hide the structures you marked as done (right-click an icon, or the button in its chest window)"><input type="checkbox" id="doneHide"> Hide done</label><span class="donecount" id="doneCount"></span></div>
-          <div class="maplayers" id="mapLayers"><label class="check" title="Shade the land by its height (approximate: some blocks off)"><input type="checkbox" id="reliefOn"> Relief</label><label class="check" title="Chunks where slimes spawn below y 40, in green (zoom in to see them)"><input type="checkbox" id="slimeOn"> Slime chunks</label></div>
           <p class="hint" id="togHint">Structures appear once you zoom in to about 20,000 blocks across. Strongholds show at any zoom.</p>
         </div>
       </aside>
       <div class="mapbox big">
         <canvas id="xmap" aria-label="Seed map"></canvas>
         <div class="maptitle" id="xdim">Overworld</div>
-        <div class="zoomtools"><button type="button" id="zlink" class="fade" title="Copy a link to this seed and this place on the map (the seed is in the link)"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" shape-rendering="crispEdges"><path d="M2 4h5v1h-5zM9 4h5v1h-5zM1 5h6v1h-6zM9 5h6v1h-6zM0 6h2v4h-2zM14 6h2v4h-2zM4 7h8v2h-8zM1 10h6v1h-6zM9 10h6v1h-6zM2 11h5v1h-5zM9 11h5v1h-5z" fill="currentColor"/></svg></button><button type="button" id="zshot" class="fade route" title="Save the map as a picture (PNG)" aria-label="Save the map as a picture (PNG)"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" shape-rendering="crispEdges"><path d="M7 1h2v5h-2zM4 6h8v1h-8zM5 7h6v1h-6zM6 8h4v1h-4zM7 9h2v1h-2zM1 11h2v2h-2zM13 11h2v2h-2zM1 13h14v2h-14z" fill="currentColor"/></svg></button><button type="button" id="zin" aria-label="Zoom in" title="Zoom in (+ key)">+</button><button type="button" id="zout" aria-label="Zoom out" title="Zoom out (− key)">−</button><button type="button" id="zxz" class="fade" aria-pressed="true" title="Show X above and Z below each structure">XZ</button><button type="button" id="zroute" class="fade route" aria-pressed="false" title="Route: click structures on the map to plan a path between them (R key)"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" shape-rendering="crispEdges"><path d="M3 12 L8 5 L13 10" fill="none" stroke="currentColor" stroke-width="2"/><rect x="1" y="10" width="4" height="4" fill="currentColor"/><rect x="6" y="3" width="4" height="4" fill="currentColor"/><rect x="11" y="8" width="4" height="4" fill="currentColor"/></svg></button></div>
+        <div class="zoomtools"><button type="button" id="zlink" class="fade" title="Copy a link to this seed and this place on the map (the seed is in the link)"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" shape-rendering="crispEdges"><path d="M2 4h5v1h-5zM9 4h5v1h-5zM1 5h6v1h-6zM9 5h6v1h-6zM0 6h2v4h-2zM14 6h2v4h-2zM4 7h8v2h-8zM1 10h6v1h-6zM9 10h6v1h-6zM2 11h5v1h-5zM9 11h5v1h-5z" fill="currentColor"/></svg></button><button type="button" id="zshot" class="fade route" title="Save the map as a picture (PNG)" aria-label="Save the map as a picture (PNG)"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" shape-rendering="crispEdges"><path d="M7 1h2v5h-2zM4 6h8v1h-8zM5 7h6v1h-6zM6 8h4v1h-4zM7 9h2v1h-2zM1 11h2v2h-2zM13 11h2v2h-2zM1 13h14v2h-14z" fill="currentColor"/></svg></button><button type="button" id="zin" aria-label="Zoom in" title="Zoom in (+ key)">+</button><button type="button" id="zout" aria-label="Zoom out" title="Zoom out (− key)">−</button><button type="button" id="zxz" class="fade" aria-pressed="true" title="Show X above and Z below each structure">XZ</button><button type="button" id="zrelief" class="fade route" aria-pressed="false" aria-label="Relief" title="Relief: shade the land by its height (approximate: some blocks off)"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" shape-rendering="crispEdges"><path d="M10 2h1v1h-1zM9 3h3v1h-3zM8 4h5v1h-5zM4 5h1v1h-1zM7 5h7v1h-7zM3 6h3v1h-3zM6 6h9v1h-9zM2 7h14v1h-14zM1 8h15v1h-15zM0 9h16v1h-16zM0 10h16v1h-16zM0 11h16v1h-16zM0 12h16v1h-16z" fill="currentColor"/></svg></button><button type="button" id="zslime" class="fade route" aria-pressed="false" aria-label="Slime chunks" title="Slime chunks: where slimes spawn below y 40, in green (zoom in to see them)"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" shape-rendering="crispEdges"><path d="M2 3h12v11h-12zM4 5h8v7h-8zM5 6h2v2h-2zM9 6h2v2h-2zM7 10h2v1h-2z" fill-rule="evenodd" fill="currentColor"/></svg></button><button type="button" id="zroute" class="fade route" aria-pressed="false" title="Route: click structures on the map to plan a path between them (R key)"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" shape-rendering="crispEdges"><path d="M3 12 L8 5 L13 10" fill="none" stroke="currentColor" stroke-width="2"/><rect x="1" y="10" width="4" height="4" fill="currentColor"/><rect x="6" y="3" width="4" height="4" fill="currentColor"/><rect x="11" y="8" width="4" height="4" fill="currentColor"/></svg></button></div>
         <div class="mapnote" id="xnote" hidden></div>
         <div class="hud pick" id="xhud" hidden></div>
         <div class="hud mouse" id="xhov" hidden></div>
@@ -1513,10 +1510,21 @@ function areaOverworld(msg) {
   const structs = {};
   for (const k of (msg.keys || Object.keys(STRUCT_IDS))) structs[k] = structsIn(k, bx0, bz0, bx1, bz1);
   // the map's relief: approximate surface heights, with one more cell all round so tiles shade seamlessly
+  // (sampled every other cell, the ones between filled in straight: 4 times fewer samples, the terrain is smooth at that size)
   let hgt = null;
   if (msg.relief) {
-    const n = (W + 2) * (H + 2), p = E.alloc(n * 4);
-    if (!E.approx_heights(S, cx0 - 1, cz0 - 1, W + 2, H + 2, p)) hgt = new Float32Array(E.memory.buffer, p, n).slice();
+    const cw = (W + 1 >> 1) + 2, ch = (H + 1 >> 1) + 2, p = E.alloc(cw * ch * 4);
+    if (!E.approx_heights(S, cx0 - 1, cz0 - 1, cw, ch, 2, p)) {
+      const c = new Float32Array(E.memory.buffer, p, cw * ch), W2 = W + 2;
+      hgt = new Float32Array(W2 * (H + 2));
+      for (let j = 0; j < H + 2; j++) {
+        const b = j >> 1, v = (j & 1) / 2;
+        for (let i = 0; i < W2; i++) {
+          const a = i >> 1, u = (i & 1) / 2, k = b * cw + a;
+          hgt[j * W2 + i] = (c[k] * (1 - u) + c[k + 1] * u) * (1 - v) + (c[k + cw] * (1 - u) + c[k + cw + 1] * u) * v;
+        }
+      }
+    }
     E.dealloc(p);
   }
   return { type: 'area', dim: 0, tag: msg.tag, sig: msg.sig, x: msg.x, z: msg.z, scale: S, cx0, cz0, W, H, grid, structs, hgt };
@@ -1923,9 +1931,9 @@ if (typeof module !== 'undefined') module.exports = { _E: () => E, BIOME_IDS, ch
     <div class="planbody"><div class="sec" id="planMap"></div><div class="sec" id="planChests"></div></div>
   </div>
 </div>
-<script src="gen.js?v=75673d9a2e"></script>
+<script src="gen.js?v=dc6990bbe4"></script>
 <script>   // the saved language's texts (lang/fr.js…) before the page's code runs, so it never shows in English first
-try { const l = localStorage.getItem('basescout.lang') || (navigator.language || '').slice(0, 2); if (/^(fr|es|de|it|pt|pl|nl)$/.test(l)) document.write('<script src="lang/' + l + '.js?v=90be2e4f9e"><\/script>'); } catch {}
+try { const l = localStorage.getItem('basescout.lang') || (navigator.language || '').slice(0, 2); if (/^(fr|es|de|it|pt|pl|nl)$/.test(l)) document.write('<script src="lang/' + l + '.js?v=fd218e9e0d"><\/script>'); } catch {}
 </script>
 <script>
 // Original 16x16 pixel icons for each structure (drawn for Base Scout, not game textures).
@@ -2288,7 +2296,7 @@ function restoreIcons() {
 
 </script>
 <script>
-const LANG_V = '90be2e4f9e';   // the version of lang/*.js (build.py): a new one is fetched only when they change
+const LANG_V = 'fd218e9e0d';   // the version of lang/*.js (build.py): a new one is fetched only when they change
 const $ = id => document.getElementById(id);
 // interface size (--ui in style.css): the page is zoomed, so things drawn on the maps are scaled to match
 // CSS values are read many times per map frame: keep them until the next frame (theme or size may change after)
@@ -3814,10 +3822,18 @@ $('zshot').onclick = () => {
     }, 'image/png');
   } catch { fail(); }   // a picture from elsewhere that can't be read was drawn on it
 };
-// Show on map: relief (the tiles are asked again with heights) and slime chunks (drawn over the map)
-$('reliefOn').checked = xRelief; $('slimeOn').checked = xSlime;
-$('reliefOn').onchange = () => { xRelief = $('reliefOn').checked; try { localStorage.setItem('basescout.relief', xRelief ? '1' : '0'); } catch {} xMap.reset(); xMap.request(); };   // fresh tiles: the old ones would stay on top
-$('slimeOn').onchange = () => { xSlime = $('slimeOn').checked; try { localStorage.setItem('basescout.slime', xSlime ? '1' : '0'); } catch {} xMap.draw(); };
+// map buttons: relief (the tiles are asked again with heights) and slime chunks (drawn over the map)
+$('zrelief').setAttribute('aria-pressed', xRelief); $('zslime').setAttribute('aria-pressed', xSlime);
+$('zrelief').onclick = () => {
+  xRelief = !xRelief; $('zrelief').setAttribute('aria-pressed', xRelief);
+  try { localStorage.setItem('basescout.relief', xRelief ? '1' : '0'); } catch {}
+  xMap.reset(); xMap.request();   // fresh tiles: the old ones would stay on top
+};
+$('zslime').onclick = () => {
+  xSlime = !xSlime; $('zslime').setAttribute('aria-pressed', xSlime);
+  try { localStorage.setItem('basescout.slime', xSlime ? '1' : '0'); } catch {}
+  xMap.draw();
+};
 $('zxz').setAttribute('aria-pressed', xCoords);
 $('zxz').onclick = () => {
   xCoords = !xCoords; $('zxz').setAttribute('aria-pressed', xCoords);
@@ -3851,7 +3867,7 @@ function renderDimUI() {
   $('gNetherL').style.visibility = xDim === 1 ? 'hidden' : '';   // End: invisible but keeps its space, so the panel doesn't jump
   $('gNetherT').textContent = xDim === -1 ? 'These are Overworld coordinates' : 'These are Nether coordinates';
   $('goSpawn').hidden = xDim !== 0;
-  $('mapLayers').hidden = xDim !== 0;   // relief and slime chunks: Overworld only
+  $('zrelief').hidden = $('zslime').hidden = xDim !== 0;   // relief and slime chunks: Overworld only
   $('togHint').textContent = xDim === 0 ? 'Structures appear once you zoom in to about 20,000 blocks across. Strongholds show at any zoom.'
     : 'Structures appear once you zoom in to about 20,000 blocks across.';
 }
@@ -6060,40 +6076,50 @@ function isSlimeChunk(seedLo, x, z) {
     if (bits - val + 9 < 2 ** 31) return val === 0;
   }
 }
-// kept by squares of 16 × 16 chunks, one byte per chunk
+// kept by squares of 16 × 16 chunks, one byte per chunk (a number key; forgotten when the seed changes)
 const SLIME_REG = new Map();
-let slimeCv = null;
-function slimeRegion(seed, rx, rz) {
-  const k = seed + '|' + rx + '|' + rz; let r = SLIME_REG.get(k);
+let slimeSeed = null, slimeLo = 0, slimeCv = null, slimeLast = '', slimeList = [];
+function slimeRegion(rx, rz) {
+  const k = (rx + 1048576) * 2097152 + rz + 1048576; let r = SLIME_REG.get(k);
   if (r) return r;
   if (SLIME_REG.size > 4000) SLIME_REG.clear();
-  const lo = Number(BigInt.asUintN(48, BigInt(seed)));
   r = new Uint8Array(256);
-  for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) r[j * 16 + i] = isSlimeChunk(lo, rx * 16 + i, rz * 16 + j) ? 1 : 0;
+  for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) r[j * 16 + i] = isSlimeChunk(slimeLo, rx * 16 + i, rz * 16 + j) ? 1 : 0;
   SLIME_REG.set(k, r); return r;
 }
-// green squares on the slime chunks; returns false when zoomed out too far to show them
+// green squares on the slime chunks; returns false when zoomed out too far to show them. The picture (one pixel per chunk)
+// is only made again when the chunks on screen change, not at each frame
 function drawSlime(M) {
   const seed = parseSeed($('seed').value); if (seed === null) return true;
   const { ctx, cv } = M, s = M.view.s, d = drawScale();
   if (s * 16 < 6) return false;   // a chunk under 6 pixels: too small to read
+  if (seed !== slimeSeed) { slimeSeed = seed; slimeLo = Number(BigInt.asUintN(48, BigInt(seed))); SLIME_REG.clear(); slimeLast = ''; }
   const [x0, z0] = M.toWorld(0, 0), [x1, z1] = M.toWorld(cv.width, cv.height);
   const c0 = Math.floor(x0 / 16), d0 = Math.floor(z0 / 16), W = Math.floor(x1 / 16) - c0 + 1, H = Math.floor(z1 / 16) - d0 + 1;
-  if (!slimeCv) slimeCv = document.createElement('canvas');
-  if (slimeCv.width < W || slimeCv.height < H) { slimeCv.width = Math.max(W, slimeCv.width); slimeCv.height = Math.max(H, slimeCv.height); }
-  const g = slimeCv.getContext('2d'), img = g.createImageData(W, H), px = new Uint32Array(img.data.buffer);
-  const on = new Uint32Array(new Uint8Array([70, 230, 90, 120]).buffer)[0], list = [];
-  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-    const cx = c0 + i, cz = d0 + j, R = slimeRegion(seed, Math.floor(cx / 16), Math.floor(cz / 16));
-    if (R[(cz - Math.floor(cz / 16) * 16) * 16 + cx - Math.floor(cx / 16) * 16]) { px[j * W + i] = on; if (s * 16 >= 10) list.push(cx, cz); }
+  const edges = s * 16 >= 10, key = [c0, d0, W, H, edges].join();
+  if (key !== slimeLast) {
+    slimeLast = key; slimeList = [];
+    if (!slimeCv) slimeCv = document.createElement('canvas');
+    if (slimeCv.width < W || slimeCv.height < H) { slimeCv.width = Math.max(W, slimeCv.width); slimeCv.height = Math.max(H, slimeCv.height); }
+    const g = slimeCv.getContext('2d'), img = g.createImageData(W, H), px = new Uint32Array(img.data.buffer);
+    const on = new Uint32Array(new Uint8Array([70, 230, 90, 120]).buffer)[0];
+    const r0 = Math.floor(c0 / 16), r1 = Math.floor((c0 + W - 1) / 16), q0 = Math.floor(d0 / 16), q1 = Math.floor((d0 + H - 1) / 16);
+    for (let rz = q0; rz <= q1; rz++) for (let rx = r0; rx <= r1; rx++) {   // square by square: one look-up for 256 chunks
+      const R = slimeRegion(rx, rz);
+      const i0 = Math.max(0, c0 - rx * 16), i1 = Math.min(15, c0 + W - 1 - rx * 16), j0 = Math.max(0, d0 - rz * 16), j1 = Math.min(15, d0 + H - 1 - rz * 16);
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (R[j * 16 + i]) {
+        const cx = rx * 16 + i, cz = rz * 16 + j; px[(cz - d0) * W + cx - c0] = on;
+        if (edges) slimeList.push(cx, cz);
+      }
+    }
+    g.putImageData(img, 0, 0);
   }
-  g.putImageData(img, 0, 0);
   const [sx, sy] = M.scr(c0 * 16, d0 * 16);
   ctx.save(); ctx.imageSmoothingEnabled = false;
   ctx.drawImage(slimeCv, 0, 0, W, H, sx, sy, W * 16 * s, H * 16 * s);
-  if (list.length) {   // close in: a dark green edge round each one
+  if (slimeList.length) {   // close in: a dark green edge round each one
     ctx.beginPath();
-    for (let k = 0; k < list.length; k += 2) { const [a, b] = M.scr(list[k] * 16, list[k + 1] * 16); ctx.rect(a + .5, b + .5, 16 * s - 1, 16 * s - 1); }
+    for (let k = 0; k < slimeList.length; k += 2) { const [a, b] = M.scr(slimeList[k] * 16, slimeList[k + 1] * 16); ctx.rect(a + .5, b + .5, 16 * s - 1, 16 * s - 1); }
     ctx.lineWidth = 1.5 * d; ctx.strokeStyle = 'rgba(20,110,40,.9)'; ctx.stroke();
   }
   ctx.restore();

@@ -3,7 +3,7 @@
 // changes with every build): it keeps the new page and its files, then takes over, and the page offers to reload.
 // The other files are kept once fetched: the page's own (lang/*.js, a new set at each version) and the game's files,
 // the 3D library (their addresses carry their version, so they never change: kept across versions).
-const SITE = 'bs-site-e9548a8779', EXT = 'bs-ext-1', GEN_V = '75673d9a2e', LANG_V = '90be2e4f9e';
+const SITE = 'bs-site-93a54ed6b8', EXT = 'bs-ext-1', GEN_V = 'dc6990bbe4', LANG_V = 'fd218e9e0d';
 const FIRST = ['gen.js?v=' + GEN_V, 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'fonts/ibm-plex-sans-400.woff2', 'fonts/ibm-plex-sans-500.woff2', 'fonts/ibm-plex-sans-600.woff2', 'fonts/ibm-plex-sans-ext-400.woff2', 'fonts/ibm-plex-sans-ext-500.woff2', 'fonts/ibm-plex-sans-ext-600.woff2', 'fonts/jetbrains-mono-400.woff2', 'fonts/jetbrains-mono-600.woff2', 'fonts/jetbrains-mono-ext-400.woff2', 'fonts/jetbrains-mono-ext-600.woff2', 'fonts/monocraft.woff2'];
 const HOME = new URL('./', location).pathname;   // the page: the folder's address, or index.html in it
 const HOSTS = ['raw.githubusercontent.com', 'cdn.jsdelivr.net', 'unpkg.com'];

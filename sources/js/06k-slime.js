@@ -16,40 +16,50 @@ function isSlimeChunk(seedLo, x, z) {
     if (bits - val + 9 < 2 ** 31) return val === 0;
   }
 }
-// kept by squares of 16 × 16 chunks, one byte per chunk
+// kept by squares of 16 × 16 chunks, one byte per chunk (a number key; forgotten when the seed changes)
 const SLIME_REG = new Map();
-let slimeCv = null;
-function slimeRegion(seed, rx, rz) {
-  const k = seed + '|' + rx + '|' + rz; let r = SLIME_REG.get(k);
+let slimeSeed = null, slimeLo = 0, slimeCv = null, slimeLast = '', slimeList = [];
+function slimeRegion(rx, rz) {
+  const k = (rx + 1048576) * 2097152 + rz + 1048576; let r = SLIME_REG.get(k);
   if (r) return r;
   if (SLIME_REG.size > 4000) SLIME_REG.clear();
-  const lo = Number(BigInt.asUintN(48, BigInt(seed)));
   r = new Uint8Array(256);
-  for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) r[j * 16 + i] = isSlimeChunk(lo, rx * 16 + i, rz * 16 + j) ? 1 : 0;
+  for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) r[j * 16 + i] = isSlimeChunk(slimeLo, rx * 16 + i, rz * 16 + j) ? 1 : 0;
   SLIME_REG.set(k, r); return r;
 }
-// green squares on the slime chunks; returns false when zoomed out too far to show them
+// green squares on the slime chunks; returns false when zoomed out too far to show them. The picture (one pixel per chunk)
+// is only made again when the chunks on screen change, not at each frame
 function drawSlime(M) {
   const seed = parseSeed($('seed').value); if (seed === null) return true;
   const { ctx, cv } = M, s = M.view.s, d = drawScale();
   if (s * 16 < 6) return false;   // a chunk under 6 pixels: too small to read
+  if (seed !== slimeSeed) { slimeSeed = seed; slimeLo = Number(BigInt.asUintN(48, BigInt(seed))); SLIME_REG.clear(); slimeLast = ''; }
   const [x0, z0] = M.toWorld(0, 0), [x1, z1] = M.toWorld(cv.width, cv.height);
   const c0 = Math.floor(x0 / 16), d0 = Math.floor(z0 / 16), W = Math.floor(x1 / 16) - c0 + 1, H = Math.floor(z1 / 16) - d0 + 1;
-  if (!slimeCv) slimeCv = document.createElement('canvas');
-  if (slimeCv.width < W || slimeCv.height < H) { slimeCv.width = Math.max(W, slimeCv.width); slimeCv.height = Math.max(H, slimeCv.height); }
-  const g = slimeCv.getContext('2d'), img = g.createImageData(W, H), px = new Uint32Array(img.data.buffer);
-  const on = new Uint32Array(new Uint8Array([70, 230, 90, 120]).buffer)[0], list = [];
-  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-    const cx = c0 + i, cz = d0 + j, R = slimeRegion(seed, Math.floor(cx / 16), Math.floor(cz / 16));
-    if (R[(cz - Math.floor(cz / 16) * 16) * 16 + cx - Math.floor(cx / 16) * 16]) { px[j * W + i] = on; if (s * 16 >= 10) list.push(cx, cz); }
+  const edges = s * 16 >= 10, key = [c0, d0, W, H, edges].join();
+  if (key !== slimeLast) {
+    slimeLast = key; slimeList = [];
+    if (!slimeCv) slimeCv = document.createElement('canvas');
+    if (slimeCv.width < W || slimeCv.height < H) { slimeCv.width = Math.max(W, slimeCv.width); slimeCv.height = Math.max(H, slimeCv.height); }
+    const g = slimeCv.getContext('2d'), img = g.createImageData(W, H), px = new Uint32Array(img.data.buffer);
+    const on = new Uint32Array(new Uint8Array([70, 230, 90, 120]).buffer)[0];
+    const r0 = Math.floor(c0 / 16), r1 = Math.floor((c0 + W - 1) / 16), q0 = Math.floor(d0 / 16), q1 = Math.floor((d0 + H - 1) / 16);
+    for (let rz = q0; rz <= q1; rz++) for (let rx = r0; rx <= r1; rx++) {   // square by square: one look-up for 256 chunks
+      const R = slimeRegion(rx, rz);
+      const i0 = Math.max(0, c0 - rx * 16), i1 = Math.min(15, c0 + W - 1 - rx * 16), j0 = Math.max(0, d0 - rz * 16), j1 = Math.min(15, d0 + H - 1 - rz * 16);
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (R[j * 16 + i]) {
+        const cx = rx * 16 + i, cz = rz * 16 + j; px[(cz - d0) * W + cx - c0] = on;
+        if (edges) slimeList.push(cx, cz);
+      }
+    }
+    g.putImageData(img, 0, 0);
   }
-  g.putImageData(img, 0, 0);
   const [sx, sy] = M.scr(c0 * 16, d0 * 16);
   ctx.save(); ctx.imageSmoothingEnabled = false;
   ctx.drawImage(slimeCv, 0, 0, W, H, sx, sy, W * 16 * s, H * 16 * s);
-  if (list.length) {   // close in: a dark green edge round each one
+  if (slimeList.length) {   // close in: a dark green edge round each one
     ctx.beginPath();
-    for (let k = 0; k < list.length; k += 2) { const [a, b] = M.scr(list[k] * 16, list[k + 1] * 16); ctx.rect(a + .5, b + .5, 16 * s - 1, 16 * s - 1); }
+    for (let k = 0; k < slimeList.length; k += 2) { const [a, b] = M.scr(slimeList[k] * 16, slimeList[k + 1] * 16); ctx.rect(a + .5, b + .5, 16 * s - 1, 16 * s - 1); }
     ctx.lineWidth = 1.5 * d; ctx.strokeStyle = 'rgba(20,110,40,.9)'; ctx.stroke();
   }
   ctx.restore();

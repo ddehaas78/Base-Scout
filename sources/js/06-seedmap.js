@@ -244,10 +244,18 @@ $('zshot').onclick = () => {
     }, 'image/png');
   } catch { fail(); }   // a picture from elsewhere that can't be read was drawn on it
 };
-// Show on map: relief (the tiles are asked again with heights) and slime chunks (drawn over the map)
-$('reliefOn').checked = xRelief; $('slimeOn').checked = xSlime;
-$('reliefOn').onchange = () => { xRelief = $('reliefOn').checked; try { localStorage.setItem('basescout.relief', xRelief ? '1' : '0'); } catch {} xMap.reset(); xMap.request(); };   // fresh tiles: the old ones would stay on top
-$('slimeOn').onchange = () => { xSlime = $('slimeOn').checked; try { localStorage.setItem('basescout.slime', xSlime ? '1' : '0'); } catch {} xMap.draw(); };
+// map buttons: relief (the tiles are asked again with heights) and slime chunks (drawn over the map)
+$('zrelief').setAttribute('aria-pressed', xRelief); $('zslime').setAttribute('aria-pressed', xSlime);
+$('zrelief').onclick = () => {
+  xRelief = !xRelief; $('zrelief').setAttribute('aria-pressed', xRelief);
+  try { localStorage.setItem('basescout.relief', xRelief ? '1' : '0'); } catch {}
+  xMap.reset(); xMap.request();   // fresh tiles: the old ones would stay on top
+};
+$('zslime').onclick = () => {
+  xSlime = !xSlime; $('zslime').setAttribute('aria-pressed', xSlime);
+  try { localStorage.setItem('basescout.slime', xSlime ? '1' : '0'); } catch {}
+  xMap.draw();
+};
 $('zxz').setAttribute('aria-pressed', xCoords);
 $('zxz').onclick = () => {
   xCoords = !xCoords; $('zxz').setAttribute('aria-pressed', xCoords);
@@ -281,7 +289,7 @@ function renderDimUI() {
   $('gNetherL').style.visibility = xDim === 1 ? 'hidden' : '';   // End: invisible but keeps its space, so the panel doesn't jump
   $('gNetherT').textContent = xDim === -1 ? 'These are Overworld coordinates' : 'These are Nether coordinates';
   $('goSpawn').hidden = xDim !== 0;
-  $('mapLayers').hidden = xDim !== 0;   // relief and slime chunks: Overworld only
+  $('zrelief').hidden = $('zslime').hidden = xDim !== 0;   // relief and slime chunks: Overworld only
   $('togHint').textContent = xDim === 0 ? 'Structures appear once you zoom in to about 20,000 blocks across. Strongholds show at any zoom.'
     : 'Structures appear once you zoom in to about 20,000 blocks across.';
 }
