@@ -460,3 +460,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .mat3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
 .p3dkeys { position: absolute; top: 6px; left: 8px; right: 8px; margin: 0; pointer-events: none; font: 11px var(--mc); color: #bbb; text-shadow: 1px 1px 0 #000; }
 .p3d canvas:focus, .mat3d canvas:focus { outline: none; }
+/* phones: the four tabs share the width instead of pushing the page wider than the screen */
+@media (max-width: 608px) { .tabbar { gap: 4px; } .tabbar button { flex: 1 1 0; min-width: 0; padding: 7px 2px; font-size: 13px; } }
+/* narrow screens: the controls above the panes wrap onto several lines, so their row grows (fixed at one line above) */
+@media (max-width: 699px) { .pane > .controls { height: auto; } }

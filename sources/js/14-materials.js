@@ -295,7 +295,9 @@ function renderMat() {
   $('matTitle').textContent = MAT.name;
   matCount();
   const shown = id => (typeof tr === 'function' ? tr(matName(id)) : matName(id)).toLowerCase();
-  const rows = MAT.items.filter(([id]) => (!hide || !have[id]) && (!q || id.includes(q.replace(/ /g, '_')) || matName(id).toLowerCase().includes(q) || shown(id).includes(q)));
+  const left = ([id, n]) => have[id] ? -1 : n - (part[id] || 0);   // most left to gather first, what you have at the bottom
+  const rows = MAT.items.filter(([id]) => (!hide || !have[id]) && (!q || id.includes(q.replace(/ /g, '_')) || matName(id).toLowerCase().includes(q) || shown(id).includes(q)))
+    .sort((a, b) => left(b) - left(a) || b[1] - a[1]);
   box.innerHTML = rows.map(([id, n]) => { const p = !have[id] && part[id];   // some gathered already: orange, what's left
     return `<label class="matrow${have[id] ? ' got' : p ? ' part' : ''}" data-id="${id}" title="Double-click to say how many you have">
     <input type="checkbox"${have[id] ? ' checked' : ''}><i class="slot">${matImg(id)}</i>
@@ -342,19 +344,31 @@ $('matList').addEventListener('dblclick', e => {
   a.addEventListener('pointerdown', ev => { if (ev.target === a) end(false); });
   a.addEventListener('keydown', ev => { if (ev.key === 'Enter') end(true); else if (ev.key === 'Escape') { ev.stopPropagation(); end(false); } });
 });
-async function matLoad(file) {
-  if (!file) return;
+// several schematics (dropped together, or added to the open list): their lists add up, the 3D view puts them side by side
+async function matLoad(files, add) {
+  files = [...files]; if (!files.length) return;
   try {
-    const { grid, buf, ...R } = await matRead(file);
-    MAT = { ...R, have: {} }; MATG = grid; matBefore = []; $('matUndo').disabled = true; matSave(); matKeep(buf); m3dClose(); renderMat(); toast('Schematic loaded');
+    const got = await Promise.all(files.map(matRead)), old = add && MAT ? MAT : null;
+    const sum = new Map(old ? old.items : []);
+    for (const r of got) for (const [id, n] of r.items) sum.set(id, (sum.get(id) || 0) + n);
+    const items = [...sum].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])), was = new Map(old ? old.items : []);
+    const have = { ...(old && old.have) }, part = { ...(old && old.part) };
+    for (const [id, n] of items) if (have[id] && n > was.get(id)) { delete have[id]; part[id] = was.get(id); }   // ticked, but now more is needed: orange
+    const bufs = (old ? await matStored() : []).concat(got.map(r => r.buf));
+    MAT = { name: (old ? [old.name] : []).concat(got.map(r => r.name)).join(' + '), file: (old ? [old.file] : []).concat(got.map(r => r.file)).join(', '), items, have, part };
+    MATG = old ? null : matJoin(got.map(r => r.grid));
+    matBefore = []; $('matUndo').disabled = true; matSave(); matKeep(bufs); m3dClose(); renderMat();
+    toast(old ? 'Schematic added' : 'Schematic loaded');
   }
   catch (err) { console.error(err); toast('This file could not be read as a schematic.', 'bad'); }
 }
-$('matFile').onchange = e => { matLoad(e.target.files[0]); e.target.value = ''; };
+$('matFile').onchange = e => { matLoad(e.target.files); e.target.value = ''; };
+$('matAddFile').onchange = e => { matLoad(e.target.files, true); e.target.value = ''; };
+$('matAdd').onclick = () => $('matAddFile').click();
 const dz = $('matDrop');
 dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
 dz.addEventListener('dragleave', () => dz.classList.remove('over'));
-dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('over'); matLoad(e.dataTransfer.files[0]); });
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('over'); matLoad(e.dataTransfer.files); });
 $('matFind').oninput = renderMat;
 $('matHide').onchange = renderMat;
 $('matAll').onclick = () => { if (MAT) matSet(Object.fromEntries(MAT.items.map(([id]) => [id, 1])), true); };

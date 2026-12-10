@@ -4,10 +4,12 @@
     python3 build.py              -> ../index.html (next to this folder, ready for GitHub Pages)
     python3 build.py out.html     -> another file
 
-The page is one self-contained file: page.html with style.css (+ theme-mc.css, the Minecraft look), js/*.js (in name order),
-icons.js, worker.js (the search engine, run as a Web Worker) and wasm/finder.wasm put inside it.
+The page is index.html (page.html with style.css + theme-mc.css, js/*.js in name order, icons.js and worker.js, the
+search engine run as a Web Worker) and, next to it, the parts the browser keeps between versions:
+  gen.js        the world generator, wasm/finder.wasm gzipped (the page unzips it)
+  lang/<code>.js  the texts of each language (made by i18n/build_js.py), only the one in use is loaded
 """
-import base64, glob, gzip, os, sys
+import base64, glob, gzip, hashlib, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 def read(p): return open(os.path.join(HERE, p), encoding='utf-8').read()
@@ -20,17 +22,27 @@ def build(out, raw_wasm=False):
         assert '</script' not in text, name + ' must not contain </script'
     wasm = open(os.path.join(HERE, 'wasm', 'finder.wasm'), 'rb').read()
     if not raw_wasm: wasm = gzip.compress(wasm, 9, mtime=0)   # the page unzips it (DecompressionStream)
-    for marker, text in (('/*STYLE*/', read('style.css') + '\n' + read('theme-mc.css')), ('/*SCRIPT*/', js), ('/*WORKER*/', worker), ('/*ICONS*/', icons),
-                         ('__WASM_B64__', base64.b64encode(wasm).decode())):
+    for marker, text in (('/*STYLE*/', read('style.css') + '\n' + read('theme-mc.css')), ('/*SCRIPT*/', js), ('/*WORKER*/', worker), ('/*ICONS*/', icons)):
         assert page.count(marker) == 1, marker
         page = page.replace(marker, text)
+    # the parts kept apart, named with a version so a browser fetches them again only when they change
+    outdir = os.path.dirname(os.path.abspath(out))
+    gen = 'var WASM_B64 = "' + base64.b64encode(wasm).decode() + '";\n'
+    packs = {os.path.basename(p): read(os.path.relpath(p, HERE)) for p in sorted(glob.glob(os.path.join(HERE, 'lang', '*.js')))}
+    assert packs, 'lang/*.js missing: run i18n/build_js.py'
+    open(os.path.join(outdir, 'gen.js'), 'w', encoding='utf-8').write(gen)
+    os.makedirs(os.path.join(outdir, 'lang'), exist_ok=True)
+    for name, text in packs.items(): open(os.path.join(outdir, 'lang', name), 'w', encoding='utf-8').write(text)
+    for marker, text in (('__GEN_V__', gen), ('__LANG_V__', ''.join(packs.values()))):
+        assert page.count(marker) >= 1, marker
+        page = page.replace(marker, hashlib.md5(text.encode()).hexdigest()[:10])
     head = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n')
     cut = page.index('</style>') + len('</style>')
     html = (head + page[:cut] + '\n<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)} '
             'body{margin:0} img{max-width:100%}</style>\n</head>\n<body>\n' + page[cut:] + '\n</body>\n</html>\n')
     open(out, 'w', encoding='utf-8').write(html)
-    print(f'{out}: {len(html.encode()):,} bytes')
+    print(f'{out}: {len(html.encode()):,} bytes, gen.js {len(gen):,}, lang/ {sum(len(t.encode()) for t in packs.values()):,}')
 
 if __name__ == '__main__':
     args = [a for a in sys.argv[1:] if not a.startswith('--')]

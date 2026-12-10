@@ -6,14 +6,29 @@ let MATG = null;   // the open schematic's blocks: { pal, X, Y, Z, S, n }
 function matDb() {
   return new Promise((ok, bad) => { const r = indexedDB.open('basescout-schematic', 1); r.onupgradeneeded = () => r.result.createObjectStore('files'); r.onsuccess = () => ok(r.result); r.onerror = () => bad(r.error); });
 }
-async function matKeep(buf) {   // null: forget it
-  try { const db = await matDb(), t = db.transaction('files', 'readwrite'); buf ? t.objectStore('files').put(buf, 'schematic') : t.objectStore('files').delete('schematic'); } catch (e) { console.error(e); }
+async function matKeep(bufs) {   // the open schematics' files (null: forget them)
+  try { const db = await matDb(), t = db.transaction('files', 'readwrite'); bufs ? t.objectStore('files').put(bufs, 'schematic') : t.objectStore('files').delete('schematic'); } catch (e) { console.error(e); }
+}
+async function matStored() {   // an array of files (one file alone: kept by older versions)
+  const db = await matDb(), v = await new Promise((ok, bad) => { const r = db.transaction('files').objectStore('files').get('schematic'); r.onsuccess = () => ok(r.result); r.onerror = () => bad(r.error); });
+  return !v ? [] : Array.isArray(v) ? v : [v];
 }
 async function matGridNow() {
   if (MATG) return MATG;
-  const db = await matDb(), buf = await new Promise((ok, bad) => { const r = db.transaction('files').objectStore('files').get('schematic'); r.onsuccess = () => ok(r.result); r.onerror = () => bad(r.error); });
-  if (!buf) return null;
-  return MATG = (await matParse(buf)).grid;
+  const bufs = await matStored();
+  if (!bufs.length) return null;
+  return MATG = matJoin(await Promise.all(bufs.map(async b => (await matParse(b)).grid)));
+}
+function matJoin(grids) {   // several schematics in a row along X, 4 blocks apart
+  if (grids.length === 1) return grids[0];
+  const G = matGrid(), pal = []; let x0 = 0;
+  for (const g of grids) {
+    let lx = Infinity, hx = -Infinity, ly = Infinity, lz = Infinity;
+    for (let i = 0; i < g.n; i++) { lx = Math.min(lx, g.X[i]); hx = Math.max(hx, g.X[i]); ly = Math.min(ly, g.Y[i]); lz = Math.min(lz, g.Z[i]); }
+    for (let i = 0; i < g.n; i++) G.add(g.X[i] - lx + x0, g.Y[i] - ly, g.Z[i] - lz, g.S[i] + pal.length);
+    pal.push(...g.pal); if (g.n) x0 += hx - lx + 5;
+  }
+  return G.done(pal);
 }
 
 // blocks not ticked yet are drawn like Litematica's ghost: see-through, light blue. Same atlas, its pixels paled and

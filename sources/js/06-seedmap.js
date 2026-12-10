@@ -215,6 +215,13 @@ $('gotoForm').onsubmit = e => {
 };
 $('goOrigin').onclick = () => goTo(0, 0);
 $('goSpawn').onclick = () => { if (xSpawn) goTo(xSpawn.x, xSpawn.z, 'World spawn'); else toast('Enter a seed first.'); };
+// a link to this seed, version, dimension and place (opened by js/10-boot.js)
+$('zlink').onclick = () => {
+  const s = $('seed').value.trim(); if (parseSeed(s) === null) { toast('Type a seed first.', 'bad'); return; }
+  const [x, z] = xMap.center(), d = devicePixelRatio || 1;
+  const q = new URLSearchParams({ seed: s, v: VER, dim: xDim, x: Math.round(x), z: Math.round(z), zoom: +(xMap.view.s / d).toPrecision(3) });
+  copy(location.href.split('#')[0] + '#' + q, 'Link copied');
+};
 $('zxz').setAttribute('aria-pressed', xCoords);
 $('zxz').onclick = () => {
   xCoords = !xCoords; $('zxz').setAttribute('aria-pressed', xCoords);

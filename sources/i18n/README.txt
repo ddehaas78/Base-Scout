@@ -13,4 +13,4 @@ Interface translations (js/11-i18n.js is made from these):
               to game.json, for the Materials tab: python3 mat_names.py <folder with the game's lang files>
   game.py     rebuilds game.json from the game's lang files put in a lang/ folder here (uses job_keys.json)
               (e.g. from https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/lang/fr_fr.json)
-  build_js.py writes ../js/11-i18n.js; then run ../build.py
+  build_js.py writes ../js/11-i18n.js and ../lang/<code>.js (one file per language); then run ../build.py

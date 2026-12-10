@@ -23,7 +23,7 @@ Please don't share the seed of a server that isn't yours.
 
 ## Change the code / Modifier le code
 
-The site is a single file, `index.html`, **built** from the files in `sources/`. Never edit `index.html` by hand.
+The site is `index.html` with `gen.js` and `lang/` next to it, all **built** from the files in `sources/`. Never edit them by hand.
 
 1. Fork the repo and clone it.
 2. Edit what you need in `sources/`:
@@ -35,7 +35,7 @@ The site is a single file, `index.html`, **built** from the files in `sources/`.
 3. If you add text to the page, add its translations to `sources/i18n/ui.py`, then run `python3 build_js.py` in `sources/i18n`.
 4. Rebuild the page: `python3 sources/build.py`, then open `index.html` in your browser and check your change.
 5. Add a line to the version table in `README.md`.
-6. Commit `sources/` **and** the rebuilt `index.html`, push, and open a pull request.
+6. Commit `sources/` **and** the rebuilt `index.html`, `gen.js` and `lang/`, push, and open a pull request.
 
 The README describes every file and how each feature works: read the part about what you're changing first.
 

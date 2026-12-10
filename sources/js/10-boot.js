@@ -1,6 +1,6 @@
 // ---------- misc ----------
-function copy(text) {
-  const done = () => toast(text.includes('\n') ? 'Copied the list. Paste it into seeds.txt.' : 'Copied ' + text);
+function copy(text, msg) {
+  const done = () => toast(msg || (text.includes('\n') ? 'Copied the list. Paste it into seeds.txt.' : 'Copied ' + text));
   const fb = () => { const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); done(); } catch { toast(text); } t.remove(); };
   try { navigator.clipboard.writeText(text).then(done, fb); } catch { fb(); }
 }
@@ -90,6 +90,17 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) saveS
   }
   renderTarget(); renderPalette();
 })();
+// opened from a shared link (the Seed map's link button): #seed=…&v=…&dim=…&x=…&z=…&zoom=…
+(function openLink() {
+  const h = new URLSearchParams(location.hash.slice(1)); if (!h.get('seed')) return;
+  $('seed').value = h.get('seed');
+  const v = h.get('v'); if (v && vAge(v) > 0) { VER = v; $('ver').value = v; try { localStorage.setItem('basescout.ver', v); } catch {} }
+  const d = +h.get('dim'); xDim = d === -1 || d === 1 ? d : 0; renderDimUI();
+  const x = +h.get('x'), z = +h.get('z'), s = +h.get('zoom') * (devicePixelRatio || 1);
+  if (isFinite(x) && isFinite(z) && s > 0) { xRestore = { x, z, s }; xFirst = false; }
+  try { localStorage.setItem('basescout.dim', xDim); localStorage.setItem('basescout.tab', 'map'); } catch {}
+  history.replaceState(null, '', location.pathname + location.search);   // from here on the page keeps its own state
+})();
 // the results come back once the generator is ready, as a paused search ("Search further" carries on)
 function applyRestoredResults() {
   applyRestoredThisSeed();
@@ -116,6 +127,7 @@ try {
   worker.onmessage = ev => onMsg(ev.data);
   worker.onerror = ev => { $('stext').textContent = 'The search engine failed to start. Reload the page.'; console.error(ev); };
   // the generator is stored gzipped (then base64) to keep the file small: unzip it, then hand it to the worker
+  if (typeof WASM_B64 === 'undefined') throw new Error('gen.js');   // gen.js (next to index.html) did not load
   if (typeof DecompressionStream === 'undefined') throw new Error('no DecompressionStream');
   const zipped = Uint8Array.from(atob(WASM_B64), c => c.charCodeAt(0));
   new Response(new Blob([zipped]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
@@ -134,5 +146,5 @@ try {
       worker.postMessage({ type: 'init', wasm: buf }, [buf]);
     })
     .catch(err => { console.error(err); $('stext').textContent = 'This browser could not unpack the search engine. Use a recent Chrome, Edge or Firefox.'; });
-} catch (err) { console.error(err); $('stext').textContent = 'This browser blocked the search engine. Try another browser.'; }
+} catch (err) { console.error(err); $('stext').textContent = err.message === 'gen.js' ? 'The world generator (gen.js) is missing: keep index.html, gen.js and the lang folder together.' : 'This browser blocked the search engine. Try another browser.'; }
 setSeedsSub(seedsSub);   // Find seeds: the last kind of search used

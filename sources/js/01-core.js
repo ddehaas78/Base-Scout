@@ -1,4 +1,4 @@
-const WASM_B64 = "__WASM_B64__";
+const LANG_V = '__LANG_V__';   // the version of lang/*.js (build.py): a new one is fetched only when they change
 const $ = id => document.getElementById(id);
 // interface size (--ui in style.css): the page is zoomed, so things drawn on the maps are scaled to match
 // CSS values are read many times per map frame: keep them until the next frame (theme or size may change after)

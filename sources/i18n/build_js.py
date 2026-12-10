@@ -9,8 +9,10 @@ js = r'''// ---------- interface language ----------
 // Game names (biomes, enchantments, items) come from the game's own language files; the rest is the site's text.
 const LANGS = [['en', 'English'], ['fr', 'Français'], ['es', 'Español'], ['de', 'Deutsch'], ['it', 'Italiano'], ['pt', 'Português'], ['pl', 'Polski'], ['nl', 'Nederlands']];
 const LI = { fr: 0, es: 1, de: 2, it: 3, pt: 4, pl: 5, nl: 6 };
-const I18N_UI = __UI__;
-const I18N_GAME = __GAME__;   // lowercase English game name -> official names
+// the chosen language's texts and game names (lowercase English name -> official name) come from lang/<code>.js, one
+// small file per language made by this script: the page loads the saved one before this runs (I18N_PACKS), others
+// the first time they are picked
+let I18N_UI = {}, I18N_GAME = {};
 const W = (...a) => a;   // [fr, es, de, it, pt, pl, nl]
 const WORDS = {
   here: W('ici', 'aquí', 'hier', 'qui', 'aqui', 'tutaj', 'hier'),
@@ -48,16 +50,16 @@ function tr(s) {
 }
 function trRaw(s) {
   const i = LI[uiLang], u = I18N_UI[s];
-  if (u) return u[i];
+  if (u) return u;
   const g = I18N_GAME[s.toLowerCase()];
-  if (g) return keepCase(s, g[i]);
+  if (g) return keepCase(s, g);
   let m;
   const w = k => WORDS[k][i];
-  if ((m = s.match(/^([\d,.]+) across$/))) return `${m[1]} ${I18N_UI.across[i]}`;
+  if ((m = s.match(/^([\d,.]+) across$/))) return `${m[1]} ${I18N_UI.across}`;
   if ((m = s.match(/^([\d,.]+) here$/))) return `${m[1]} ${w('here')}`;
-  if ((m = s.match(/^Roll (\d+)( \(the latest\))?$/))) return `${I18N_UI.Roll[i]} ${m[1]}${m[2] ? ` (${w('latest')})` : ''}`;
-  if ((m = s.match(/^roll (\d+)$/))) return `${I18N_UI.Roll[i].toLowerCase()} ${m[1]}`;
-  if ((m = s.match(/^Roll (\d+): (.+),$/))) return `${I18N_UI.Roll[i]} ${m[1]} : ${tr(m[2])},`;
+  if ((m = s.match(/^Roll (\d+)( \(the latest\))?$/))) return `${I18N_UI.Roll} ${m[1]}${m[2] ? ` (${w('latest')})` : ''}`;
+  if ((m = s.match(/^roll (\d+)$/))) return `${I18N_UI.Roll.toLowerCase()} ${m[1]}`;
+  if ((m = s.match(/^Roll (\d+): (.+),$/))) return `${I18N_UI.Roll} ${m[1]} : ${tr(m[2])},`;
   if ((m = s.match(/^Show ([\d,]+) more$/))) return w('showMore').replace('{n}', m[1]);
   if ((m = s.match(/^Shorter by ([\d,]+) blocks$/))) return w('shorter').replace('{n}', m[1]);
   if ((m = s.match(/^Ring (\d): blocks across$/))) return w('ring').replace('{n}', m[1]);
@@ -113,6 +115,14 @@ new MutationObserver(list => {
   }
 }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: I18N_ATTRS });
 function setUiLang(l) {
+  const P = self.I18N_PACKS || (self.I18N_PACKS = {});
+  if (l !== 'en' && !P[l]) {   // its file first
+    const sc = document.createElement('script'); sc.src = 'lang/' + l + '.js?v=' + LANG_V;
+    sc.onload = () => P[l] ? setUiLang(l) : sc.onerror();
+    sc.onerror = () => { toast('This language could not be loaded.', 'bad'); $('lang').value = uiLang; };
+    document.head.append(sc); return;
+  }
+  I18N_UI = l === 'en' ? {} : P[l].u; I18N_GAME = l === 'en' ? {} : P[l].g;
   uiLang = l; TR_CACHE.clear(); try { localStorage.setItem('basescout.lang', l); } catch {}
   document.documentElement.lang = l; $('lang').value = l;
   trTree(document.body);
@@ -121,8 +131,15 @@ $('lang').innerHTML = LANGS.map(([k, n]) => `<option value="${k}">${n}</option>`
 $('lang').onchange = () => setUiLang($('lang').value);
 // the Librarian keeps its own book names in English: this layer translates them with the game's names
 libLang = 'en';
-setUiLang(uiLang);
+{ const first = uiLang; uiLang = 'en'; setUiLang(first); }   // English until its texts are in
 '''
-js = js.replace('__UI__', json.dumps(UI, ensure_ascii=False, separators=(',',':'))).replace('__GAME__', json.dumps(G, ensure_ascii=False, separators=(',',':')))
-open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'js', '11-i18n.js'),'w').write(js)
+HERE = os.path.dirname(os.path.abspath(__file__))
+open(os.path.join(HERE, '..', 'js', '11-i18n.js'), 'w').write(js)
+# one file per language: ../lang/<code>.js (build.py puts them next to index.html)
+os.makedirs(os.path.join(HERE, '..', 'lang'), exist_ok=True)
+for i, code in enumerate(['fr', 'es', 'de', 'it', 'pt', 'pl', 'nl']):
+    pack = {'u': {k: v[i] for k, v in UI.items()}, 'g': {k: v[i] for k, v in G.items()}}
+    open(os.path.join(HERE, '..', 'lang', code + '.js'), 'w').write(
+        '// Base Scout: the ' + code + ' texts (made by sources/i18n/build_js.py)\n'
+        '(self.I18N_PACKS || (self.I18N_PACKS = {})).' + code + ' = ' + json.dumps(pack, ensure_ascii=False, separators=(',', ':')) + ';\n')
 print(len(js))

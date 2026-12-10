@@ -109,7 +109,7 @@
         <div class="maptitle" id="mtitle" hidden></div>
         <div class="zoomtools"><button type="button" id="fzin" aria-label="Zoom in">+</button><button type="button" id="fzout" aria-label="Zoom out">−</button><button type="button" id="fxz" class="fade" aria-pressed="true" title="Show X above and Z below each structure">XZ</button><button type="button" id="froute" class="fade route" aria-pressed="false" title="Route: click structures on the map to plan a path between them"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" shape-rendering="crispEdges"><path d="M3 12 L8 5 L13 10" fill="none" stroke="currentColor" stroke-width="2"/><rect x="1" y="10" width="4" height="4" fill="currentColor"/><rect x="6" y="3" width="4" height="4" fill="currentColor"/><rect x="11" y="8" width="4" height="4" fill="currentColor"/></svg></button></div>
         <div class="routebox" id="frouteSec" hidden>
-          <div class="rhead"><b>Route</b><span class="minibtns"><button type="button" id="frouteBest" title="Keeps the first stop and finds the shortest way through the others">Best order</button><button type="button" id="frouteCopy">Copy</button><button type="button" id="frouteClear">Clear</button></span></div>
+          <div class="rhead"><b>Route</b><span class="minibtns"><button type="button" id="frouteBest" title="Keeps the first stop and finds the shortest way through the others">Best order</button><button type="button" id="frouteCopy">Copy</button><button type="button" id="frouteMod" title="Copy this route as a code for the Base Scout Route mod: in game, type /route paste">Mod</button><button type="button" id="frouteClear">Clear</button></span></div>
           <div class="routelist" id="frouteList"></div>
           <p class="hint" id="frouteHint">Click structures on the map to add them to your route. Click one again to take it out.</p>
         </div>
@@ -159,7 +159,7 @@
           <div class="pinbox" id="pinbox"><p class="hint">Click the map to pick a point. Click a structure icon to pick that structure.</p></div>
         </div>
         <div class="sec" id="zrouteSec" hidden>
-          <h2>Route <span class="minibtns"><button type="button" id="zrouteBest" title="Keeps the first stop and finds the shortest way through the others">Best order</button><button type="button" id="zrouteDone" title="Marks every structure of the route as done (again to undo)">Done</button><button type="button" id="zrouteCopy">Copy</button><button type="button" id="zrouteClear">Clear</button></span></h2>
+          <h2>Route <span class="minibtns"><button type="button" id="zrouteBest" title="Keeps the first stop and finds the shortest way through the others">Best order</button><button type="button" id="zrouteDone" title="Marks every structure of the route as done (again to undo)">Done</button><button type="button" id="zrouteCopy">Copy</button><button type="button" id="zrouteMod" title="Copy this route as a code for the Base Scout Route mod: in game, type /route paste">Mod</button><button type="button" id="zrouteClear">Clear</button></span></h2>
           <div class="routelist" id="zrouteList"></div>
           <p class="hint" id="zrouteHint">Click structures on the map to add them to your route. Click one again to take it out.</p>
         </div>
@@ -178,7 +178,7 @@
       <div class="mapbox big">
         <canvas id="xmap" aria-label="Seed map"></canvas>
         <div class="maptitle" id="xdim">Overworld</div>
-        <div class="zoomtools"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button><button type="button" id="zxz" class="fade" aria-pressed="true" title="Show X above and Z below each structure">XZ</button><button type="button" id="zroute" class="fade route" aria-pressed="false" title="Route: click structures on the map to plan a path between them"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" shape-rendering="crispEdges"><path d="M3 12 L8 5 L13 10" fill="none" stroke="currentColor" stroke-width="2"/><rect x="1" y="10" width="4" height="4" fill="currentColor"/><rect x="6" y="3" width="4" height="4" fill="currentColor"/><rect x="11" y="8" width="4" height="4" fill="currentColor"/></svg></button></div>
+        <div class="zoomtools"><button type="button" id="zlink" class="fade" title="Copy a link to this seed and this place on the map (the seed is in the link)"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" shape-rendering="crispEdges"><path d="M2 7h2v2H2zM4 5h4v2H4zM4 9h4v2H4zM8 7h2v2H8z M6 7h4v2H6z M12 5h2v2h-2zM8 5h4v2H8zM8 9h4v2H8zM14 7h-2v2h2z" fill="currentColor"/></svg></button><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button><button type="button" id="zxz" class="fade" aria-pressed="true" title="Show X above and Z below each structure">XZ</button><button type="button" id="zroute" class="fade route" aria-pressed="false" title="Route: click structures on the map to plan a path between them"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" shape-rendering="crispEdges"><path d="M3 12 L8 5 L13 10" fill="none" stroke="currentColor" stroke-width="2"/><rect x="1" y="10" width="4" height="4" fill="currentColor"/><rect x="6" y="3" width="4" height="4" fill="currentColor"/><rect x="11" y="8" width="4" height="4" fill="currentColor"/></svg></button></div>
         <div class="mapnote" id="xnote" hidden></div>
         <div class="hud pick" id="xhud" hidden></div>
         <div class="hud mouse" id="xhov" hidden></div>
@@ -193,14 +193,15 @@
       <aside class="panel">
         <div class="sec">
           <h2>Schematic</h2>
-          <label class="matdrop" id="matDrop"><input type="file" id="matFile" accept=".litematic,.schem,.schematic,.nbt">
-            <b>Drop a schematic here</b><span>or click to pick one</span><small>.litematic · .schem · .schematic · .nbt</small></label>
+          <label class="matdrop" id="matDrop"><input type="file" id="matFile" accept=".litematic,.schem,.schematic,.nbt" multiple>
+            <b>Drop a schematic here</b><span>or click to pick one (several at once: their lists add up)</span><small>.litematic · .schem · .schematic · .nbt</small></label>
           <p class="hint">Everything you need to build it, as items: one door for its two halves, two slabs for a double slab, seeds for crops. Water, lava and air are left out. Your ticks are kept in this browser.</p>
         </div>
         <div class="sec" id="matTools">
           <label class="fld"><span>Search</span><input id="matFind" placeholder="Oak, glass…" autocomplete="off"></label>
           <label class="check"><input type="checkbox" id="matHide"> Hide what I have</label>
           <div class="minibtns"><button type="button" id="matAll">Tick all</button><button type="button" id="matNone">Untick all</button><button type="button" id="matCopy" title="Copy what's left to gather, as text">Copy what's left</button><button type="button" id="matUndo" title="Undo the last change to the ticks" disabled>Revert</button></div>
+          <button type="button" id="matAdd" class="mat3dbtn" title="Add another schematic's blocks to this list">Add a schematic</button><input type="file" id="matAddFile" accept=".litematic,.schem,.schematic,.nbt" multiple hidden>
           <button type="button" id="mat3dBtn" class="mat3dbtn">3D view</button>
         </div>
       </aside>
@@ -292,6 +293,10 @@
     <div class="planbody"><div class="sec" id="planMap"></div><div class="sec" id="planChests"></div></div>
   </div>
 </div>
+<script src="gen.js?v=__GEN_V__"></script>
+<script>   // the saved language's texts (lang/fr.js…) before the page's code runs, so it never shows in English first
+try { const l = localStorage.getItem('basescout.lang') || (navigator.language || '').slice(0, 2); if (/^(fr|es|de|it|pt|pl|nl)$/.test(l)) document.write('<script src="lang/' + l + '.js?v=__LANG_V__"><\/script>'); } catch {}
+</script>
 <script>
 /*ICONS*/
 </script>

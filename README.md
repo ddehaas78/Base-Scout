@@ -15,15 +15,23 @@ Everything runs in the browser. World generation comes from **cubiomes** (the C 
 
 | File | What it's for |
 |---|---|
-| `index.html` | The whole site. Open it directly in Chrome or Edge (double-click), or online with GitHub Pages. About 770 KB. |
+| `index.html` | The site. Open it directly in Chrome or Edge (double-click), or online with GitHub Pages. About 360 KB compressed. |
+| `gen.js` | The world generator (cubiomes in WebAssembly), kept apart so the browser keeps it between versions. About 220 KB compressed. |
+| `lang/` | The texts of each language (`fr.js`, `de.js`…): only the one in use is loaded. |
 | `seeds.txt` | The list of saved seeds. The site reads and writes it (see **Saved seeds**). |
 | `sources/` | The sources, to change the site (see **Changing the site**). Not needed to use it. |
 | `.gitignore` | For GitHub: `seeds.txt` (your seeds) is not uploaded, nor downloaded or temporary files (cubiomes, the game's language files, `__pycache__`). |
 | `.gitattributes` | For Git: keeps Unix line endings (LF) in every text file and never touches `finder.wasm`. |
 
-Put `index.html` and `seeds.txt` in the same folder.
+Keep `index.html`, `gen.js`, `lang/` and `seeds.txt` in the same folder.
 
 **On GitHub**: the repository can be published as is; `index.html` is at the root, so GitHub Pages opens it directly. `seeds.txt` is in `.gitignore` and stays on your computer: online, "Saved seeds" asks you to pick your local `seeds.txt` (Chrome / Edge).
+
+---
+
+## Route mod
+
+The **Mod** button of the Route panel copies the route as a code for **Base Scout Route**, a Fabric 26.3 mod kept in its own project (`BaseScout-Route`): in game, `/route paste` shows the next stop at the top of the screen and a line of particles leading to it. The code is `BSR1:` then base64 of `{"dim": 0 | -1 | 1, "stops": [[x, z, name], …]}` (names in the site's language).
 
 ---
 
@@ -214,15 +222,16 @@ Don't edit `index.html` (at the root) by hand: it is **generated**. Edit the fil
 
 ```
 cd sources
-python3 build.py          # writes ../index.html
+python3 build.py          # writes ../index.html, ../gen.js and ../lang/
 ```
 
 For a change, you only need to open the file concerned (not the whole site):
 
 | File | Role |
 |---|---|
-| `build.py` | Puts everything together into a single HTML file (the wasm is gzipped then base64-encoded; the page unzips it). |
-| `page.html` | The page's HTML template (header, tabs, panels), with the markers `/*STYLE*/`, `/*SCRIPT*/`, `/*WORKER*/`, `/*ICONS*/`, `__WASM_B64__`. |
+| `build.py` | Puts the page together into `index.html`, and writes next to it `gen.js` (the wasm, gzipped then base64-encoded; the page unzips it) and `lang/` (copied from `sources/lang/`). Their links carry a version (`?v=` + a hash of the file), so a browser fetches them again only when they change. |
+| `page.html` | The page's HTML template (header, tabs, panels), with the markers `/*STYLE*/`, `/*SCRIPT*/`, `/*WORKER*/`, `/*ICONS*/`, `__GEN_V__`, `__LANG_V__`. Before the code, it loads `gen.js` and the saved language's file (so the page never shows English first). |
+| `lang/*.js` | One file per language (UI texts + game names), made by `i18n/build_js.py`. |
 | `theme-mc.css` | The Minecraft style, added after style.css (game textures loaded from the mirror, Monocraft font). |
 | `style.css` | All the CSS (light/dark theme, layout that fits the window). |
 | `js/01-core.js` | Lists of structures, biomes, versions (`VERSIONS`, `SINCE`), shared functions. |
@@ -417,3 +426,4 @@ The script downloads cubiomes (commit `e61f905`, its latest version), applies th
 | v123 | Materials: the item's icon on the left of the "how many do you have" window |
 | v124 | Materials 3D: "Whole build" button at the bottom left shows every block solid, as if all gathered (press again to go back); the button turns green while on |
 | v125 | Seed map: tiles still waiting when the map moved are no longer dropped (parts of the map could stay blurry until the next move); unused code removed |
+| v126 | Seed map: a link button copies a link to the seed, version, dimension and place (opening it brings you there). Materials: most left to gather first, several schematics at once (their lists add up; Add a schematic adds to the open one; side by side in 3D). The page is lighter: the world generator is in `gen.js` and each language in `lang/` (only the one in use is loaded), both kept by the browser between versions. Phones: the tabs fit the screen, the Spot finder controls no longer cover the top. Route: **Mod** copies a code for the new **Base Scout Route** mod (Fabric 26.3, its own project) |

@@ -52,7 +52,7 @@ function makeRoute(cfg) {
     el('').setAttribute('aria-pressed', R.on);
     el('Sec').hidden = !R.on && !list.length;
     el('Hint').hidden = list.length > 1;
-    el('Best').disabled = list.length < 4; el('Copy').disabled = !list.length; el('Clear').disabled = !list.length;
+    el('Best').disabled = list.length < 4; el('Copy').disabled = !list.length; el('Mod').disabled = !list.length; el('Clear').disabled = !list.length;
     if (el('Done')) { const st = list.filter(p => p.key); el('Done').disabled = !st.length; el('Done').setAttribute('aria-pressed', st.length > 0 && st.every(p => isDone(p.key, p))); }
     const icon = p => p.key && ICONS[p.key] ? `<img class="ico" alt="" src="${ICONS[p.key].url}">` : '<span class="rdot"></span>';
     el('List').innerHTML = list.map((p, i) => `<div class="rstop" data-i="${i}" title="Show it on the map">
@@ -88,6 +88,14 @@ function makeRoute(cfg) {
   el('Copy').onclick = () => {
     const list = R.stops();
     copy(list.map((p, i) => `${i + 1}. ${p.name}: ${p.x} ~ ${p.z}`).join('\n') + (list.length > 1 ? `\nTotal: ${fmt(routeLen(list))} blocks` : ''));
+  };
+  // the route as a code for the Base Scout Route mod (its own project, BaseScout-Route): BSR1: then base64 of
+  // {"dim": 0 | -1 | 1, "stops": [[x, z, name], …]}, names in the site's language. In game: /route paste
+  el('Mod').onclick = () => {
+    const list = R.stops(); if (!list.length) return;
+    const bytes = new TextEncoder().encode(JSON.stringify({ dim: cfg.dim(), stops: list.map(p => [p.x, p.z, tr(p.name)]) }));
+    let bin = ''; for (const c of bytes) bin += String.fromCharCode(c);
+    copy('BSR1:' + btoa(bin), 'Mod code copied. In game: /route paste');
   };
   // the line, the stop numbers and the length of each leg, drawn over the map
   const draw = M.draw;
