@@ -144,7 +144,6 @@ function jobOfferHtml(o, pool) {
   if (o.stew !== undefined) extra = `<span class="jx">${escH(t[6][1][o.stew][0])}</span>`;
   return `<span class="offer joffer${o.ench ? ' book' : ''}" title="${escH(jItem(main)[1])}"><span class="jt">${giveSide}<span class="ar">→</span>${getSide}</span><span class="jn">${escH(jItem(main)[1])}</span>${extra}</span>`;
 }
-const jobWanted = o => o.book !== undefined && libIsWanted(libCode(o.book, o.level), o.p);
 
 
 // ---- the job picker (top of the Villager tab) ----

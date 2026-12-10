@@ -453,11 +453,9 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .matrow .slot img.mi { width: 52px; height: 52px; image-rendering: auto; }   /* drawn like the game's inventory */
 
 /* Materials: the schematic in 3D */
-.mattop { display: flex; align-items: center; gap: 12px; }
-.mattop h2 { flex: 1; min-width: 0; margin: 0; color: #fff; font-size: 18px; }
 #mat3dBtn.on { color: #ffff55; }
 .mat3d { position: relative; height: min(62vh, 640px); background: #0b0d10; border: 2px solid #000; }
-.m3dall { position: absolute; left: 8px; bottom: 8px; z-index: 2; } .m3dall.on { color: #ffff55; }
+.m3dall { position: absolute; left: 8px; bottom: 8px; z-index: 2; } #mat3d button.m3dall.on { color: #ffff55 !important; background: linear-gradient(#4ca63a, #3c8527) !important; box-shadow: inset 2px 2px 0 rgba(0,0,0,.45), inset -2px -2px 0 rgba(255,255,255,.22) !important; }   /* pressed in */
 .mat3dbtn { display: block; width: 100%; margin-top: 8px; }
 .mat3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
 .p3dkeys { position: absolute; top: 6px; left: 8px; right: 8px; margin: 0; pointer-events: none; font: 11px var(--mc); color: #bbb; text-shadow: 1px 1px 0 #000; }

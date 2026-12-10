@@ -45,6 +45,7 @@ function MapView(o) {
     const span = Math.max(x1 - x0, z1 - z0), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
     const S = SCALES.find(q => span <= SCALE_SPAN[q]) || 256, dim = o.dim ? o.dim() : 0;
     const keys = o.keys(S, span), sig = keys.join(',') + '|' + JSON.stringify(o.ver()) + '|' + dim, ver = o.ver();
+    for (const j of M.queue) M.tiles.delete(j.key);   // tiles waiting their turn: planned again below if still wanted
     const jobs = [];
     const plan = (sc, pad, first) => {   // the tiles of this scale over the screen (and a margin), nearest to the middle first
       const tw = TILE * sc, list = [];
@@ -64,7 +65,6 @@ function MapView(o) {
     jobs.push(...plan(S, span * 0.15, false));
     jobs.sort((a, b) => a.d - b.d);
     for (const j of jobs) M.tiles.set(j.key, 'queued');
-    for (const j of M.queue) if (!jobs.includes(j)) M.tiles.delete(j.key);   // tiles no longer wanted: dropped before they start
     M.queue = jobs;
     mapPump();
   };

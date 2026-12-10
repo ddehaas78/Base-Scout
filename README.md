@@ -415,4 +415,5 @@ The script downloads cubiomes (commit `e61f905`, its latest version), applies th
 | v121 | Materials: double-click an item to enter how many you already have; partly gathered items show in orange with what is left |
 | v122 | Materials: enter what you have as stacks + blocks; a double-click no longer ticks and unticks the item; ticking an orange item clears its count |
 | v123 | Materials: the item's icon on the left of the "how many do you have" window |
-| v124 | Materials 3D: "Whole build" button at the bottom left shows every block solid, as if all gathered (press again to go back) |
+| v124 | Materials 3D: "Whole build" button at the bottom left shows every block solid, as if all gathered (press again to go back); the button turns green while on |
+| v125 | Seed map: tiles still waiting when the map moved are no longer dropped (parts of the map could stay blurry until the next move); unused code removed |
