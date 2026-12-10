@@ -89,13 +89,17 @@ function makeRoute(cfg) {
     const list = R.stops();
     copy(list.map((p, i) => `${i + 1}. ${p.name}: ${p.x} ~ ${p.z}`).join('\n') + (list.length > 1 ? `\nTotal: ${fmt(routeLen(list))} blocks` : ''));
   };
-  // the route as a code for the Base Scout Route mod (its own project, BaseScout-Route): BSR1: then base64 of
-  // {"dim": 0 | -1 | 1, "stops": [[x, z, name], …]}, names in the site's language. In game: /route paste
+  // the route for the Base Scout Route mod (its own project, BaseScout-Route): the whole command, short enough for the
+  // game's chat (256 characters): /route paste B2 + o / n / e (dimension) + ':' + x,z,key;… (base 36). A longer route:
+  // BSR1: then base64 of {"dim": 0 | -1 | 1, "stops": [[x, z, name], …]}, read from the clipboard by /route paste alone
   el('Mod').onclick = () => {
     const list = R.stops(); if (!list.length) return;
+    const b36 = n => Math.round(n).toString(36);
+    const cmd = '/route paste B2' + 'one'[[0, -1, 1].indexOf(cfg.dim())] + ':' + list.map(p => b36(p.x) + ',' + b36(p.z) + (p.key ? ',' + p.key : '')).join(';');
+    if (cmd.length <= 256) { copy(cmd, 'Copied. In game: open the chat, Ctrl+V, Enter'); return; }
     const bytes = new TextEncoder().encode(JSON.stringify({ dim: cfg.dim(), stops: list.map(p => [p.x, p.z, tr(p.name)]) }));
     let bin = ''; for (const c of bytes) bin += String.fromCharCode(c);
-    copy('BSR1:' + btoa(bin), 'Mod code copied. In game: /route paste');
+    copy('BSR1:' + btoa(bin), 'Route too long for the chat: copied. In game, type /route paste alone');
   };
   // the line, the stop numbers and the length of each leg, drawn over the map
   const draw = M.draw;

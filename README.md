@@ -31,7 +31,7 @@ Keep `index.html`, `gen.js`, `lang/` and `seeds.txt` in the same folder.
 
 ## Route mod
 
-The **Mod** button of the Route panel copies the route as a code for **Base Scout Route**, a Fabric 26.3 mod kept in its own project (`BaseScout-Route`): in game, `/route paste` shows the next stop at the top of the screen and a line of particles leading to it. The code is `BSR1:` then base64 of `{"dim": 0 | -1 | 1, "stops": [[x, z, name], …]}` (names in the site's language).
+The **Mod** button of the Route panel copies the route for **Base Scout Route**, a Fabric 26.3 mod kept in its own project (`BaseScout-Route`): in game, paste it in the chat (Ctrl+V, Enter) and the next stop shows at the top of the screen with a line of particles leading to it. What is copied is the whole command `/route paste B2…`: `B2`, then `o` / `n` / `e` for the dimension, `:` and each stop `x,z,key` (base 36, the structure's key), short enough for the game's chat (256 characters). A longer route is copied as `BSR1:` then base64 of `{"dim": 0 | -1 | 1, "stops": [[x, z, name], …]}`, read by `/route paste` alone from the clipboard.
 
 ---
 
@@ -427,3 +427,4 @@ The script downloads cubiomes (commit `e61f905`, its latest version), applies th
 | v124 | Materials 3D: "Whole build" button at the bottom left shows every block solid, as if all gathered (press again to go back); the button turns green while on |
 | v125 | Seed map: tiles still waiting when the map moved are no longer dropped (parts of the map could stay blurry until the next move); unused code removed |
 | v126 | Seed map: a link button copies a link to the seed, version, dimension and place (opening it brings you there). Materials: most left to gather first, several schematics at once (their lists add up; Add a schematic adds to the open one; side by side in 3D). The page is lighter: the world generator is in `gen.js` and each language in `lang/` (only the one in use is loaded), both kept by the browser between versions. Phones: the tabs fit the screen, the Spot finder controls no longer cover the top. Route: **Mod** copies a code for the new **Base Scout Route** mod (Fabric 26.3, its own project) |
+| v127 | Route: **Mod** copies the whole command for the Base Scout Route mod (1.1.0), short enough for the game's chat: open the chat, Ctrl+V, Enter. A route too long for it (about 16 stops) is copied as the long code, for `/route paste` alone |
