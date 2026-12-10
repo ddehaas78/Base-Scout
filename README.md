@@ -325,6 +325,7 @@ The script downloads cubiomes (commit `e61f905`, its latest version), applies th
 
 | Version | Added |
 |---|---|
+| v137 | Memory: the world generator's engines (one for searches, up to 3 for the maps, up to 4 more for Find seeds) no longer reserve 64 MB each at start: they start at about 2 MB and grow only when a job needs it (a map engine stays near 2 MB, the search one about 26 MB after a search), so a few hundred MB less on Windows, where reserved memory counts. Map tiles keep their picture as an ImageBitmap (not a canvas each) and their biomes on one byte per cell instead of four. Same results: map tiles, Spot finder and Nearest compared with v136 |
 | v136 | Seed map: the relief now costs nearly nothing: the heights come out of the same pass as the biomes, which worked out the terrain depth anyway and threw it away (a map tile: 57 → 47 ms; 46 ms without relief). Same biomes, checked on 5.3 million cells (9 versions, 3 seeds, 4 zoom levels). wasm: `gen_rows_relief` replaces `approx_heights` |
 | v135 | Seed map: **Relief** and **Slime chunks** are now buttons on the map, under XZ (a mountain and a slime, yellow when on), instead of tick boxes under Show on map |
 | v134 | Seed map, lighter: the relief computes the height every other cell and fills in between (a map tile with relief: 95 → 57 ms; 38 ms without); the slime chunks' picture is only made again when the chunks on screen change (2.6 → 0.6 ms per frame while moving, nothing when still) |

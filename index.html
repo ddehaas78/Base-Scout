@@ -1922,7 +1922,7 @@ if (typeof module !== 'undefined') module.exports = { _E: () => E, BIOME_IDS, ch
     <div class="planbody"><div class="sec" id="planMap"></div><div class="sec" id="planChests"></div></div>
   </div>
 </div>
-<script src="gen.js?v=4e59dc4865"></script>
+<script src="gen.js?v=0a4272426b"></script>
 <script>   // the saved language's texts (lang/fr.js…) before the page's code runs, so it never shows in English first
 try { const l = localStorage.getItem('basescout.lang') || (navigator.language || '').slice(0, 2); if (/^(fr|es|de|it|pt|pl|nl)$/.test(l)) document.write('<script src="lang/' + l + '.js?v=fd218e9e0d"><\/script>'); } catch {}
 </script>
@@ -3151,7 +3151,8 @@ function MapView(o) {
   const cv = o.canvas, ctx = cv.getContext('2d');
   const M = { name: o.name, cv, ctx, layers: [], structs: {}, view: { s: 0.25, ox: 0, oy: 0 }, gen: 0, n: 0, tiles: new Map(), queue: [], active: () => o.active() };
   maps[o.name] = M;
-  M.reset = () => { M.layers = []; M.structs = {}; M.gen++; M.tiles.clear(); M.queue = []; };
+  const free = L => { if (L.img && L.img.close) L.img.close(); L.img = null; };   // a tile's picture is let go at once
+  M.reset = () => { M.layers.forEach(free); M.layers = []; M.structs = {}; M.gen++; M.tiles.clear(); M.queue = []; };
   M.size = () => {
     const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1;
     const w = Math.max(1, Math.round(r.width * d)), h = Math.max(1, Math.round(r.height * d));
@@ -3202,18 +3203,19 @@ function MapView(o) {
     const parts = String(m.tag).split(':'), gen = +parts[1], wi = +parts[parts.length - 1], key = parts.slice(2, -1).join(':');
     if (!(wi < 0 && MAPQ.ready)) MAPQ.free.push(wi);
     if (gen === M.gen) {
-      const c = document.createElement('canvas'); c.width = m.W; c.height = m.H;
-      const g = c.getContext('2d'), d = g.createImageData(m.W, m.H);
-      const lut = paletteFor32(m.dim || 0), px = new Uint32Array(d.data.buffer), grid = m.grid;
-      for (let k = 0, n = m.W * m.H; k < n; k++) { const b = grid[k]; px[k] = lut[b < 0 ? 256 : b]; }
+      // the tile's picture as an ImageBitmap (lighter than a canvas each: hundreds of tiles are kept), and its biomes
+      // one byte each (ids are under 255; 255 is the End's void)
+      const d = new ImageData(m.W, m.H);
+      const lut = paletteFor32(m.dim || 0), px = new Uint32Array(d.data.buffer), grid = m.grid, small = new Uint8Array(m.W * m.H);
+      for (let k = 0, n = m.W * m.H; k < n; k++) { const b = grid[k]; px[k] = lut[b < 0 ? 256 : b]; small[k] = b < 0 ? 255 : b; }
       if (m.hgt) shadeRelief(d.data, m.hgt, grid, m.W, m.H, m.scale);
-      g.putImageData(d, 0, 0);
-      const L = { scale: m.scale, cx0: m.cx0, cz0: m.cz0, W: m.W, H: m.H, grid: m.grid, img: c, sig: m.sig, n: ++M.n, key,
+      const L = { scale: m.scale, cx0: m.cx0, cz0: m.cz0, W: m.W, H: m.H, grid: small, img: null, sig: m.sig, n: ++M.n, key,
         bx0: m.cx0 * m.scale, bz0: m.cz0 * m.scale, bx1: (m.cx0 + m.W) * m.scale, bz1: (m.cz0 + m.H) * m.scale };
+      createImageBitmap(d).then(bm => { if (M.layers.includes(L)) { L.img = bm; M.changedDraw(); } else bm.close(); });
       M.layers.push(L); M.tiles.set(key, L);
       if (M.layers.length > 250) {   // forget the tiles seen longest ago
         const old = M.layers.slice().sort((a, b) => a.n - b.n).slice(0, M.layers.length - 250);
-        for (const o2 of old) { M.layers.splice(M.layers.indexOf(o2), 1); M.tiles.delete(o2.key); }
+        for (const o2 of old) { M.layers.splice(M.layers.indexOf(o2), 1); M.tiles.delete(o2.key); free(o2); }
       }
       M.layers.sort((a, b) => b.scale - a.scale || a.n - b.n);   // coarse first, fine on top
       for (const [k, list] of Object.entries(m.structs)) {
@@ -3230,7 +3232,7 @@ function MapView(o) {
     ctx.imageSmoothingEnabled = false;
     const [wx0, wz0] = M.toWorld(0, 0), [wx1, wz1] = M.toWorld(cv.width, cv.height);
     for (const L of M.layers) {
-      if (L.bx1 < wx0 || L.bx0 > wx1 || L.bz1 < wz0 || L.bz0 > wz1) continue;   // off screen
+      if (!L.img || L.bx1 < wx0 || L.bx0 > wx1 || L.bz1 < wz0 || L.bz0 > wz1) continue;   // picture not ready yet, or off screen
       const [ix, iy] = M.scr(L.bx0, L.bz0); ctx.drawImage(L.img, ix, iy, (L.bx1 - L.bx0) * M.view.s, (L.bz1 - L.bz0) * M.view.s);
     }
     o.overlay(M);
@@ -3240,7 +3242,7 @@ function MapView(o) {
     for (const c of M.layers) if (x >= c.bx0 && x < c.bx1 && z >= c.bz0 && z < c.bz1 && (!L || c.scale < L.scale)) L = c;
     if (!L) return null;
     const id = L.grid[(Math.floor(z / L.scale) - L.cz0) * L.W + (Math.floor(x / L.scale) - L.cx0)];
-    return id < 0 ? 'void' : names[id];
+    return id === 255 ? 'void' : names[id];
   };
   let viewT, frame = 0;   // pan and zoom events come faster than the screen: draw once per frame
   M.changedDraw = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; M.draw(); }); };

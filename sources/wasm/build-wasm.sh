@@ -11,7 +11,7 @@ if [ ! -d cubiomes ]; then
   (cd cubiomes && git checkout -q e61f90580cbdd883214a8054670dacae655e59c0 && git apply ../cubiomes-basescout.patch)
 fi
 "$W/bin/clang" --sysroot="$W/share/wasi-sysroot" --target=wasm32-wasi -O3 -D_WASI_EMULATED_PTHREAD \
-  -mexec-model=reactor -Wl,--strip-all -Wl,-z,stack-size=1048576 -Wl,--initial-memory=67108864 \
+  -mexec-model=reactor -Wl,--strip-all -Wl,-z,stack-size=1048576 \
   -Wl,--max-memory=1073741824 -Wno-everything wrap.c \
   cubiomes/generator.c cubiomes/finders.c cubiomes/util.c cubiomes/biomenoise.c cubiomes/biomes.c \
   cubiomes/layers.c cubiomes/noise.c cubiomes/quadbase.c \
