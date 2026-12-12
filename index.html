@@ -4212,13 +4212,19 @@ function makeRoute(cfg) {
   };
   // the route for the Base Scout Route mod (its own project, BaseScout-Route): the whole command, short enough for the
   // game's chat (256 characters): /route paste B2 + o / n / e (dimension) + ':' + x,z,key;… (base 36). A longer route:
-  // BSR1: then base64 of {"dim": 0 | -1 | 1, "stops": [[x, z, name], …]}, pasted in the window /route paste alone opens
+  // BSR1: then base64 of {"dim": 0 | -1 | 1, "stops": [[x, z, name], …]}, pasted in the window /route paste alone opens.
+  // A deep stop (ancient city, trial chambers) has the height to reach after it: x,z,key,y or [x, z, name, y] (mod 1.9.0;
+  // the mod before it reads the rest and leaves the height out): the floor of the structure's first piece
+  const yOf = p => {
+    if (p.key !== 'ancient' && p.key !== 'trial') return null;
+    try { const S = lootStructure(p.key, BigInt(cfg.seed()), p.x, p.z, VER, ''); return S && S.pieces && S.pieces[0] ? S.pieces[0].b0[1] + 1 : null; } catch { return null; }
+  };
   el('Mod').onclick = () => {
     const list = R.stops(); if (!list.length) return;
-    const b36 = n => Math.round(n).toString(36);
-    const cmd = '/route paste B2' + 'one'[[0, -1, 1].indexOf(cfg.dim())] + ':' + list.map(p => b36(p.x) + ',' + b36(p.z) + (p.key ? ',' + p.key : '')).join(';');
+    const b36 = n => Math.round(n).toString(36), ys = list.map(yOf);
+    const cmd = '/route paste B2' + 'one'[[0, -1, 1].indexOf(cfg.dim())] + ':' + list.map((p, i) => b36(p.x) + ',' + b36(p.z) + (p.key ? ',' + p.key + (ys[i] !== null ? ',' + b36(ys[i]) : '') : '')).join(';');
     if (cmd.length <= 256) { copy(cmd, 'Copied. In game: open the chat, Ctrl+V, Enter'); return; }
-    const bytes = new TextEncoder().encode(JSON.stringify({ dim: cfg.dim(), stops: list.map(p => [p.x, p.z, tr(p.name)]) }));
+    const bytes = new TextEncoder().encode(JSON.stringify({ dim: cfg.dim(), stops: list.map((p, i) => [p.x, p.z, tr(p.name)].concat(ys[i] !== null ? [ys[i]] : [])) }));
     let bin = ''; for (const c of bytes) bin += String.fromCharCode(c);
     copy('BSR1:' + btoa(bin), 'Long route: copied. In game, type /route paste, then paste it in the window (Ctrl+V)');
   };

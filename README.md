@@ -328,6 +328,7 @@ The script downloads cubiomes (commit `e61f905`, its latest version), applies th
 
 | Version | Added |
 |---|---|
+| v141 | Route › **Mod**: ancient cities and trial chambers carry the height to reach (the floor of the structure's first piece), for the Base Scout Route mod 1.9.0, which then counts them as reached only within 10 blocks in height too |
 | v140 | Seed map: cave biomes (Dripstone caves, Lush caves, Deep dark, Sulfur caves) in **Show on map › Biomes** (outlined where they are underground) and in **Nearest**; Show on map in 3 columns like the Spot finder; double chests (bastions, abandoned camps) shown as one large chest of 6 rows, like in the game |
 | v139 | Spot finder: **Ground** (any, flat, very flat) keeps only spots whose ground around the base is flat. Seed map: **Find loot** in Picked point (the 5 nearest chests holding an item). End ships: the chests window showed another city's chests (the plan was built from the ship's chunk, not its city's). Translations checked: about 130 texts that stayed in English are translated (structure notes, chest windows, saved seeds, crack, Villager, messages), structure and mob names follow the game's own words (its explorer maps and advancements, e.g. "Ancienne cité", "Pyramide du désert", "Mundo superior"), the game names follow its current language files, and two English words with two meanings no longer share one translation ("Close": the close-matches count showed "Fermer") |
 | v138 | Seed map: the relief is on by default (the mountain button turns it off, and the choice is kept) |
