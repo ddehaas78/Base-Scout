@@ -381,7 +381,7 @@ UI = {
 "Hide the structures you marked as done (right-click an icon, or the button in its chest window)": ["Cache les structures marquées comme faites (clic droit sur une icône, ou le bouton de sa fenêtre des coffres)", "Oculta las estructuras marcadas como hechas (clic derecho en un icono, o el botón de su ventana de cofres)"],
 "✓ Done": ["✓ Faite", "✓ Hecha"],
 "Click to undo": ["Clique pour annuler", "Haz clic para deshacer"],
-"Pick biomes: each one gets a yellow outline on the map. Click again to take it off.": ["Choisis des biomes : chacun est entouré en jaune sur la carte. Clique à nouveau pour l'enlever.", "Elige biomas: cada uno se rodea de amarillo en el mapa. Haz clic otra vez para quitarlo."],
+"Pick biomes: each one gets a red outline on the map. Click again to take it off.": ["Choisis des biomes : chacun est entouré en rouge sur la carte. Clique à nouveau pour l'enlever.", "Elige biomas: cada uno se rodea de rojo en el mapa. Haz clic otra vez para quitarlo."],
 "Pot": ["Vase", "Vasija"],
 "Path": ["Chemin", "Camino"],
 "Village center": ["Centre du village", "Centro de la aldea"],
