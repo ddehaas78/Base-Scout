@@ -13,7 +13,7 @@ const MAP_BIOME_IDS = {
 let showTab = 'structure', shownBiomes = new Set();
 try { shownBiomes = new Set(JSON.parse(localStorage.getItem('basescout.shownBiomes') || '[]')); } catch {}
 const mapBiomes = () => {
-  const l = (xDim === -1 ? NETHER_BIOMES : xDim === 0 ? BIOMES.filter(b => !b.cave) : []).filter(b => inVer(b.key));
+  const l = (xDim === -1 ? NETHER_BIOMES : xDim === 0 ? BIOMES : []).filter(b => inVer(b.key));
   if (xDim === 0) for (const e of MAP_EXTRA_BIOMES) { const i = l.findIndex(b => b.key === e.after); l.splice(i < 0 ? l.length : i + 1, 0, e); }
   return l;
 };
@@ -25,13 +25,19 @@ function renderShowTab() {
   if ($('doneHide')) $('doneHide').closest('.donebar').hidden = bio;
   if (!bio) return;
   const box = $('btoggles'); box.innerHTML = '';
-  let divided = false;
+  let divided = '';
   for (const b of mapBiomes()) {
-    if (b.minor && !divided) { divided = true; const d = document.createElement('div'); d.className = 'pdiv'; d.textContent = 'More biomes'; box.appendChild(d); }
+    const sect = b.cave ? 'Cave biomes · underground' : b.minor ? 'More biomes' : '';
+    if (sect && sect !== divided) { divided = sect; const d = document.createElement('div'); d.className = 'pdiv'; d.textContent = sect; box.appendChild(d); }
     const t = document.createElement('button'); t.type = 'button'; t.className = 'tog';
     t.setAttribute('aria-pressed', shownBiomes.has(b.key));
     t.innerHTML = chipHTML({ kind: 'biome', key: b.key });
-    t.onclick = () => { shownBiomes.has(b.key) ? shownBiomes.delete(b.key) : shownBiomes.add(b.key); try { localStorage.setItem('basescout.shownBiomes', JSON.stringify([...shownBiomes])); } catch {} renderShowTab(); xMap.draw(); };
+    t.onclick = () => {
+      const caveBefore = xMap.caveOn();
+      shownBiomes.has(b.key) ? shownBiomes.delete(b.key) : shownBiomes.add(b.key); try { localStorage.setItem('basescout.shownBiomes', JSON.stringify([...shownBiomes])); } catch {} renderShowTab();
+      if (caveBefore !== xMap.caveOn()) { xMap.reset(); xMap.request(); }   // fresh tiles, with (or without) what is underground
+      xMap.draw();
+    };
     box.appendChild(t);
   }
 }
@@ -48,8 +54,8 @@ function biomeTiles(M) {
   const scales = [...cover.keys()].sort((a, b) => a - b);
   const k = scales.find(s => cover.get(s) >= area * 0.9) ?? scales.reduce((a, b) => (cover.get(b) > cover.get(a) ? b : a));
   const tiles = seen.filter(L => L.scale === k);
-  const idAt = (cx, cz) => {   // a cell of this scale, in whichever tile has it (null: not loaded)
-    for (const L of tiles) { const i = cx - L.cx0, j = cz - L.cz0; if (i >= 0 && j >= 0 && i < L.W && j < L.grid.length / L.W) return L.grid[j * L.W + i]; }
+  const idAt = (cx, cz) => {   // a cell of this scale, in whichever tile has it (null: not loaded); cave bits from 256 up
+    for (const L of tiles) { const i = cx - L.cx0, j = cz - L.cz0; if (i >= 0 && j >= 0 && i < L.W && j < L.grid.length / L.W) return L.grid[j * L.W + i] | (L.cave ? L.cave[j * L.W + i] << 8 : 0); }
     return null;
   };
   return { k, tiles, idAt };
@@ -81,19 +87,20 @@ const coralChunk = (cx, cz) => {   // corals in this chunk (if it is warm ocean)
 function drawBiomeOutlines(M) {
   if (!shownBiomes.size || xDim === 1 || !M.layers.length) return;
   const keys = [...shownBiomes].filter(k => mapBiomes().some(b => b.key === k)), coral = keys.includes('coralreef');
-  const ids = new Set(keys.flatMap(k => MAP_BIOME_IDS[k] || []));
-  if (!ids.size && !coral) return;
+  const CAVE_BITS = { dripstone: 1, lush: 2, deepdark: 4, sulfur: 8 }, caveWant = keys.reduce((a, k) => a | (CAVE_BITS[k] || 0), 0) << 8;   // underground (cave bits, as idAt gives them)
+  const ids = new Set(keys.filter(k => !CAVE_BITS[k]).flatMap(k => MAP_BIOME_IDS[k] || []));
+  if (!ids.size && !coral && !caveWant) return;
   const T = biomeTiles(M); if (!T) return;
   const { k, tiles } = T;
   const idAt = T.idAt;
   // a cell is picked for its biome, or (coral reef) for being warm ocean in a chunk where corals grow: its middle's chunk
-  const isWant = (v, cx, cz) => ids.has(v) || (coral && v === 44 && coralChunk(Math.floor((cx * k + k / 2) / 16), Math.floor((cz * k + k / 2) / 16)));
+  const isWant = (v, cx, cz) => ids.has(v & 255) || (v & caveWant) || (coral && (v & 255) === 44 && coralChunk(Math.floor((cx * k + k / 2) / 16), Math.floor((cz * k + k / 2) / 16)));
   const { ctx } = M, d = drawScale(), fill = new Path2D(), edge = new Path2D();
   for (const L of tiles) {
     const H = L.grid.length / L.W;
     for (let j = 0; j < H; j++) for (let i = 0; i < L.W; i++) {
       const cx = L.cx0 + i, cz = L.cz0 + j;
-      if (!isWant(L.grid[j * L.W + i], cx, cz)) continue;
+      if (!isWant(L.grid[j * L.W + i] | (L.cave ? L.cave[j * L.W + i] << 8 : 0), cx, cz)) continue;
       const [x0, y0] = M.scr(cx * k, cz * k), [x1, y1] = M.scr((cx + 1) * k, (cz + 1) * k);
       if (x1 < 0 || y1 < 0 || x0 > M.cv.width || y0 > M.cv.height) continue;
       fill.rect(x0, y0, x1 - x0, y1 - y0);

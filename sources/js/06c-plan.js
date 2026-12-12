@@ -5,7 +5,7 @@ const LOOT_FROM = '1.21.6';   // chest contents are worked out from this version
 const texUrl = (path, k = 0) => `${TEX_SOURCES[k]}${path}.png`;
 const texBg = path => `background-image:url('${texUrl(path)}'),url('${texUrl(path, 1)}')`;   // second source if the first fails
 let planCur = null, planSel = 0, planHide = new Set();   // planHide: kinds of container left out by the filter ("Pot", "Dispenser"...)
-const TAB_SHORT = { Dispenser: 'Disp.', 'Secret chest': 'Secret', 'Ship chest': 'Ship' };   // shorter names in the list (3 a row)
+const TAB_SHORT = { Dispenser: 'Disp.', 'Secret chest': 'Secret', 'Ship chest': 'Ship', 'Large chest': 'Large' };   // shorter names in the list (3 a row)
 const planShown = (S, j) => !planHide.has(chestName(S, j));
 
 // desert pyramid from above, in its own directions (front with the two towers and the door at local z = 0)
@@ -120,7 +120,7 @@ function pvWire() {
   const up = () => { drag = null; v.classList.remove('grab'); };
   v.addEventListener('pointerup', up); v.addEventListener('pointercancel', up);
 }
-const chestName = (S, j) => { const c = S.chests[j]; return c.ship ? 'Ship chest' : c.cart ? 'Minecart' : c.disp ? 'Dispenser' : c.pot ? 'Pot' : c.barrel ? 'Barrel' : c.secret ? 'Secret chest' : 'Chest'; };
+const chestName = (S, j) => { const c = S.chests[j]; return c.ship ? 'Ship chest' : c.dbl ? 'Large chest' : c.cart ? 'Minecart' : c.disp ? 'Dispenser' : c.pot ? 'Pot' : c.barrel ? 'Barrel' : c.secret ? 'Secret chest' : 'Chest'; };
 const PLAN_INFO = {
   pyramid: ['Desert pyramid', "The 4 chests are in a hidden room about 12 blocks under the blue block in the middle of the floor. A pressure plate in that room sets off 9 TNT: don't step on it."],
   treasure: ['Buried treasure', 'One chest, buried at exactly these X and Z, usually a few blocks under the sand or gravel of a beach or the sea floor.'],

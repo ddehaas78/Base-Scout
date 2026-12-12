@@ -78,7 +78,8 @@ def template(name):
             jig.append([pos, o, bare(e.get('name', 'empty')), bare(e.get('target', 'empty')), bare(e.get('pool', 'empty')),
                         e.get('joint', ''), e.get('placement_priority', 0), e.get('selection_priority', 0)])
         elif bid in CONTAINERS:
-            cont.append([pos, bid, bare(e.get('LootTable', ''))])
+            half = (st.get('Properties') or st.get('properties') or {}).get('type', 'single')   # a double chest: its right half shows on top in the game
+            cont.append([pos, bid, bare(e.get('LootTable', ''))] + ([1 if half == 'right' else 2] if half != 'single' else []))
     key = lambda x: (x[0][1], x[0][0], x[0][2])   # the game's order for blocks with data: y, then x, then z
     jig.sort(key=key); cont.sort(key=key)
     return {'size': T['size'], 'jig': jig, 'cont': cont}

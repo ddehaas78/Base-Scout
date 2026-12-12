@@ -146,8 +146,8 @@ function jigContainers(ws, A, salt) {
   const list = [];
   A.pieces.forEach((pc, i) => {
     const els = pc.el.t === 'L' ? pc.el.els : [pc.el];
-    for (const e of els) if (e.t === 's') for (const [p, block, table] of e.tm.cont) {
-      const w = add3(turnPos(p, pc.rot), pc.pos); list.push({ x: w[0], y: w[1], z: w[2], block, table, piece: i });
+    for (const e of els) if (e.t === 's') for (const [p, block, table, half] of e.tm.cont) {
+      const w = add3(turnPos(p, pc.rot), pc.pos); list.push({ x: w[0], y: w[1], z: w[2], block, table, piece: i, half });
     }
   });
   // each chunk takes its own random numbers; its containers take the next ones, piece by piece, in this order
@@ -205,6 +205,6 @@ function jigPlanOf(kind, ws, A, conts) {
   const pieces = A.pieces.filter(p => p.el.t !== 'e' && (kind === 'camp' || p.el.t !== 'f') && !/\/(mobs|blocks|spawner|villagers|animals|iron_golem|cats|sheep|butcher_animals)\//.test(p.name || '')).map(p => ({ t: p.name || '', b0: [p.box[0], p.box[1], p.box[2]], b1: [p.box[3], p.box[4], p.box[5]], top: tops(p) }));
   const chests = conts.filter(c => c.table).map(c => ({ x: c.x, y: kind === 'camp' || kind === 'village' ? null : c.y, z: c.z, table: c.table, seed: c.seed, barrel: c.block === 'barrel',
     pot: c.block === 'decorated_pot', disp: c.block === 'dispenser', pi: c.piece, y3: c.y,
-    secret: /secret/.test(c.table), unsure: c.unsure, biome: c.biome }));
+    secret: /secret/.test(c.table), unsure: c.unsure, biome: c.biome, half: c.half }));
   return { pieces, chests };
 }

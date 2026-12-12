@@ -37,6 +37,7 @@ function MapView(o) {
   M.center = () => M.toWorld(cv.width / 2, cv.height / 2);
   M.fitTo = (x, z, half) => { const s = Math.min(cv.width, cv.height) / (2 * half); M.view = { s, ox: x - cv.width / 2 / s, oy: z - cv.height / 2 / s }; };
   M.centerOn = (x, z) => { M.view.ox = x - cv.width / 2 / M.view.s; M.view.oy = z - cv.height / 2 / M.view.s; };
+  M.caveOn = () => !!(o.cave && o.cave());
   M.span = () => Math.max(cv.width, cv.height) / M.view.s;
   M.request = () => {
     const seed = o.seed();
@@ -46,7 +47,8 @@ function MapView(o) {
     const span = Math.max(x1 - x0, z1 - z0), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
     const S = SCALES.find(q => span <= SCALE_SPAN[q]) || 256, dim = o.dim ? o.dim() : 0;
     const relief = !!(o.relief && o.relief());   // Seed map: terrain shading (asked with the tiles, so part of their key)
-    const keys = o.keys(S, span), sig = keys.join(',') + '|' + JSON.stringify(o.ver()) + '|' + dim + (relief ? '|r' : ''), ver = o.ver();
+    const cave = !!(o.cave && o.cave());   // Seed map: a cave biome is picked, so the tiles also bring what is underground
+    const keys = o.keys(S, span), sig = keys.join(',') + '|' + JSON.stringify(o.ver()) + '|' + dim + (relief ? '|r' : '') + (cave ? '|c' : ''), ver = o.ver();
     for (const j of M.queue) M.tiles.delete(j.key);   // tiles waiting their turn: planned again below if still wanted
     const jobs = [];
     const plan = (sc, pad, first) => {   // the tiles of this scale over the screen (and a margin), nearest to the middle first
@@ -57,7 +59,7 @@ function MapView(o) {
         if (M.tiles.has(key)) continue;
         const cx = (tx + 0.5) * tw, cz = (tz + 0.5) * tw;
         list.push({ key, d: Math.hypot(cx - mx, cz - mz) - (first ? 1e12 : 0), msg: { type: 'area', seed, ver, dim, tag: M.name + ':' + M.gen + ':' + key,
-          x: cx, z: cz, scale: sc, halfX: tw / 2, halfZ: tw / 2, keys, sig, relief } });
+          x: cx, z: cz, scale: sc, halfX: tw / 2, halfZ: tw / 2, keys, sig, relief, cave } });
       }
       return list;
     };
@@ -80,7 +82,7 @@ function MapView(o) {
       const lut = paletteFor32(m.dim || 0), px = new Uint32Array(d.data.buffer), grid = m.grid, small = new Uint8Array(m.W * m.H);
       for (let k = 0, n = m.W * m.H; k < n; k++) { const b = grid[k]; px[k] = lut[b < 0 ? 256 : b]; small[k] = b < 0 ? 255 : b; }
       if (m.hgt) shadeRelief(d.data, m.hgt, grid, m.W, m.H, m.scale);
-      const L = { scale: m.scale, cx0: m.cx0, cz0: m.cz0, W: m.W, H: m.H, grid: small, img: null, sig: m.sig, n: ++M.n, key,
+      const L = { scale: m.scale, cx0: m.cx0, cz0: m.cz0, W: m.W, H: m.H, grid: small, cave: m.cave || null, img: null, sig: m.sig, n: ++M.n, key,
         bx0: m.cx0 * m.scale, bz0: m.cz0 * m.scale, bx1: (m.cx0 + m.W) * m.scale, bz1: (m.cz0 + m.H) * m.scale };
       createImageBitmap(d).then(bm => { if (M.layers.includes(L)) { L.img = bm; M.changedDraw(); } else bm.close(); });
       M.layers.push(L); M.tiles.set(key, L);

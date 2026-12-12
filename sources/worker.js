@@ -119,6 +119,7 @@ function candidateBiomes(cand, TC, mi, ma, mj, mb, gx0, gz0, GW, GH) {
 }
 // Cave biomes are underground: look at 4 depths (blocks 16, -8, -32, -56) and count the biome if it is at any of them.
 const CAVE_KEYS = new Set(['dripstone', 'lush', 'deepdark', 'sulfur']), CAVE_Y = [4, -2, -8, -14];   // y in quarter blocks
+const CAVE_BIT = { 174: 1, 175: 2, 183: 4, 188: 8 };
 function caveGrids(scale, cx0, cz0, w, h) { return CAVE_Y.map(y => biomes(scale, cx0, cz0, w, h, y)); }
 function biomeMask(key, grid, caves) {   // caves: () => the cave grids, made only when a cave biome is asked for
   const ids = new Set(BIOME_IDS[key]), mask = new Uint8Array(grid.length);
@@ -368,10 +369,12 @@ function areaOverworld(msg) {
     E.dealloc(p); E.dealloc(q);
   }
   if (!grid) grid = biomes(S, cx0, cz0, W, H, msg.y);
+  let cave = null;   // Seed map with a cave biome picked: per cell, which cave biomes are under it (1 dripstone, 2 lush, 4 deep dark, 8 sulfur)
+  if (msg.cave) { cave = new Uint8Array(W * H); for (const g of caveGrids(S, cx0, cz0, W, H)) for (let k = 0; k < g.length; k++) cave[k] |= CAVE_BIT[g[k]] || 0; }
   const bx0 = cx0 * S, bz0 = cz0 * S, bx1 = bx0 + W * S, bz1 = bz0 + H * S;
   const structs = {};
   for (const k of (msg.keys || Object.keys(STRUCT_IDS))) structs[k] = structsIn(k, bx0, bz0, bx1, bz1);
-  return { type: 'area', dim: 0, tag: msg.tag, sig: msg.sig, x: msg.x, z: msg.z, scale: S, cx0, cz0, W, H, grid, structs, hgt };
+  return { type: 'area', dim: 0, tag: msg.tag, sig: msg.sig, x: msg.x, z: msg.z, scale: S, cx0, cz0, W, H, grid, structs, hgt, cave };
 }
 
 // ---- Nether and End maps (separate generators in the wasm, so a running search is never disturbed) ----

@@ -119,6 +119,8 @@ input:focus-visible, select:focus-visible { border-color: #fff !important; outli
 /* Add things: dark inventory, chips lined up in 3 even columns (structures and biomes) */
 .palette { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px !important;
   background: rgba(0,0,0,.45) !important; box-shadow: inset 2px 2px 0 #000, inset -2px -2px 0 #3a3a3a !important; }
+/* Seed map > Show on map: 3 columns with the same text as the Spot finder's chips, so the names fit */
+.toggles .tog { font: 500 11.5px var(--f-body) !important; padding: 4px 8px 4px 5px !important; gap: 5px !important; }
 .palette .pdiv { grid-column: 1 / -1; color: #a8a8a8 !important; margin: 4px 0 0; }
 .palette .chip { max-width: none !important; width: 100%; min-width: 0; box-sizing: border-box; justify-content: flex-start;
   background: #3a3a3a !important; box-shadow: inset 2px 2px 0 #1e1e1e, inset -2px -2px 0 #5c5c5c !important; }

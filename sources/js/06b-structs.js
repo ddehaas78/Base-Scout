@@ -404,12 +404,24 @@ function endCityChests(ws, list, salt) {
 }
 
 
+// a double chest (two halves side by side, js/06d-jigsaw.js): one chest of 6 rows, as the game opens it, top half first
+function joinDoubles(chests) {
+  const gone = new Set();
+  for (const a of chests) {
+    if (a.half !== 1 || !a.items) continue;
+    const b = chests.find(c => c.half === 2 && !gone.has(c) && c.items && c.pi === a.pi && c.y3 === a.y3 && Math.abs(c.x - a.x) + Math.abs(c.z - a.z) === 1);
+    if (!b) continue;
+    gone.add(b); a.dbl = true; const m = a.items.concat(b.items); m.slots = a.items.slots.concat(b.items.slots); a.items = m;
+    if (b.unsure) a.unsure = true;
+  }
+  return chests.filter(c => !gone.has(c));
+}
 // a structure's plan, or null when this version is not covered
 function lootStructure(key, ws, x, z, ver, biome, built) {   // built: a camp already put together (js/06d-jigsaw.js)
   ws = BigInt(ws); biome = String(biome || '').toLowerCase().replace(/ /g, '_');   // the map's name ("birch forest") → the game's id
   const minX = x & ~15, minZ = z & ~15, cx = x >> 4, cz = z >> 4;
   const roll = c => { c.items = lootRoll(c.table, ver, c.seed, c.biome || biome, c.disp ? 9 : c.pot ? 1 : 27); return c; };
-  const plan = o => { o.chests.forEach(roll); return Object.assign({ key, x, z, minX, minZ, pieces: [] }, o); };
+  const plan = o => { o.chests.forEach(roll); o.chests = joinDoubles(o.chests); return Object.assign({ key, x, z, minX, minZ, pieces: [] }, o); };
   const saltKey = key.startsWith('bas_') ? 'bastion' : key === 'endship' ? 'endcity' : key === 'mineshaft' && /badlands/.test(biome || '') ? 'mineshaft_mesa' : key;
   if (key === 'pyramid') return lootPyramid(ws, x, z, ver);
   if (typeof LOOT_MORE !== 'undefined' && LOOT_MORE[key]) { const o2 = LOOT_MORE[key](ws, x, z, ver, biome, built); return o2 && plan(o2); }   // js/06b2-structs2.js, js/06e-ancient.js

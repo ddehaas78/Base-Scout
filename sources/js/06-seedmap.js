@@ -20,6 +20,7 @@ const xMap = MapView({
   dim: () => xDim,
   ver: () => curVer(),
   relief: () => xRelief && xDim === 0,
+  cave: () => xDim === 0 && typeof shownBiomes !== 'undefined' && BIOMES.some(b => b.cave && shownBiomes.has(b.key)),
   active: () => curTab === 'map',
   keys: (S, span) => dimKeys().filter(k => shownKeys.has(k) && spanOK(k, span)).sort(),
   overlay: M => {
