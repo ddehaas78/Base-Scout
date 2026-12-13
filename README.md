@@ -328,6 +328,7 @@ The script downloads cubiomes (commit `e61f905`, its latest version), applies th
 
 | Version | Added |
 |---|---|
+| v143 | The repo is renamed to BaseScout: the site is now at https://ddehaas78.github.io/BaseScout/ (old links stop working; an installed app has to be installed again) |
 | v142 | Route › **Mod**: more stops carry the height to reach: strongholds (the floor of the stairs down), nether fortresses (the first bridge), bastions, ocean monuments (their middle, Y 50), End cities and End ships (from the End's ground). Not the structures the ground places (villages, temples…), nor mineshafts. An End ship needs to be added to the route again (from v142) to carry it |
 | v141 | Route › **Mod**: ancient cities and trial chambers carry the height to reach (the floor of the structure's first piece), for the Base Scout Route mod 1.9.0, which then counts them as reached only within 10 blocks in height too |
 | v140 | Seed map: cave biomes (Dripstone caves, Lush caves, Deep dark, Sulfur caves) in **Show on map › Biomes** (outlined where they are underground) and in **Nearest**; Show on map in 3 columns like the Spot finder; double chests (bastions, abandoned camps) shown as one large chest of 6 rows, like in the game |
