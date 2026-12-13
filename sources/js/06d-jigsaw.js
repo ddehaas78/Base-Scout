@@ -169,6 +169,16 @@ function exactBiomes(pts) {   // [[x, y, z]] → Promise of biome ids ('birch_fo
     (mapReady ? mapWorker : worker).postMessage({ type: 'pts', id, seed: String(seed), ver: curVer(), pts });
   });
 }
+// the End's ground (its top block's height) at some points, from the engine: an End city stands on the lowest of four
+let endReq = 0; const endWait = new Map();
+function endHeights(seed, pts) {   // [[x, z]] → Promise of heights, or null
+  return new Promise(res => {
+    if (seed === null || seed === undefined || !mapReady) return res(null);
+    const id = ++endReq; endWait.set(id, res);
+    mapWorker.postMessage({ type: 'endh', id, seed: String(seed), ver: curVer(), pts });
+  });
+}
+function onEndh(m) { const f = endWait.get(m.id); if (f) { endWait.delete(m.id); f(m.h); } }
 function onPts(m) { const f = ptsWait.get(m.id); if (f) { ptsWait.delete(m.id); f(m.ids.map(i => names && names[i] ? names[i].toLowerCase().replace(/ /g, '_') : null)); } }
 
 // the game takes a camp's biome at the ground; the ground's height isn't known here, but above it the biome is the

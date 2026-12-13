@@ -58,6 +58,14 @@ function orientBox(pos, off, size, f) {
   else { b0[0] += off[2] - size[2] + 1; b0[2] += off[0]; b1[0] += off[2]; b1[2] += off[0] + size[0] - 1; }
   return [b0, b1];
 }
+// StructurePiecesBuilder.moveBelowSeaLevel(63, -64, random, 10): how far the game moves a stronghold or a mineshaft down, once built
+function belowSea(list, r) {
+  let lo = Infinity, hi = -Infinity;
+  for (const p of list) { lo = Math.min(lo, p.b0[1], p.b1[1]); hi = Math.max(hi, p.b0[1], p.b1[1]); }
+  let j = hi - lo + 1 - 64 + 1;
+  if (j < 53) j += r.nextInt(53 - j);
+  return j - hi;
+}
 function strongholdPieces(ws, cx, cz, nmax = 2000) {
   for (let attempt = 0; ; attempt++) {
     const r = chunkRand(BigInt.asIntN(64, BigInt(ws) + BigInt(attempt)), cx, cz);
@@ -144,7 +152,11 @@ function strongholdPieces(ws, cx, cz, nmax = 2000) {
     E.list.push(start);
     grow(start);
     while (E.queue.length && !E.stopped) grow(E.queue.splice(r.nextInt(E.queue.length), 1)[0]);
-    if (E.portal) return E.list;
+    if (E.portal) {   // the pieces are drawn at 64: list.dy, how far the game moves them (after taking out, one by one, the ones still waiting: none grows now)
+      if (E.list.length < nmax) for (let n = E.queue.length; n > 0; n--) r.nextInt(n);
+      E.list.dy = belowSea(E.list, r);
+      return E.list;
+    }
   }
 }
 function strongholdChests(ws, list, salt) {

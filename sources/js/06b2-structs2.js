@@ -180,6 +180,11 @@ function fortressPieces(ws, cx, cz, nmax = 2000) {
   list.push(start); ntyp[0] = 1; last = 0;
   grow(start);
   while (queue.length && list.length < nmax) grow(queue.splice(r.nextInt(queue.length), 1)[0]);
+  // drawn at 64: list.dy, how far the game moves it (StructurePiecesBuilder.moveInsideHeights(random, 48, 70))
+  let lo = Infinity, hi = -Infinity;
+  for (const p of list) { lo = Math.min(lo, p.b0[1], p.b1[1]); hi = Math.max(hi, p.b0[1], p.b1[1]); }
+  const room = 70 - 48 + 1 - (hi - lo + 1);
+  list.dy = (room > 1 ? 48 + r.nextInt(room) : 48) - lo;
   return list;
 }
 LOOT_MORE.fortress = (ws, x, z, ver) => {
@@ -191,7 +196,7 @@ LOOT_MORE.fortress = (ws, x, z, ver) => {
     const [cx, cz] = [[bx + a, bz + b], [bx - b, bz + a], [bx - a, bz - b], [bx + b, bz - a]][p.rot];
     chests.push({ x: cx, z: cz, table: 'chests/nether_bridge', seed: chunkXoro(ws, cx, cz, salt).nextLongJ() });
   }
-  return { pieces: pieces.filter(p => p.t !== NF_END), chests };
+  return { pieces: Object.assign(pieces.filter(p => p.t !== NF_END), { dy: pieces.dy }), chests };
 };
 
 // ---- abandoned camp (26.3): a tent and a campsite, put together like the game does it (js/06d-jigsaw.js) ----

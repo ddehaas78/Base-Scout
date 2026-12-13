@@ -1947,6 +1947,11 @@ if (typeof self !== 'undefined' && typeof window === 'undefined' && typeof modul
         for (const [x, y, z] of m.pts) { E.gen_rows(4, x >> 2, z >> 2, 1, 0, 1, y >> 2, p); ids.push(new Int32Array(E.memory.buffer, p, 1)[0]); }
         E.dealloc(p); self.postMessage({ type: 'pts', id: m.id, ids });
       }
+      else if (m.type === 'endh') {   // the End's ground at some points: the top block's height
+        useSeed(m.seed, m.ver); E.set_seed_dim(1, BigInt(m.seed)); const p = E.alloc(4), h = [];
+        for (const [x, z] of m.pts) { E.end_height(x, z, 1, 1, 1, p); h.push(new Float32Array(E.memory.buffer, p, 1)[0]); }
+        E.dealloc(p); self.postMessage({ type: 'endh', id: m.id, h });
+      }
       else if (m.type === 'area') { const a = m.dim ? areaDim(m) : area(m); self.postMessage(a, a.hgt ? [a.grid.buffer, a.hgt.buffer] : [a.grid.buffer]); }
     } catch (err) { self.postMessage({ type: 'error', message: String(err && err.message || err) }); }
   };
@@ -4159,7 +4164,7 @@ function makeRoute(cfg) {
     if (near >= 0) list.splice(near, 1);   // a click on a stop takes it out
     else {
       const s = structAt(m, cfg.keys(), sx, sy, 18);
-      list.push(s ? { x: s.x, z: s.z, key: s.key, name: s.n ? (s.key === 'gateway' ? `Gateway ${s.n}` : `Exit of gateway ${s.n}`) : s.key === 'fossil' && s.deep ? 'Deep fossil' : s.name }
+      list.push(s ? { x: s.x, z: s.z, key: s.key, ...(s.key === 'endship' && s.cx !== undefined ? { city: [s.cx, s.cz] } : {}), name: s.n ? (s.key === 'gateway' ? `Gateway ${s.n}` : `Exit of gateway ${s.n}`) : s.key === 'fossil' && s.deep ? 'Deep fossil' : s.name }
         : { x, z, key: null, name: 'Point' });
     }
     save(); R.render(); m.draw();
@@ -4213,15 +4218,32 @@ function makeRoute(cfg) {
   // the route for the Base Scout Route mod (its own project, BaseScout-Route): the whole command, short enough for the
   // game's chat (256 characters): /route paste B2 + o / n / e (dimension) + ':' + x,z,key;… (base 36). A longer route:
   // BSR1: then base64 of {"dim": 0 | -1 | 1, "stops": [[x, z, name], …]}, pasted in the window /route paste alone opens.
-  // A deep stop (ancient city, trial chambers) has the height to reach after it: x,z,key,y or [x, z, name, y] (mod 1.9.0;
-  // the mod before it reads the rest and leaves the height out): the floor of the structure's first piece
-  const yOf = p => {
-    if (p.key !== 'ancient' && p.key !== 'trial') return null;
-    try { const S = lootStructure(p.key, BigInt(cfg.seed()), p.x, p.z, VER, ''); return S && S.pieces && S.pieces[0] ? S.pieces[0].b0[1] + 1 : null; } catch { return null; }
+  // A stop has the height to reach after it when the seed gives it: x,z,key,y or [x, z, name, y] (mod 1.9.0; the mod
+  // before it reads the rest and leaves the height out): the floor of the structure's first piece (ancient city, trial
+  // chambers, bastion, stronghold: its stairs down), a nether fortress's first bridge (its deck), an ocean monument's
+  // middle (it's always from 39 to 61), an End city's floor or its ship (the End's ground there, from the engine).
+  // Not the ones the ground places (villages, temples, mansions…: the ground's height isn't known here), nor mineshafts
+  // (the badlands ones stand on the ground)
+  const yOf = async p => {
+    try {
+      const k = p.key || '', ws = BigInt(cfg.seed());
+      if (k === 'monument') return 50;
+      if (k === 'endcity' || k === 'endship') {
+        const [x, z] = k === 'endship' ? p.city || [] : [p.x, p.z]; if (x === undefined) return null;   // a ship: its city (stops from v142)
+        const cx = x >> 4, cz = z >> 4, [i, j] = [[5, 5], [-5, 5], [-5, -5], [5, -5]][chunkRand(ws, cx, cz).nextInt(4)], kx = cx * 16 + 7, kz = cz * 16 + 7;
+        const h = await endHeights(cfg.seed(), [[kx, kz], [kx, kz + j], [kx + i, kz], [kx + i, kz + j]]); if (!h) return null;
+        const base = Math.floor(Math.min(...h));
+        if (k === 'endcity') return base + 1;
+        const s = endCityPieces(ws, cx, cz).find(q => q.t === EC_SHIP); return s ? base + Math.round((s.b0[1] + s.b1[1]) / 2) : null;
+      }
+      if (!['ancient', 'trial', 'stronghold', 'fortress'].includes(k) && !k.startsWith('bas_')) return null;
+      const S = lootStructure(k, ws, p.x, p.z, VER, ''), q = S && S.pieces && S.pieces[0];
+      return q ? q.b0[1] + (S.pieces.dy || 0) + (k === 'fortress' ? 5 : 1) : null;
+    } catch { return null; }
   };
-  el('Mod').onclick = () => {
+  el('Mod').onclick = async () => {
     const list = R.stops(); if (!list.length) return;
-    const b36 = n => Math.round(n).toString(36), ys = list.map(yOf);
+    const b36 = n => Math.round(n).toString(36), ys = await Promise.all(list.map(yOf));
     const cmd = '/route paste B2' + 'one'[[0, -1, 1].indexOf(cfg.dim())] + ':' + list.map((p, i) => b36(p.x) + ',' + b36(p.z) + (p.key ? ',' + p.key + (ys[i] !== null ? ',' + b36(ys[i]) : '') : '')).join(';');
     if (cmd.length <= 256) { copy(cmd, 'Copied. In game: open the chat, Ctrl+V, Enter'); return; }
     const bytes = new TextEncoder().encode(JSON.stringify({ dim: cfg.dim(), stops: list.map((p, i) => [p.x, p.z, tr(p.name)].concat(ys[i] !== null ? [ys[i]] : [])) }));
@@ -4337,6 +4359,14 @@ function orientBox(pos, off, size, f) {
   else { b0[0] += off[2] - size[2] + 1; b0[2] += off[0]; b1[0] += off[2]; b1[2] += off[0] + size[0] - 1; }
   return [b0, b1];
 }
+// StructurePiecesBuilder.moveBelowSeaLevel(63, -64, random, 10): how far the game moves a stronghold or a mineshaft down, once built
+function belowSea(list, r) {
+  let lo = Infinity, hi = -Infinity;
+  for (const p of list) { lo = Math.min(lo, p.b0[1], p.b1[1]); hi = Math.max(hi, p.b0[1], p.b1[1]); }
+  let j = hi - lo + 1 - 64 + 1;
+  if (j < 53) j += r.nextInt(53 - j);
+  return j - hi;
+}
 function strongholdPieces(ws, cx, cz, nmax = 2000) {
   for (let attempt = 0; ; attempt++) {
     const r = chunkRand(BigInt.asIntN(64, BigInt(ws) + BigInt(attempt)), cx, cz);
@@ -4423,7 +4453,11 @@ function strongholdPieces(ws, cx, cz, nmax = 2000) {
     E.list.push(start);
     grow(start);
     while (E.queue.length && !E.stopped) grow(E.queue.splice(r.nextInt(E.queue.length), 1)[0]);
-    if (E.portal) return E.list;
+    if (E.portal) {   // the pieces are drawn at 64: list.dy, how far the game moves them (after taking out, one by one, the ones still waiting: none grows now)
+      if (E.list.length < nmax) for (let n = E.queue.length; n > 0; n--) r.nextInt(n);
+      E.list.dy = belowSea(E.list, r);
+      return E.list;
+    }
   }
 }
 function strongholdChests(ws, list, salt) {
@@ -4921,6 +4955,11 @@ function fortressPieces(ws, cx, cz, nmax = 2000) {
   list.push(start); ntyp[0] = 1; last = 0;
   grow(start);
   while (queue.length && list.length < nmax) grow(queue.splice(r.nextInt(queue.length), 1)[0]);
+  // drawn at 64: list.dy, how far the game moves it (StructurePiecesBuilder.moveInsideHeights(random, 48, 70))
+  let lo = Infinity, hi = -Infinity;
+  for (const p of list) { lo = Math.min(lo, p.b0[1], p.b1[1]); hi = Math.max(hi, p.b0[1], p.b1[1]); }
+  const room = 70 - 48 + 1 - (hi - lo + 1);
+  list.dy = (room > 1 ? 48 + r.nextInt(room) : 48) - lo;
   return list;
 }
 LOOT_MORE.fortress = (ws, x, z, ver) => {
@@ -4932,7 +4971,7 @@ LOOT_MORE.fortress = (ws, x, z, ver) => {
     const [cx, cz] = [[bx + a, bz + b], [bx - b, bz + a], [bx - a, bz - b], [bx + b, bz - a]][p.rot];
     chests.push({ x: cx, z: cz, table: 'chests/nether_bridge', seed: chunkXoro(ws, cx, cz, salt).nextLongJ() });
   }
-  return { pieces: pieces.filter(p => p.t !== NF_END), chests };
+  return { pieces: Object.assign(pieces.filter(p => p.t !== NF_END), { dy: pieces.dy }), chests };
 };
 
 // ---- abandoned camp (26.3): a tent and a campsite, put together like the game does it (js/06d-jigsaw.js) ----
@@ -5378,6 +5417,16 @@ function exactBiomes(pts) {   // [[x, y, z]] → Promise of biome ids ('birch_fo
     (mapReady ? mapWorker : worker).postMessage({ type: 'pts', id, seed: String(seed), ver: curVer(), pts });
   });
 }
+// the End's ground (its top block's height) at some points, from the engine: an End city stands on the lowest of four
+let endReq = 0; const endWait = new Map();
+function endHeights(seed, pts) {   // [[x, z]] → Promise of heights, or null
+  return new Promise(res => {
+    if (seed === null || seed === undefined || !mapReady) return res(null);
+    const id = ++endReq; endWait.set(id, res);
+    mapWorker.postMessage({ type: 'endh', id, seed: String(seed), ver: curVer(), pts });
+  });
+}
+function onEndh(m) { const f = endWait.get(m.id); if (f) { endWait.delete(m.id); f(m.h); } }
 function onPts(m) { const f = ptsWait.get(m.id); if (f) { ptsWait.delete(m.id); f(m.ids.map(i => names && names[i] ? names[i].toLowerCase().replace(/ /g, '_') : null)); } }
 
 // the game takes a camp's biome at the ground; the ground's height isn't known here, but above it the biome is the
@@ -7317,7 +7366,7 @@ try {
         const w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
         w.onmessage = ev => { const m = ev.data;
           if (m.type === 'ready') { MAPQ.ready++; MAPQ.free.push(i); if (i === 0) { mapWorker = w; mapReady = true; } mapPump(); }
-          else if (m.type === 'area') onMsg(m); else if (m.type === 'pts') onPts(m); else if (m.type === 'error') console.error(m.message); };
+          else if (m.type === 'area') onMsg(m); else if (m.type === 'pts') onPts(m); else if (m.type === 'endh') onEndh(m); else if (m.type === 'error') console.error(m.message); };
         MAPQ.workers[i] = w;
         const mb = buf.slice(0); w.postMessage({ type: 'init', wasm: mb }, [mb]);
       } catch (err) { console.error(err); }

@@ -770,6 +770,11 @@ if (typeof self !== 'undefined' && typeof window === 'undefined' && typeof modul
         for (const [x, y, z] of m.pts) { E.gen_rows(4, x >> 2, z >> 2, 1, 0, 1, y >> 2, p); ids.push(new Int32Array(E.memory.buffer, p, 1)[0]); }
         E.dealloc(p); self.postMessage({ type: 'pts', id: m.id, ids });
       }
+      else if (m.type === 'endh') {   // the End's ground at some points: the top block's height
+        useSeed(m.seed, m.ver); E.set_seed_dim(1, BigInt(m.seed)); const p = E.alloc(4), h = [];
+        for (const [x, z] of m.pts) { E.end_height(x, z, 1, 1, 1, p); h.push(new Float32Array(E.memory.buffer, p, 1)[0]); }
+        E.dealloc(p); self.postMessage({ type: 'endh', id: m.id, h });
+      }
       else if (m.type === 'area') { const a = m.dim ? areaDim(m) : area(m); self.postMessage(a, a.hgt ? [a.grid.buffer, a.hgt.buffer] : [a.grid.buffer]); }
     } catch (err) { self.postMessage({ type: 'error', message: String(err && err.message || err) }); }
   };

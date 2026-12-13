@@ -150,7 +150,7 @@ try {
         const w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
         w.onmessage = ev => { const m = ev.data;
           if (m.type === 'ready') { MAPQ.ready++; MAPQ.free.push(i); if (i === 0) { mapWorker = w; mapReady = true; } mapPump(); }
-          else if (m.type === 'area') onMsg(m); else if (m.type === 'pts') onPts(m); else if (m.type === 'error') console.error(m.message); };
+          else if (m.type === 'area') onMsg(m); else if (m.type === 'pts') onPts(m); else if (m.type === 'endh') onEndh(m); else if (m.type === 'error') console.error(m.message); };
         MAPQ.workers[i] = w;
         const mb = buf.slice(0); w.postMessage({ type: 'init', wasm: mb }, [mb]);
       } catch (err) { console.error(err); }

@@ -44,7 +44,7 @@ function makeRoute(cfg) {
     if (near >= 0) list.splice(near, 1);   // a click on a stop takes it out
     else {
       const s = structAt(m, cfg.keys(), sx, sy, 18);
-      list.push(s ? { x: s.x, z: s.z, key: s.key, name: s.n ? (s.key === 'gateway' ? `Gateway ${s.n}` : `Exit of gateway ${s.n}`) : s.key === 'fossil' && s.deep ? 'Deep fossil' : s.name }
+      list.push(s ? { x: s.x, z: s.z, key: s.key, ...(s.key === 'endship' && s.cx !== undefined ? { city: [s.cx, s.cz] } : {}), name: s.n ? (s.key === 'gateway' ? `Gateway ${s.n}` : `Exit of gateway ${s.n}`) : s.key === 'fossil' && s.deep ? 'Deep fossil' : s.name }
         : { x, z, key: null, name: 'Point' });
     }
     save(); R.render(); m.draw();
@@ -98,15 +98,32 @@ function makeRoute(cfg) {
   // the route for the Base Scout Route mod (its own project, BaseScout-Route): the whole command, short enough for the
   // game's chat (256 characters): /route paste B2 + o / n / e (dimension) + ':' + x,z,key;… (base 36). A longer route:
   // BSR1: then base64 of {"dim": 0 | -1 | 1, "stops": [[x, z, name], …]}, pasted in the window /route paste alone opens.
-  // A deep stop (ancient city, trial chambers) has the height to reach after it: x,z,key,y or [x, z, name, y] (mod 1.9.0;
-  // the mod before it reads the rest and leaves the height out): the floor of the structure's first piece
-  const yOf = p => {
-    if (p.key !== 'ancient' && p.key !== 'trial') return null;
-    try { const S = lootStructure(p.key, BigInt(cfg.seed()), p.x, p.z, VER, ''); return S && S.pieces && S.pieces[0] ? S.pieces[0].b0[1] + 1 : null; } catch { return null; }
+  // A stop has the height to reach after it when the seed gives it: x,z,key,y or [x, z, name, y] (mod 1.9.0; the mod
+  // before it reads the rest and leaves the height out): the floor of the structure's first piece (ancient city, trial
+  // chambers, bastion, stronghold: its stairs down), a nether fortress's first bridge (its deck), an ocean monument's
+  // middle (it's always from 39 to 61), an End city's floor or its ship (the End's ground there, from the engine).
+  // Not the ones the ground places (villages, temples, mansions…: the ground's height isn't known here), nor mineshafts
+  // (the badlands ones stand on the ground)
+  const yOf = async p => {
+    try {
+      const k = p.key || '', ws = BigInt(cfg.seed());
+      if (k === 'monument') return 50;
+      if (k === 'endcity' || k === 'endship') {
+        const [x, z] = k === 'endship' ? p.city || [] : [p.x, p.z]; if (x === undefined) return null;   // a ship: its city (stops from v142)
+        const cx = x >> 4, cz = z >> 4, [i, j] = [[5, 5], [-5, 5], [-5, -5], [5, -5]][chunkRand(ws, cx, cz).nextInt(4)], kx = cx * 16 + 7, kz = cz * 16 + 7;
+        const h = await endHeights(cfg.seed(), [[kx, kz], [kx, kz + j], [kx + i, kz], [kx + i, kz + j]]); if (!h) return null;
+        const base = Math.floor(Math.min(...h));
+        if (k === 'endcity') return base + 1;
+        const s = endCityPieces(ws, cx, cz).find(q => q.t === EC_SHIP); return s ? base + Math.round((s.b0[1] + s.b1[1]) / 2) : null;
+      }
+      if (!['ancient', 'trial', 'stronghold', 'fortress'].includes(k) && !k.startsWith('bas_')) return null;
+      const S = lootStructure(k, ws, p.x, p.z, VER, ''), q = S && S.pieces && S.pieces[0];
+      return q ? q.b0[1] + (S.pieces.dy || 0) + (k === 'fortress' ? 5 : 1) : null;
+    } catch { return null; }
   };
-  el('Mod').onclick = () => {
+  el('Mod').onclick = async () => {
     const list = R.stops(); if (!list.length) return;
-    const b36 = n => Math.round(n).toString(36), ys = list.map(yOf);
+    const b36 = n => Math.round(n).toString(36), ys = await Promise.all(list.map(yOf));
     const cmd = '/route paste B2' + 'one'[[0, -1, 1].indexOf(cfg.dim())] + ':' + list.map((p, i) => b36(p.x) + ',' + b36(p.z) + (p.key ? ',' + p.key + (ys[i] !== null ? ',' + b36(ys[i]) : '') : '')).join(';');
     if (cmd.length <= 256) { copy(cmd, 'Copied. In game: open the chat, Ctrl+V, Enter'); return; }
     const bytes = new TextEncoder().encode(JSON.stringify({ dim: cfg.dim(), stops: list.map((p, i) => [p.x, p.z, tr(p.name)].concat(ys[i] !== null ? [ys[i]] : [])) }));
