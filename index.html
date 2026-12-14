@@ -87,6 +87,8 @@ header.top .tabbar { border-bottom: 0; margin: 0 auto 0 4px; }
 @media (max-width: 608px) { header.top .tabbar { order: 3; flex-basis: 100%; margin: 0; } }
 .brand h1 { font-family: var(--f-display); font-weight: 700; font-size: 30px; line-height: 1; margin: 0; letter-spacing: .5px; }
 .brand p { margin: 0; color: var(--muted); font-size: 13px; }
+.brand p.getmod { display: block; }   /* stays on small screens */
+.brand p.getmod a { color: inherit; }
 .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
 label.fld { display: flex; flex-direction: column; gap: 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
 input[type=text], input[type=number], select { font: 14px var(--f-mono); color: var(--ink); background: var(--raised); border: 1px solid var(--line); border-radius: var(--r); padding: 8px 10px; min-width: 0; }
@@ -893,6 +895,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
     <div class="brand">
       <div class="brandrow"><h1>Base Scout</h1><select id="lang" aria-label="Language" title="Language"></select><button type="button" id="installBtn" hidden title="Install Base Scout: it opens in its own window and works offline">Install the app</button><span class="offnote" id="offNote" hidden title="No internet: the site works with what it has kept">Offline</span></div>
       <p>Find the best spot for your base, or explore your seed's map.</p>
+      <p class="getmod">Get the mod: <a href="https://github.com/ddehaas78/BaseScout-Route/releases" target="_blank" rel="noopener">GitHub</a> · <a href="https://modrinth.com/mod/basescout-route" target="_blank" rel="noopener">Modrinth</a></p>
     </div>
   <nav class="tabbar" role="tablist" aria-label="Tools">
       <button type="button" role="tab" id="tabMap" aria-selected="false" aria-controls="paneMap">Seed map</button>
@@ -1964,9 +1967,9 @@ if (typeof module !== 'undefined') module.exports = { _E: () => E, BIOME_IDS, ch
     <div class="planbody"><div class="sec" id="planMap"></div><div class="sec" id="planChests"></div></div>
   </div>
 </div>
-<script src="gen.js?v=0a4272426b"></script>
+<script src="gen.js?v=82b945e817"></script>
 <script>   // the saved language's texts (lang/fr.js…) before the page's code runs, so it never shows in English first
-try { const l = localStorage.getItem('basescout.lang') || (navigator.language || '').slice(0, 2); if (/^(fr|es)$/.test(l)) document.write('<script src="lang/' + l + '.js?v=c2af835876"><\/script>'); } catch {}
+try { const l = localStorage.getItem('basescout.lang') || (navigator.language || '').slice(0, 2); if (/^(fr|es)$/.test(l)) document.write('<script src="lang/' + l + '.js?v=b0bc524af6"><\/script>'); } catch {}
 </script>
 <script>
 // Original 16x16 pixel icons for each structure (drawn for Base Scout, not game textures).
@@ -2329,7 +2332,7 @@ function restoreIcons() {
 
 </script>
 <script>
-const LANG_V = 'c2af835876';   // the version of lang/*.js (build.py): a new one is fetched only when they change
+const LANG_V = 'b0bc524af6';   // the version of lang/*.js (build.py): a new one is fetched only when they change
 const $ = id => document.getElementById(id);
 // interface size (--ui in style.css): the page is zoomed, so things drawn on the maps are scaled to match
 // CSS values are read many times per map frame: keep them until the next frame (theme or size may change after)

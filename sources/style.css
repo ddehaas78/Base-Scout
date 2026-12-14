@@ -75,6 +75,8 @@ header.top .tabbar { border-bottom: 0; margin: 0 auto 0 4px; }
 @media (max-width: 608px) { header.top .tabbar { order: 3; flex-basis: 100%; margin: 0; } }
 .brand h1 { font-family: var(--f-display); font-weight: 700; font-size: 30px; line-height: 1; margin: 0; letter-spacing: .5px; }
 .brand p { margin: 0; color: var(--muted); font-size: 13px; }
+.brand p.getmod { display: block; }   /* stays on small screens */
+.brand p.getmod a { color: inherit; }
 .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
 label.fld { display: flex; flex-direction: column; gap: 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
 input[type=text], input[type=number], select { font: 14px var(--f-mono); color: var(--ink); background: var(--raised); border: 1px solid var(--line); border-radius: var(--r); padding: 8px 10px; min-width: 0; }

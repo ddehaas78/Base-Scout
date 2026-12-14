@@ -458,6 +458,7 @@ UI = {
 "Mod code copied. In game: /route paste": ["Code du mod copié. En jeu : /route paste", "Código del mod copiado. En el juego: /route paste"],
 "Copy this route for the Base Scout Route mod: in game, open the chat, Ctrl+V, Enter": ["Copier cet itinéraire pour le mod Base Scout Route : en jeu, ouvre le chat, Ctrl+V, Entrée", "Copiar esta ruta para el mod Base Scout Route: en el juego, abre el chat, Ctrl+V, Intro"],
 "Copied. In game: open the chat, Ctrl+V, Enter": ["Copié. En jeu : ouvre le chat, Ctrl+V, Entrée", "Copiado. En el juego: abre el chat, Ctrl+V, Intro"],
+"Get the mod:": ["Obtenir le mod :", "Consigue el mod:"],
 "Route too long for the chat: copied. In game, type /route paste alone": ["Itinéraire trop long pour le chat : copié. En jeu, tape /route paste tout seul", "Ruta demasiado larga para el chat: copiada. En el juego, escribe /route paste solo"],
 "Long route: copied. In game, type /route paste, then paste it in the window (Ctrl+V)": ["Itinéraire long : copié. En jeu, tape /route paste, puis colle-le dans la fenêtre (Ctrl+V)", "Ruta larga: copiada. En el juego, escribe /route paste y pégala en la ventana (Ctrl+V)"],
 "Install the app": ["Installer l'appli", "Instalar la app"],
